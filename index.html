@@ -56,8 +56,305 @@
     .unes-shell {
       position: relative;
       z-index: 1;
-      max-width: 1380px;
+      max-width: 1520px;
       margin: 0 auto;
+    }
+
+    /* Layout principal 2 columnas (Contenido + Barra lateral derecha estilo AMS2) */
+    .unes-main-layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .unes-main-col {
+      flex: 1;
+      min-width: 0;
+    }
+    .unes-right-sidebar {
+      width: 286px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 74px;
+    }
+    .unes-main-layout.sidebar-hidden .unes-right-sidebar {
+      display: none;
+    }
+
+    /* Widgets estilo Automobilista 2 (Negro carbono + Rojo AMS2 #e60000) */
+    .ams2-widget {
+      background: rgba(13, 14, 21, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+    }
+    .ams2-w-head {
+      padding: 12px 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.34);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .ams2-w-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #06070b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .ams2-w-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .ams2-w-title-wrap { min-width: 0; flex: 1; }
+    .ams2-w-title {
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+    }
+    .ams2-w-sub {
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+    .ams2-w-sub.purple { color: #c084fc; }
+    .ams2-srv-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #f87171;
+      text-align: right;
+      line-height: 1.15;
+      flex-shrink: 0;
+    }
+    .ams2-srv-status.online { color: #34d399; }
+    .ams2-srv-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      flex-shrink: 0;
+    }
+    .ams2-srv-status.online .ams2-srv-dot {
+      background: #22c55e;
+      box-shadow: 0 0 9px #22c55e;
+    }
+
+    .ams2-red-bar {
+      display: block;
+      width: 100%;
+      border: none;
+      background: linear-gradient(180deg, #ee0e0e, #c70000);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      text-align: center;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: filter 0.16s, background 0.16s;
+    }
+    .ams2-red-bar:hover { filter: brightness(1.16); }
+    .ams2-red-bar.live-green {
+      background: linear-gradient(180deg, #16a34a, #15803d);
+    }
+    .ams2-red-bar.static-bar { cursor: default; }
+    .ams2-red-bar.static-bar:hover { filter: none; }
+
+    /* Combos Recientes en Sidebar */
+    .sb-subhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px 6px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .sb-used-pill {
+      background: rgba(230, 0, 0, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 900;
+    }
+    .sb-scroll-list {
+      max-height: 295px;
+      overflow-y: auto;
+      padding: 2px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sb-scroll-list::-webkit-scrollbar { width: 4px; }
+    .sb-scroll-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+
+    .sb-combo-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.15s;
+    }
+    .sb-combo-row:last-child { border-bottom: none; }
+    .sb-combo-row:hover { background: rgba(255, 255, 255, 0.05); }
+    .sb-combo-row.is-used .sb-combo-info { opacity: 0.52; }
+    .sb-combo-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #07080d;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+    .sb-combo-ico img { width: 100%; height: 100%; object-fit: contain; }
+    .sb-combo-info { min-width: 0; flex: 1; }
+    .sb-combo-track {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sb-combo-car {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #93c5fd;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sb-combo-author {
+      font-size: 0.65rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sb-stamp {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-12deg);
+      border: 2px solid rgba(230, 0, 0, 0.72);
+      color: rgba(248, 113, 113, 0.85);
+      background: rgba(13, 14, 21, 0.75);
+      border-radius: 6px;
+      padding: 2px 7px;
+      text-align: center;
+      pointer-events: none;
+      line-height: 1.05;
+    }
+    .sb-stamp-top {
+      font-size: 0.62rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      display: block;
+    }
+    .sb-stamp-date {
+      font-size: 0.58rem;
+      font-weight: 800;
+      display: block;
+    }
+
+    /* Discord list en Sidebar */
+    .sb-discord-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sb-discord-list::-webkit-scrollbar { width: 4px; }
+    .sb-discord-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+    .sb-disc-user {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .sb-disc-user:last-child { border-bottom: none; }
+    .sb-disc-av {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .sb-disc-av img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .sb-disc-dot {
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid #0d0e15;
+      background: #22c55e;
+    }
+    .sb-disc-dot.idle { background: #f59e0b; }
+    .sb-disc-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 1120px) {
+      .unes-main-layout { flex-direction: column; }
+      .unes-right-sidebar {
+        width: 100%;
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
     }
 
     /* Cabecera / Banner */
@@ -2152,11 +2449,17 @@
       </nav>
       <div class="header-meta-right">
         <span class="live-pill" id="cloud-status-pill"><span class="live-dot"></span> Conectando...</span>
+        <button type="button" class="btn-refresh-data" id="btn-toggle-sidebar" title="Mostrar u ocultar panel lateral derecho">
+          ◫ Panel
+        </button>
         <button type="button" class="btn-refresh-data" id="btn-refresh-all" title="Recargar datos desde Supabase">
           <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Actualizar
         </button>
       </div>
     </header>
+
+    <div class="unes-main-layout" id="unes-main-layout">
+    <div class="unes-main-col">
 
     <!-- Loader inicial -->
     <div id="global-loader" class="unes-loader">
@@ -2329,63 +2632,41 @@
         </div>
       </div>
 
-      <!-- Bloque 2: Discord en vivo + Contacto -->
-      <div class="inicio-grid-2" id="inicio-contacto-card">
-        <div class="glass-card" style="margin-bottom:0;">
-          <div class="info-card-pad">
-            <div class="info-head">
-              <h2>💬 Paddock en Discord</h2>
-              <span class="info-badge" id="discord-live-badge" style="color:#a5b4fc;border-color:rgba(129,140,248,0.35);">Buscando...</span>
-            </div>
-            <div id="discord-members-box" class="discord-members-list">
-              <span style="font-size:0.78rem;color:#94a3b8;">Cargando pilotos conectados...</span>
-            </div>
-            <div style="margin-top:auto;padding-top:6px;">
-              <button type="button" class="inicio-btn discord" style="width:100%;justify-content:center;" onclick="openContactModal('Solicitud de acceso al Discord')">
-                📩 Solicitar Invitación al Discord
-              </button>
-              <div style="text-align:center;font-size:0.72rem;color:#94a3b8;margin-top:6px;">
-                Acceso privado solo por invitación · Escríbenos para presentarte
-              </div>
-            </div>
+      <!-- Bloque 2: Contacto y Accesos (compacto, Discord siempre visible en el panel derecho) -->
+      <div class="glass-card" id="inicio-contacto-card">
+        <div class="info-card-pad">
+          <div class="info-head">
+            <h2>✉️ Contacto y Accesos</h2>
+            <span class="info-badge">Adictos al Gas</span>
           </div>
-        </div>
-
-        <div class="glass-card" style="margin-bottom:0;">
-          <div class="info-card-pad">
-            <div class="info-head">
-              <h2>✉️ Contacto y Accesos</h2>
-              <span class="info-badge">Adictos al Gas</span>
+          <div class="quick-rules-grid">
+            <div class="contact-row" style="cursor:pointer;" onclick="openContactModal()">
+              <div>
+                <div class="contact-row-title">✉️ Enviar Correo · Reclamaciones y Dudas</div>
+                <div class="contact-row-sub">Escríbenos directamente desde la web.</div>
+              </div>
+              <span style="color:var(--cyan);font-weight:900;white-space:nowrap;">Escribir →</span>
             </div>
-            <div class="contact-links-grid">
-              <div class="contact-row" style="cursor:pointer;" onclick="openContactModal()">
-                <div>
-                  <div class="contact-row-title">✉️ Enviar Correo · Reclamaciones y Dudas</div>
-                  <div class="contact-row-sub">Escríbenos directamente desde la web.</div>
-                </div>
-                <span style="color:var(--cyan);font-weight:900;white-space:nowrap;">Escribir →</span>
+            <a href="https://www.youtube.com/playlist?list=PLFLnXi-uYBC0" target="_blank" rel="noopener noreferrer" class="contact-row">
+              <div>
+                <div class="contact-row-title">▶️ YouTube · Vídeos y Guías AMS2</div>
+                <div class="contact-row-sub">Resumen de carreras y tutoriales.</div>
               </div>
-              <a href="https://www.youtube.com/playlist?list=PLFLnXi-uYBC0" target="_blank" rel="noopener noreferrer" class="contact-row">
-                <div>
-                  <div class="contact-row-title">▶️ YouTube · Vídeos y Guías AMS2</div>
-                  <div class="contact-row-sub">Resumen de carreras y tutoriales.</div>
-                </div>
-                <span style="color:#f87171;font-weight:900;">Ver →</span>
-              </a>
-              <div class="contact-row" style="cursor:default;">
-                <div>
-                  <div class="contact-row-title">🎮 Servidor en Automobilista 2</div>
-                  <div class="contact-row-sub">Busca <strong>UNES (adictos al gas)</strong> (17:00h – 20:00h).</div>
-                </div>
-                <span style="color:var(--cyan);font-weight:900;">AMS2</span>
+              <span style="color:#f87171;font-weight:900;">Ver →</span>
+            </a>
+            <div class="contact-row" style="cursor:default;">
+              <div>
+                <div class="contact-row-title">🎮 Servidor en Automobilista 2</div>
+                <div class="contact-row-sub">Busca <strong>UNES (adictos al gas)</strong> (17:00h – 20:00h).</div>
               </div>
-              <div class="contact-row" style="cursor:pointer;" onclick="openHubTab('combos')">
-                <div>
-                  <div class="contact-row-title">🎛️ Combos · Planificación y Configurador</div>
-                  <div class="contact-row-sub">Explora el historial o crea tu propio combo.</div>
-                </div>
-                <span style="color:#c084fc;font-weight:900;white-space:nowrap;">Ir →</span>
+              <span style="color:var(--cyan);font-weight:900;">AMS2</span>
+            </div>
+            <div class="contact-row" style="cursor:pointer;" onclick="openHubTab('combos')">
+              <div>
+                <div class="contact-row-title">🎛️ Combos · Planificación y Configurador</div>
+                <div class="contact-row-sub">Explora el historial o crea tu propio combo.</div>
               </div>
+              <span style="color:#c084fc;font-weight:900;white-space:nowrap;">Ir →</span>
             </div>
           </div>
         </div>
@@ -2645,6 +2926,77 @@
                 scrolling="no"></iframe>
       </div>
     </section>
+
+    </div><!-- /.unes-main-col -->
+
+    <!-- ================= BARRA LATERAL DERECHA (ESTILO AUTOMOBILISTA 2) ================= -->
+    <aside class="unes-right-sidebar" id="unes-right-sidebar">
+      <!-- Widget 1: Servidor Dedicado -->
+      <div class="ams2-widget">
+        <div class="ams2-w-head">
+          <div class="ams2-w-logo">
+            <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="UNES" onerror="this.style.display='none'">
+          </div>
+          <div class="ams2-w-title-wrap">
+            <div class="ams2-w-title">Servidor Dedicado</div>
+            <div class="ams2-w-sub">Estado en tiempo real</div>
+          </div>
+          <div class="ams2-srv-status" id="sb-srv-status">
+            <span class="ams2-srv-dot"></span>
+            <span id="sb-srv-state-txt">En pausa</span>
+          </div>
+        </div>
+        <div class="ams2-red-bar static-bar" id="sb-srv-bar">
+          UNES (ADICTOS AL GAS)
+        </div>
+      </div>
+
+      <!-- Widget 2: Combos Recientes (30 Últimos) -->
+      <div class="ams2-widget">
+        <div class="ams2-w-head">
+          <div class="ams2-w-logo">
+            <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="Combos" onerror="this.style.display='none'">
+          </div>
+          <div class="ams2-w-title-wrap">
+            <div class="ams2-w-title">Combos Recientes</div>
+            <div class="ams2-w-sub purple">30 últimos</div>
+          </div>
+        </div>
+        <div class="sb-subhead">
+          <span>30 ÚLTIMOS</span>
+          <span class="sb-used-pill" id="sb-combos-used-pill">0 USADOS</span>
+        </div>
+        <div class="sb-scroll-list" id="sb-combos-list">
+          <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:16px 8px;">Cargando combos...</div>
+        </div>
+        <button type="button" class="ams2-red-bar" onclick="openHubTab('combos', { cmode: 'config' })">
+          » CONFIGURA TU COMBO «
+        </button>
+      </div>
+
+      <!-- Widget 3: Discord UNES (Adictos al Gas) -->
+      <div class="ams2-widget">
+        <div class="ams2-w-head">
+          <div class="ams2-w-logo">
+            <img src="https://iili.io/BO0RF4e.png" alt="Discord" onerror="this.style.display='none'">
+          </div>
+          <div class="ams2-w-title-wrap">
+            <div class="ams2-w-title" style="text-transform:none;">UNES (Adictos al gas)</div>
+            <div class="ams2-w-sub purple" id="sb-discord-status">BUSCANDO PILOTOS...</div>
+          </div>
+        </div>
+        <div class="sb-subhead">
+          <span>PILOTOS EN PISTA (ON)</span>
+        </div>
+        <div class="sb-discord-list" id="sb-discord-list">
+          <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:12px 6px;">Cargando Discord...</div>
+        </div>
+        <button type="button" class="ams2-red-bar" onclick="openContactModal('Solicitud de acceso al Discord')">
+          📩 SOLICITAR INVITACIÓN
+        </button>
+      </div>
+    </aside>
+    </div><!-- /.unes-main-layout -->
 
     <div class="footer-note">
       UNES Adictos al Gas · Datos en tiempo real sincronizados vía SD_SERRA &amp; Supabase
@@ -3139,6 +3491,7 @@
 
         populateDynamicFilters();
         renderInicioResumen();
+        renderSidebarServerStatus();
         renderCarreras();
         renderClasificacion();
         renderSalonDePodios();
@@ -4360,6 +4713,12 @@
             grid.innerHTML = `<div class="glass-card section-card-pad" style="grid-column:1/-1;text-align:center;color:#fca5a5;">No se pudo cargar la hoja de combos (${esc(err.message)}).</div>`;
           }
         }
+        const sbList = document.getElementById('sb-combos-list');
+        if (sbList) {
+          sbList.innerHTML = location.protocol === 'file:'
+            ? '<div style="text-align:center;color:#fbbf24;font-size:0.72rem;padding:12px 6px;">Disponible en adictosalgas.github.io</div>'
+            : '<div style="text-align:center;color:#fca5a5;font-size:0.72rem;padding:12px 6px;">Error cargando combos</div>';
+        }
       }
     }
 
@@ -4408,7 +4767,70 @@
       img.style.display = 'none';
     };
 
+    function renderSidebarServerStatus() {
+      const stWrap = document.getElementById('sb-srv-status');
+      const stTxt = document.getElementById('sb-srv-state-txt');
+      const bar = document.getElementById('sb-srv-bar');
+      if (!stWrap || !stTxt || !bar) return;
+
+      const last = DB.races[0];
+      const lastTs = last ? Number(last.end_time || last.start_time || 0) : 0;
+      const minsAgo = lastTs > 0 ? Math.floor((Date.now() / 1000 - lastTs) / 60) : 99999;
+      const isLive = minsAgo >= 0 && minsAgo <= 50;
+
+      if (isLive) {
+        stWrap.classList.add('online');
+        stTxt.textContent = 'EN PISTA';
+        bar.className = 'ams2-red-bar live-green static-bar';
+        bar.textContent = `UNES ACTIVO · ${fmtTrackPretty(last.track_name || 'AMS2')}`;
+      } else {
+        stWrap.classList.remove('online');
+        stTxt.textContent = 'SALA CERRADA';
+        bar.className = 'ams2-red-bar static-bar';
+        bar.textContent = 'UNES (17:00H – 20:00H)';
+      }
+    }
+
+    function renderSidebarCombos() {
+      const listEl = document.getElementById('sb-combos-list');
+      const pillEl = document.getElementById('sb-combos-used-pill');
+      if (!listEl) return;
+
+      const last30 = COMBOS_LIST.slice(0, 30);
+      const usedCount30 = last30.filter(c => c.isUsed).length;
+      if (pillEl) pillEl.textContent = `${usedCount30} USADOS`;
+
+      if (last30.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:14px 6px;">Sin combos recientes.</div>';
+        return;
+      }
+
+      listEl.innerHTML = last30.map(c => {
+        const trkPretty = fmtTrackPretty(c.track);
+        const trkImg = getTrackImgUrl(c.track);
+        const usedDateStr = c.lastUsedTs
+          ? new Date(c.lastUsedTs * 1000).toLocaleDateString('es-ES')
+          : c.shortDate;
+        const stampHtml = c.isUsed
+          ? `<div class="sb-stamp"><span class="sb-stamp-top">CELEBRADO</span><span class="sb-stamp-date">${esc(usedDateStr)}</span></div>`
+          : '';
+        return `
+          <div class="sb-combo-row ${c.isUsed ? 'is-used' : ''}" onclick="openComboDetailModal(${c.idx})" title="Ver detalles de ${esc(trkPretty)} · ${esc(c.car)}">
+            <div class="sb-combo-ico">
+              <img src="${trkImg}" alt="" loading="lazy" onerror="this.style.display='none'">
+            </div>
+            <div class="sb-combo-info">
+              <div class="sb-combo-track">${esc(trkPretty)}</div>
+              <div class="sb-combo-car">${esc(c.car)}</div>
+              <div class="sb-combo-author">por ${esc(c.author)}</div>
+            </div>
+            ${stampHtml}
+          </div>`;
+      }).join('');
+    }
+
     function renderCombosPlanificacion() {
+      renderSidebarCombos();
       const grid = document.getElementById('combos-cards-grid');
       if (!grid) return;
 
@@ -5002,6 +5424,9 @@
       if (tabName === 'clasificacion' && opts && opts.mode) {
         setClasifMode(opts.mode);
       }
+      if (tabName === 'combos' && opts && opts.cmode) {
+        setCombosMode(opts.cmode);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -5052,38 +5477,56 @@
 
     async function loadDiscordWidget() {
       const kpiEl = document.getElementById('inicio-kpi-discord');
-      const badgeEl = document.getElementById('discord-live-badge');
-      const listEl = document.getElementById('discord-members-box');
+      const sbStatusEl = document.getElementById('sb-discord-status');
+      const sbListEl = document.getElementById('sb-discord-list');
       try {
         const res = await fetch('https://discord.com/api/guilds/245527038083989505/widget.json');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const online = Number(data.presence_count || 0);
         if (kpiEl) kpiEl.textContent = `${online} en línea`;
-        if (badgeEl) badgeEl.textContent = `● ${online} en línea`;
+        if (sbStatusEl) sbStatusEl.textContent = `${online} EN LÍNEA`;
 
-        if (listEl) {
-          const members = Array.isArray(data.members) ? data.members.slice(0, 10) : [];
+        if (sbListEl) {
+          const members = Array.isArray(data.members) ? data.members.slice(0, 14) : [];
           if (members.length > 0) {
-            listEl.innerHTML = members.map(m => `
-              <span class="discord-member-chip">
-                <img src="${esc(m.avatar_url || '')}" alt="" onerror="this.style.display='none'">
-                <span class="discord-dot-on" style="${m.status === 'idle' ? 'background:#f59e0b;box-shadow:0 0 6px #f59e0b;' : ''}"></span>
-                <span>${esc(m.username || 'Piloto')}</span>
-              </span>
+            sbListEl.innerHTML = members.map(m => `
+              <div class="sb-disc-user">
+                <div class="sb-disc-av">
+                  <img src="${esc(m.avatar_url || '')}" alt="" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+                  <span class="sb-disc-dot ${m.status === 'online' ? '' : 'idle'}"></span>
+                </div>
+                <span class="sb-disc-name">${esc(m.username || 'Piloto')}</span>
+              </div>
             `).join('');
           } else {
-            listEl.innerHTML = '<span style="font-size:0.78rem;color:#94a3b8;">Paddock tranquilo ahora mismo. ¡Te esperamos esta tarde!</span>';
+            sbListEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:10px 4px;">Paddock tranquilo ahora mismo.</div>';
           }
         }
       } catch (e) {
         if (kpiEl) kpiEl.textContent = 'Paddock UNES';
-        if (badgeEl) badgeEl.textContent = 'Discord Oficial';
-        if (listEl) {
-          listEl.innerHTML = '<span style="font-size:0.78rem;color:#94a3b8;">Entra al servidor de Discord para ver quién está en pista y en voz.</span>';
+        if (sbStatusEl) sbStatusEl.textContent = 'BOXES CERRADOS';
+        if (sbListEl) {
+          sbListEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:10px 4px;">Solicita invitación para acceder al Discord.</div>';
         }
       }
     }
+
+    // Botón ocultar/mostrar barra lateral derecha
+    (function initSidebarToggle() {
+      const layout = document.getElementById('unes-main-layout');
+      const btn = document.getElementById('btn-toggle-sidebar');
+      if (!layout || !btn) return;
+      try {
+        if (localStorage.getItem('unes_sidebar_hidden') === '1') {
+          layout.classList.add('sidebar-hidden');
+        }
+      } catch {}
+      btn.addEventListener('click', () => {
+        const hidden = layout.classList.toggle('sidebar-hidden');
+        try { localStorage.setItem('unes_sidebar_hidden', hidden ? '1' : '0'); } catch {}
+      });
+    })();
 
     // Arranque
     initNavigationAndDrag();
@@ -5091,7 +5534,9 @@
     renderRankLadderBar();
     if (window.lucide) lucide.createIcons();
     loadAllSupabaseData();
+    loadCombosSheetOnce(false);
     loadDiscordWidget();
+    setInterval(loadDiscordWidget, 45000);
   </script>
 </body>
 </html>
