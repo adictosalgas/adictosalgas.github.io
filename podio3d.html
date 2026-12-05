@@ -246,15 +246,14 @@
     <div class="hud-group">
       <select id="rain-select" class="hud-select" title="Elegir qué cae del cielo">
         <option value="confetti">🎊 Confeti</option>
-        <option value="snails">🐌 Caracoles (Los Caracolillos)</option>
+        <option value="snails">🐌 Caracolillos</option>
         <option value="croquetas">🥟 Croquetas Caseras</option>
-        <option value="milk">🥛 Leche (Indy 500)</option>
         <option value="ducks">🦆 Patitos de Goma</option>
         <option value="tp">🧻 Papel Higiénico</option>
         <option value="beer">🍺 Birras Frías</option>
         <option value="tires">🔥 Ruedas en Llamas</option>
       </select>
-      <button type="button" class="hud-btn" id="btn-anthem" title="Activar o silenciar himno épico estilo Champions">
+      <button type="button" class="hud-btn" id="btn-anthem" title="Himno de la Champions (G.F. Händel - Zadok the Priest, versión orquestal)">
         🎺 Himno
       </button>
       <button type="button" class="hud-btn active" id="btn-autorotate" title="Activar o pausar rotación automática">
@@ -952,7 +951,7 @@
     }
 
     // =========================================================================
-    // 5. SISTEMA DE LLUVIA 3D (CONFETI · CARACOLES · CROQUETAS · LECHE · ETC.)
+    // 5. SISTEMA DE LLUVIA 3D (CONFETI · CARACOLILLOS · CROQUETAS · RUEDAS · ETC.)
     // =========================================================================
     const CONFETTI_COUNT = 260;
     const confPositions = new Float32Array(CONFETTI_COUNT * 3);
@@ -981,21 +980,22 @@
 
     function makeEmojiTex(emojiStr, fontPx = 94) {
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `${fontPx}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
-      ctx.fillText(emojiStr, 64, 68);
+      ctx.font = `${fontPx * 2}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(emojiStr, 128, 136);
       return new THREE.CanvasTexture(c);
     }
 
     function makeCroquetaTex() {
-      // Croqueta casera doradita y crujiente pintada con mimo
+      // Croqueta casera doradita y crujiente pintada en HD (256x256)
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.save();
+      ctx.scale(2, 2);
       ctx.translate(64, 64);
       ctx.rotate(-0.42);
       // Sombra suave
@@ -1033,38 +1033,11 @@
       return new THREE.CanvasTexture(c);
     }
 
-    function makeMilkTex() {
-      const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(58, 68, 6, 64, 72, 46);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.65, '#f8fafc');
-      g.addColorStop(0.9, '#e2e8f0');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(64, 14);
-      ctx.bezierCurveTo(96, 54, 108, 76, 100, 96);
-      ctx.bezierCurveTo(92, 114, 36, 114, 28, 96);
-      ctx.bezierCurveTo(20, 76, 32, 54, 64, 14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      [[22, 46, 7], [106, 52, 6], [98, 28, 4.5], [30, 108, 5]].forEach(([x, y, r]) => {
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.beginPath();
-      ctx.ellipse(52, 66, 7, 15, -0.35, 0, Math.PI * 2);
-      ctx.fill();
-      return new THREE.CanvasTexture(c);
-    }
-
     function makeFireTireTex() {
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
+      ctx.scale(2, 2);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '82px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
@@ -1076,13 +1049,12 @@
 
     const RAIN_CFG = {
       confetti:  { tex: makeConfettiTex(),     size: 0.22, blending: THREE.AdditiveBlending, opacity: 0.94, maxFall: -0.025, grav: 0.0018, sway: 0.0040, tinted: true  },
-      snails:    { tex: makeEmojiTex('🐌', 94), size: 0.56, blending: THREE.NormalBlending,   opacity: 0.96, maxFall: -0.013, grav: 0.0009, sway: 0.0045, tinted: false },
-      croquetas: { tex: makeCroquetaTex(),      size: 0.58, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.026, grav: 0.0020, sway: 0.0035, tinted: false },
-      milk:      { tex: makeMilkTex(),          size: 0.42, blending: THREE.NormalBlending,   opacity: 0.92, maxFall: -0.044, grav: 0.0032, sway: 0.0015, tinted: false },
+      snails:    { tex: makeEmojiTex('🐌', 94), size: 1.95, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.015, grav: 0.0010, sway: 0.0045, tinted: false },
+      croquetas: { tex: makeCroquetaTex(),      size: 2.05, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.026, grav: 0.0020, sway: 0.0035, tinted: false },
       ducks:     { tex: makeEmojiTex('🦆', 94), size: 0.56, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.020, grav: 0.0015, sway: 0.0065, tinted: false },
       tp:        { tex: makeEmojiTex('🧻', 94), size: 0.54, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.017, grav: 0.0012, sway: 0.0080, tinted: false },
       beer:      { tex: makeEmojiTex('🍺', 94), size: 0.54, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.028, grav: 0.0021, sway: 0.0035, tinted: false },
-      tires:     { tex: makeFireTireTex(),      size: 0.62, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.034, grav: 0.0026, sway: 0.0030, tinted: false }
+      tires:     { tex: makeFireTireTex(),      size: 2.15, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.034, grav: 0.0026, sway: 0.0030, tinted: false }
     };
 
     function resetConfettiBurst(highBurst) {
@@ -1092,7 +1064,7 @@
           confPositions[i * 3]     = (Math.random() - 0.5) * 3.8;
           confPositions[i * 3 + 1] = 2.6 + Math.random() * 1.8;
           confPositions[i * 3 + 2] = (Math.random() - 0.5) * 2.2;
-          const boost = currentRainMode === 'milk' ? 1.25 : (currentRainMode === 'snails' ? 0.85 : 1.05);
+          const boost = currentRainMode === 'snails' ? 0.85 : 1.05;
           confVels[i] = {
             vx: (Math.random() - 0.5) * 0.14 * boost,
             vy: (0.08 + Math.random() * 0.14) * boost,
@@ -1230,7 +1202,8 @@
       if (pileCount < MAX_PILE) pileCount++;
 
       // Hacer crecer el montículo en esta celda y repartir un poco a las vecinas (forma de montaña natural)
-      const growth = currentRainMode === 'confetti' ? 0.032 : (currentRainMode === 'milk' ? 0.045 : 0.075);
+      const isGiant = (currentRainMode === 'snails' || currentRainMode === 'croquetas' || currentRainMode === 'tires');
+      const growth = currentRainMode === 'confetti' ? 0.032 : (isGiant ? 0.115 : 0.075);
       if (pileHeights[cellIdx] < maxCap) {
         pileHeights[cellIdx] = Math.min(maxCap, pileHeights[cellIdx] + growth);
         const neigh = [[gx - 1, gz], [gx + 1, gz], [gx, gz - 1], [gx, gz + 1]];
@@ -1261,7 +1234,7 @@
       confMat.needsUpdate = true;
 
       pileMat.map = cfg.tex;
-      pileMat.size = cfg.size * 1.12;
+      pileMat.size = cfg.size * (cfg.size >= 1.5 ? 0.96 : 1.12);
       pileMat.needsUpdate = true;
       clearPile();
 
@@ -1278,12 +1251,15 @@
     }
 
     // =========================================================================
-    // 5B. HIMNO ÉPICO ESTILO CHAMPIONS / PODIO (SINTETIZADOR WEB AUDIO API)
+    // 5B. HIMNO DE LA CHAMPIONS (HÄNDEL - ZADOK THE PRIEST, 1727 · WEB AUDIO)
     // =========================================================================
     let audioCtx = null;
     let anthemPlaying = false;
     let anthemLoopTimer = null;
-    let anthemMaster = null;
+    let anthemSessionId = 0;
+    let anthemSessionGain = null;
+    let stadiumReverb = null;
+    let stadiumCompressor = null;
 
     function ensureAudioCtx() {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -1291,6 +1267,40 @@
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
+    }
+
+    function getStadiumBus(ctx) {
+      if (!stadiumCompressor) {
+        stadiumCompressor = ctx.createDynamicsCompressor();
+        stadiumCompressor.threshold.value = -14;
+        stadiumCompressor.knee.value = 18;
+        stadiumCompressor.ratio.value = 4;
+        stadiumCompressor.attack.value = 0.01;
+        stadiumCompressor.release.value = 0.22;
+        stadiumCompressor.connect(ctx.destination);
+      }
+      if (!stadiumReverb) {
+        const dur = 2.2;
+        const len = Math.floor(ctx.sampleRate * dur);
+        const impulse = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, 2.6);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        const conv = ctx.createConvolver();
+        conv.buffer = impulse;
+        const revFilter = ctx.createBiquadFilter();
+        revFilter.type = 'lowpass';
+        revFilter.frequency.value = 3400;
+        const revGain = ctx.createGain();
+        revGain.gain.value = 0.42;
+        conv.connect(revFilter).connect(revGain).connect(stadiumCompressor);
+        stadiumReverb = conv;
+      }
+      return { compressor: stadiumCompressor, reverb: stadiumReverb };
     }
 
     function playChampagnePop() {
@@ -1328,56 +1338,24 @@
       } catch {}
     }
 
-    function scheduleAnthemPhrase() {
-      if (!anthemPlaying) return;
+    function scheduleAnthemPhrase(sessionId, outNode) {
+      if (!anthemPlaying || sessionId !== anthemSessionId || !outNode) return;
       const ctx = ensureAudioCtx();
       if (!ctx) return;
 
-      if (!anthemMaster) {
-        anthemMaster = ctx.createGain();
-        anthemMaster.gain.value = 0.24;
-        anthemMaster.connect(ctx.destination);
-      }
-
       const now = ctx.currentTime + 0.06;
-      const beat = 0.56; // Tempo majestuoso ~107 BPM estilo himno orquestal
+      const beat = 0.60; // ~100 BPM solemne y majestuoso (Zadok the Priest / Champions)
 
-      // Frecuencias (Re Mayor / D Major — brillante y solemne como fanfarria de estadio)
+      // Escala de Re Mayor (D Major — tonalidad original de Zadok the Priest)
       const N = {
-        D2: 73.42, G2: 98.00, A2: 110.00, B2: 123.47, Fs2: 92.50,
+        D2: 73.42, E2: 82.41, Fs2: 92.50, G2: 98.00, A2: 110.00, B2: 123.47,
         D3: 146.83, E3: 164.81, Fs3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94, Cs4: 277.18,
-        D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88, Cs5: 554.37, D5: 587.33, Fs5: 739.99
+        D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88, Cs5: 554.37,
+        D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.00, D6: 1174.66
       };
 
-      // Voz de coro/cuerdas solemnes (acorde con filtro cálido + ataque progresivo)
-      function playChoirChord(freqs, startBeat, durBeats, vol = 0.16) {
-        const t0 = now + startBeat * beat;
-        const dur = durBeats * beat;
-        freqs.forEach(freq => {
-          [-4, 4].forEach(det => {
-            const osc = ctx.createOscillator();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(freq, t0);
-            osc.detune.setValueAtTime(det, t0);
-            const flt = ctx.createBiquadFilter();
-            flt.type = 'lowpass';
-            flt.frequency.setValueAtTime(950, t0);
-            flt.frequency.linearRampToValueAtTime(1750, t0 + dur * 0.45);
-            flt.frequency.linearRampToValueAtTime(1100, t0 + dur);
-            const g = ctx.createGain();
-            g.gain.setValueAtTime(0.0001, t0);
-            g.gain.linearRampToValueAtTime(vol / freqs.length, t0 + Math.min(0.28, dur * 0.3));
-            g.gain.setValueAtTime(vol / freqs.length, t0 + dur * 0.78);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
-            osc.connect(flt).connect(g).connect(anthemMaster);
-            osc.start(t0);
-            osc.stop(t0 + dur + 0.16);
-          });
-        });
-      }
-
-      // Trompeta / Metales solemnes para la melodía principal
-      function playBrassNote(freq, startBeat, durBeats, vol = 0.22) {
+      // 1. Arpegios de cuerdas barrocas (el icónico crescendo inicial de la Champions)
+      function playStringArp(freq, startBeat, durBeats, vol = 0.09) {
         const t0 = now + startBeat * beat;
         const dur = durBeats * beat;
         const osc1 = ctx.createOscillator();
@@ -1385,97 +1363,314 @@
         osc1.type = 'sawtooth';
         osc2.type = 'triangle';
         osc1.frequency.setValueAtTime(freq, t0);
-        osc2.frequency.setValueAtTime(freq * 1.002, t0);
+        osc2.frequency.setValueAtTime(freq * 1.003, t0);
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2200, t0);
+        flt.frequency.exponentialRampToValueAtTime(1100, t0 + dur + 0.08);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.10);
+        osc1.connect(flt);
+        osc2.connect(flt);
+        flt.connect(g).connect(outNode);
+        osc1.start(t0); osc2.start(t0);
+        osc1.stop(t0 + dur + 0.14); osc2.stop(t0 + dur + 0.14);
+      }
+
+      // 2. Pedal de contrabajo / órgano de estadio
+      function playBassPedal(freq, startBeat, durBeats, volStart, volEnd) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(freq * 0.5, t0);
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(340, t0);
+        flt.frequency.linearRampToValueAtTime(620, t0 + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(Math.max(0.0001, volStart), t0);
+        g.gain.linearRampToValueAtTime(volEnd, t0 + dur * 0.88);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.18);
+        osc1.connect(flt);
+        osc2.connect(flt);
+        flt.connect(g).connect(outNode);
+        osc1.start(t0); osc2.start(t0);
+        osc1.stop(t0 + dur + 0.22); osc2.stop(t0 + dur + 0.22);
+      }
+
+      // 3. Coro de estadio con formantes vocales ("AAAH!") + cama de cuerdas
+      function playChoirChord(freqs, startBeat, durBeats, vol = 0.26) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        const chordBus = ctx.createGain();
+        chordBus.gain.setValueAtTime(0.0001, t0);
+        chordBus.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.22, dur * 0.24));
+        chordBus.gain.setValueAtTime(vol * 0.94, t0 + dur * 0.80);
+        chordBus.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.24);
+
+        const f1 = ctx.createBiquadFilter();
+        f1.type = 'bandpass'; f1.frequency.value = 720; f1.Q.value = 3.2;
+        const f2 = ctx.createBiquadFilter();
+        f2.type = 'bandpass'; f2.frequency.value = 1220; f2.Q.value = 4.0;
+        const bed = ctx.createBiquadFilter();
+        bed.type = 'lowpass'; bed.frequency.value = 1450;
+
+        const gF1 = ctx.createGain(); gF1.gain.value = 0.85;
+        const gF2 = ctx.createGain(); gF2.gain.value = 0.55;
+        const gBed = ctx.createGain(); gBed.gain.value = 0.45;
+
+        f1.connect(gF1).connect(chordBus);
+        f2.connect(gF2).connect(chordBus);
+        bed.connect(gBed).connect(chordBus);
+        chordBus.connect(outNode);
+
+        const perVoice = 1 / Math.max(1, freqs.length * 1.4);
+        freqs.forEach(freq => {
+          [-5, 5].forEach(det => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, t0);
+            osc.detune.setValueAtTime(det, t0);
+            const vg = ctx.createGain();
+            vg.gain.value = perVoice;
+            osc.connect(vg);
+            vg.connect(f1);
+            vg.connect(f2);
+            vg.connect(bed);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.28);
+          });
+        });
+      }
+
+      // 4. Trompetas barrocas y trompas heroicas (melodía principal)
+      function playBrassNote(freq, startBeat, durBeats, vol = 0.24, doubleOctave = true) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(doubleOctave ? freq * 0.5 : freq * 1.003, t0);
+        osc1.detune.setValueAtTime(3, t0);
+
+        if (durBeats >= 1.5) {
+          const lfo = ctx.createOscillator();
+          const lfoG = ctx.createGain();
+          lfo.frequency.value = 5.4;
+          lfoG.gain.value = freq * 0.0045;
+          lfo.connect(lfoG).connect(osc1.frequency);
+          lfo.start(t0 + 0.2);
+          lfo.stop(t0 + dur + 0.12);
+        }
 
         const flt = ctx.createBiquadFilter();
         flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(1400, t0);
-        flt.frequency.exponentialRampToValueAtTime(3200, t0 + 0.08);
-        flt.frequency.exponentialRampToValueAtTime(1900, t0 + dur);
+        flt.frequency.setValueAtTime(1150, t0);
+        flt.frequency.exponentialRampToValueAtTime(3600, t0 + 0.085);
+        flt.frequency.exponentialRampToValueAtTime(2100, t0 + dur);
 
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, t0);
         g.gain.linearRampToValueAtTime(vol, t0 + 0.055);
-        g.gain.setValueAtTime(vol * 0.88, t0 + dur * 0.8);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
+        g.gain.setValueAtTime(vol * 0.88, t0 + dur * 0.82);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+
+        const subG = ctx.createGain();
+        subG.gain.value = doubleOctave ? 0.45 : 0.65;
 
         osc1.connect(flt);
-        osc2.connect(flt);
-        flt.connect(g).connect(anthemMaster);
+        osc2.connect(subG).connect(flt);
+        flt.connect(g).connect(outNode);
         osc1.start(t0); osc2.start(t0);
-        osc1.stop(t0 + dur + 0.1); osc2.stop(t0 + dur + 0.1);
+        osc1.stop(t0 + dur + 0.16); osc2.stop(t0 + dur + 0.16);
       }
 
-      // Timbal de estadio (golpe profundo)
+      // 5. Timbal de estadio (golpe profundo + redobles épicos)
       function playTimpani(freq, startBeat, vol = 0.36) {
         const t0 = now + startBeat * beat;
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq * 1.25, t0);
-        osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.14);
-        g.gain.setValueAtTime(vol, t0);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
-        osc.connect(g).connect(anthemMaster);
+        osc.frequency.setValueAtTime(freq * 1.32, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.11);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.65);
+        osc.connect(g).connect(outNode);
         osc.start(t0);
-        osc.stop(t0 + 0.58);
+        osc.stop(t0 + 0.70);
       }
 
-      // Progresión solemne barroca/estadio de 16 tiempos (D -> A -> Bm -> F#m -> G -> D -> G -> A -> D)
-      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 0,  4, 0.24);
-      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 4, 4, 0.24);
-      playChoirChord([N.B2, N.Fs3, N.B3, N.D4], 8,  4, 0.25);
-      playChoirChord([N.G2, N.D3,  N.G3, N.B3], 12, 2, 0.26);
-      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 14, 2, 0.27);
-      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 16, 4, 0.30);
-      playChoirChord([N.G2, N.D3,  N.G3, N.B3], 20, 2, 0.28);
-      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 22, 2, 0.30);
-      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 24, 4, 0.34);
+      // 6. Platillo orquestal (swell de tensión y crash de explosión)
+      function playCymbal(startBeat, isSwell, durBeats, vol = 0.14) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        const bufSize = Math.max(1024, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          const p = i / bufSize;
+          const env = isSwell ? Math.pow(p, 2.4) : Math.exp(-p * 3.8);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 3400;
+        const g = ctx.createGain();
+        g.gain.value = vol;
+        src.connect(hp).connect(g).connect(outNode);
+        src.start(t0);
+      }
 
-      // Fanfarria triunfal de trompetas (original estilo estadio/ceremonia)
-      const melody = [
-        [N.D4,  0,   1.5], [N.Fs4, 1.5, 0.5], [N.A4, 2,   2.0],
-        [N.A4,  4,   1.0], [N.G4,  5,   1.0], [N.Fs4, 6,  1.0], [N.E4, 7, 1.0],
-        [N.Fs4, 8,   1.5], [N.A4,  9.5, 0.5], [N.B4, 10,  2.0],
-        [N.B4,  12,  1.0], [N.A4,  13,  1.0], [N.A4, 14,  2.0],
-        [N.D5,  16,  1.5], [N.Cs5, 17.5,0.5], [N.B4, 18,  1.0], [N.A4, 19, 1.0],
-        [N.B4,  20,  1.0], [N.D5,  21,  1.0], [N.Cs5, 22, 1.0], [N.E5 || 659.25, 23, 1.0],
-        [N.D5,  24,  3.8]
+      // =====================================================================
+      // PARTE 1 (Beats 0–8): CRESCENDO DE ARPEGIOS BARROCOS (pp -> ff)
+      // =====================================================================
+      playBassPedal(N.D3, 0, 6, 0.08, 0.24);
+      playBassPedal(N.A2, 6, 2, 0.22, 0.30);
+
+      const introArps = [
+        [N.D4, N.Fs4, N.A4, N.D5, N.Fs5, N.D5, N.A4, N.Fs4],
+        [N.E4, N.G4, N.A4, N.Cs5, N.E5, N.Cs5, N.A4, N.G4],
+        [N.D4, N.G4, N.B4, N.D5, N.Fs4, N.A4, N.D5, N.Fs5],
+        [N.E4, N.A4, N.Cs5, N.E5, N.A5, N.E5, N.Cs5, N.E5]
       ];
-      melody.forEach(([f, b, d]) => playBrassNote(f, b, d, 0.20));
-
-      // Timbales épicos en compases clave
-      [0, 2, 4, 8, 12, 14, 15, 16, 20, 22, 23, 23.5, 24].forEach(b => {
-        const pitch = (b === 4 || b === 14 || b === 22) ? N.A2 : ((b === 12 || b === 20) ? N.G2 : N.D2);
-        playTimpani(pitch, b, b === 24 ? 0.45 : 0.30);
+      introArps.forEach((group, gi) => {
+        group.forEach((freq, ni) => {
+          const b = gi * 2 + ni * 0.25;
+          const v = 0.055 + (b / 8) * 0.115;
+          playStringArp(freq, b, 0.32, v);
+        });
       });
 
-      const totalMs = Math.round(28 * beat * 1000);
-      anthemLoopTimer = setTimeout(scheduleAnthemPhrase, totalMs);
+      playChoirChord([N.D3, N.Fs3, N.A3], 0, 2, 0.09);
+      playChoirChord([N.E3, N.G3, N.A3, N.Cs4], 2, 2, 0.13);
+      playChoirChord([N.D3, N.G3, N.B3, N.D4], 4, 2, 0.19);
+      playChoirChord([N.A2, N.E3, N.A3, N.Cs4, N.E4], 6, 2, 0.26);
+      [5.5, 6.0, 6.5, 7.0, 7.25, 7.5, 7.75].forEach((b, idx) => {
+        playTimpani(N.A2, b, 0.16 + idx * 0.035);
+      });
+      playCymbal(6.0, true, 2.0, 0.15);
+
+      // =====================================================================
+      // PARTE 2 (Beats 8–24): ¡EXPLOSIÓN CORAL Y METALES — "ZADOK THE PRIEST"!
+      // =====================================================================
+      playCymbal(8.0, false, 2.6, 0.19);
+
+      playBassPedal(N.D3, 8,  4, 0.28, 0.26);
+      playBassPedal(N.D3, 12, 4, 0.28, 0.26);
+      playBassPedal(N.A2, 16, 4, 0.28, 0.26);
+      playBassPedal(N.D3, 20, 4, 0.30, 0.26);
+
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4, N.Fs4], 8,  4, 0.34);
+      playChoirChord([N.D3, N.G3,  N.B3, N.D4, N.G4],  12, 4, 0.35);
+      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4, N.G4], 16, 4, 0.34);
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4, N.Fs4], 20, 4, 0.35);
+
+      const choirArpChords = [
+        [8,  [N.D4, N.Fs4, N.A4, N.D5]],
+        [12, [N.D4, N.G4,  N.B4, N.D5]],
+        [16, [N.E4, N.A4,  N.Cs5, N.E5]],
+        [20, [N.D4, N.Fs4, N.A4, N.D5]]
+      ];
+      choirArpChords.forEach(([startB, chord]) => {
+        for (let s = 0; s < 16; s++) {
+          playStringArp(chord[s % 4], startB + s * 0.25, 0.24, 0.055);
+        }
+      });
+
+      const mainFanfare = [
+        [N.Fs5, 8,  1.9], [N.Fs5, 10, 0.95], [N.Fs5, 11, 0.95],
+        [N.G5,  12, 1.9], [N.G5,  14, 1.9],
+        [N.G5,  16, 1.9], [N.Fs5, 18, 0.95], [N.E5,  19, 0.95],
+        [N.Fs5, 20, 2.9], [N.A4,  23, 0.45], [N.D5,  23.5, 0.45]
+      ];
+      mainFanfare.forEach(([f, b, d]) => playBrassNote(f, b, d, 0.24, true));
+
+      [8, 10, 12, 14, 16, 18, 20, 22].forEach(b => {
+        playTimpani((b === 16 || b === 18) ? N.A2 : N.D2, b, b === 8 ? 0.46 : 0.30);
+      });
+
+      // =====================================================================
+      // PARTE 3 (Beats 24–40): CLÍMAX FINAL ("THE CHAMPIONS!" / CORONACIÓN)
+      // =====================================================================
+      playBassPedal(N.D3, 24, 2, 0.28, 0.28);
+      playBassPedal(N.B2, 26, 2, 0.26, 0.26);
+      playBassPedal(N.G2, 28, 2, 0.28, 0.28);
+      playBassPedal(N.E2, 30, 2, 0.26, 0.28);
+      playBassPedal(N.A2, 32, 4, 0.30, 0.34);
+      playBassPedal(N.D2, 36, 4, 0.38, 0.20);
+
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4],         24, 2, 0.34);
+      playChoirChord([N.B2, N.Fs3, N.B3, N.D4],         26, 2, 0.34);
+      playChoirChord([N.G2, N.D3,  N.G3, N.B3, N.D4],   28, 2, 0.35);
+      playChoirChord([N.E3, N.G3,  N.B3, N.E4],         30, 2, 0.34);
+      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4, N.E4],  32, 4, 0.38);
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4, N.Fs4, N.A4], 36, 3.8, 0.44);
+
+      const climaxMelody = [
+        [N.D5,  24, 1.9], [N.E5,  26, 0.95], [N.Fs5, 27, 0.95],
+        [N.G5,  28, 1.9], [N.Fs5, 30, 0.95], [N.E5,  31, 0.95],
+        [N.A5,  32, 2.4], [N.G5,  34.5, 0.48], [N.Fs5, 35.0, 0.48], [N.E5, 35.5, 0.48],
+        [N.D5,  36, 3.6], [N.Fs5, 36, 3.6], [N.A5, 36, 3.6]
+      ];
+      climaxMelody.forEach(([f, b, d]) => playBrassNote(f, b, d, b === 36 ? 0.19 : 0.25, b !== 36));
+
+      [24, 28, 32, 33.5, 34, 34.5, 35, 35.25, 35.5, 35.75].forEach((b, idx) => {
+        const pitch = (b === 28) ? N.G2 : (b >= 32 ? N.A2 : N.D2);
+        playTimpani(pitch, b, 0.24 + Math.min(0.18, idx * 0.02));
+      });
+      playCymbal(34.0, true, 2.0, 0.17);
+      playTimpani(N.D2, 36.0, 0.50);
+      playCymbal(36.0, false, 3.2, 0.22);
+
+      const totalMs = Math.round(41.2 * beat * 1000);
+      anthemLoopTimer = setTimeout(() => scheduleAnthemPhrase(sessionId, outNode), totalMs);
     }
 
     function toggleAnthem() {
       const btn = document.getElementById('btn-anthem');
       if (anthemPlaying) {
         anthemPlaying = false;
+        anthemSessionId++;
         if (anthemLoopTimer) { clearTimeout(anthemLoopTimer); anthemLoopTimer = null; }
-        if (anthemMaster && audioCtx) {
+        if (anthemSessionGain && audioCtx) {
+          const oldGain = anthemSessionGain;
+          anthemSessionGain = null;
           try {
-            anthemMaster.gain.cancelScheduledValues(audioCtx.currentTime);
-            anthemMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+            oldGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            oldGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.07);
+            setTimeout(() => { try { oldGain.disconnect(); } catch {} }, 350);
           } catch {}
         }
         if (btn) { btn.classList.remove('active'); btn.textContent = '🎺 Himno'; }
       } else {
         const ctx = ensureAudioCtx();
         if (!ctx) return;
+        const bus = getStadiumBus(ctx);
         anthemPlaying = true;
-        if (anthemMaster) {
-          anthemMaster.gain.cancelScheduledValues(ctx.currentTime);
-          anthemMaster.gain.setValueAtTime(0.24, ctx.currentTime);
-        }
-        if (btn) { btn.classList.add('active'); btn.textContent = '🔊 Himno ON'; }
-        scheduleAnthemPhrase();
+        anthemSessionId++;
+        const mySession = anthemSessionId;
+
+        const sessionGain = ctx.createGain();
+        sessionGain.gain.setValueAtTime(0.32, ctx.currentTime);
+        const dry = ctx.createGain();
+        dry.gain.value = 0.80;
+        sessionGain.connect(dry).connect(bus.compressor);
+        sessionGain.connect(bus.reverb);
+        anthemSessionGain = sessionGain;
+
+        if (btn) { btn.classList.add('active'); btn.textContent = '🔊 Champions ON'; }
+        scheduleAnthemPhrase(mySession, sessionGain);
       }
     }
 
