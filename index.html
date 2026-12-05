@@ -1679,17 +1679,28 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       z-index: 25;
     }
-    .combo-card-bg {
+    .combo-card-bg-wrap {
       position: absolute;
       inset: 0;
       border-radius: 15px;
-      background-size: cover;
-      background-position: center;
-      opacity: 0.17;
+      overflow: hidden;
       pointer-events: none;
       z-index: 0;
-      mask-image: linear-gradient(90deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.95) 60%, rgba(0,0,0,0.6) 100%);
-      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.95) 60%, rgba(0,0,0,0.6) 100%);
+    }
+    .combo-card-bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.28;
+      display: block;
+      transition: opacity 0.22s, transform 0.35s;
+      mask-image: linear-gradient(90deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.95) 55%, rgba(0,0,0,0.75) 100%);
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.95) 55%, rgba(0,0,0,0.75) 100%);
+    }
+    .combo-item-card:hover .combo-card-bg-img {
+      opacity: 0.4;
+      transform: scale(1.03);
     }
     .combo-card-top {
       position: relative;
@@ -4341,6 +4352,35 @@
       return { raw: raw || 'Despejado', emoji, imgUrl };
     }
 
+    function getTrackBgCandidates(trackName) {
+      const raw = String(trackName || '').trim();
+      if (!raw) return [];
+      const u = raw.replace(/ /g, '_');
+      const s = raw.replace(/_/g, ' ');
+      const list = [
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(u)}.png`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(u)}.jpg`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(u.toLowerCase())}.png`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(u.toLowerCase())}.jpg`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(s)}.png`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(s)}.jpg`
+      ];
+      return [...new Set(list)];
+    }
+
+    window.handleComboBgError = function(img) {
+      try {
+        const list = JSON.parse(img.getAttribute('data-fallbacks') || '[]');
+        const nextIdx = parseInt(img.getAttribute('data-fb-idx') || '0', 10) + 1;
+        if (nextIdx < list.length) {
+          img.setAttribute('data-fb-idx', String(nextIdx));
+          img.src = list[nextIdx];
+          return;
+        }
+      } catch (e) {}
+      img.style.display = 'none';
+    };
+
     function renderCombosPlanificacion() {
       const grid = document.getElementById('combos-cards-grid');
       if (!grid) return;
@@ -4393,7 +4433,8 @@
       grid.innerHTML = slice.map(c => {
         const trkPretty = fmtTrackPretty(c.track);
         const trkImg = getTrackImgUrl(c.track);
-        const trkBg = `${IMG_CDN}/circuitoA/${encodeURIComponent(String(c.track).replace(/ /g, '_'))}.jpg`;
+        const bgCands = getTrackBgCandidates(c.track);
+        const bgFbJson = esc(JSON.stringify(bgCands));
         const carCands = getCarImgCandidates(c.car);
         const carFbJson = esc(JSON.stringify(carCands));
         const statusPill = c.isUsed
@@ -4405,7 +4446,9 @@
 
         return `
           <div class="combo-item-card" onclick="openComboDetailModal(${c.idx})">
-            <div class="combo-card-bg" style="background-image:url('${trkBg}');"></div>
+            <div class="combo-card-bg-wrap">
+              ${bgCands.length ? `<img class="combo-card-bg-img" src="${bgCands[0]}" data-fallbacks="${bgFbJson}" data-fb-idx="0" alt="" loading="lazy" onerror="handleComboBgError(this)">` : ''}
+            </div>
             <div class="combo-card-top">
               <div class="combo-card-left">
                 <div class="combo-thumb-circle is-track" title="${esc(trkPretty)}">
@@ -4440,6 +4483,8 @@
 
       const trkPretty = fmtTrackPretty(c.track);
       const trkImg = getTrackImgUrl(c.track);
+      const bgCands = getTrackBgCandidates(c.track);
+      const bgFbJson = esc(JSON.stringify(bgCands));
       const carCands = getCarImgCandidates(c.car);
       const carFbJson = esc(JSON.stringify(carCands));
 
@@ -4465,8 +4510,11 @@
       const dmgTxt = [c.damagetype, c.damagescale].filter(Boolean).join(' · ') || 'Real';
 
       box.innerHTML = `
+        <div class="combo-card-bg-wrap" style="border-radius:19px;">
+          ${bgCands.length ? `<img class="combo-card-bg-img" style="opacity:0.22;" src="${bgCands[0]}" data-fallbacks="${bgFbJson}" data-fb-idx="0" alt="" onerror="handleComboBgError(this)">` : ''}
+        </div>
         <button type="button" class="profile-close" onclick="closeComboDetailModal()" title="Cerrar">✕</button>
-        <div class="cd-hero">
+        <div class="cd-hero" style="position:relative;z-index:2;">
           <div class="cd-hero-left">
             <div class="cd-thumb-lg" title="${esc(trkPretty)}">
               <img src="${trkImg}" alt="${esc(trkPretty)}" onerror="this.style.display='none'">
@@ -4484,7 +4532,7 @@
           </div>
           <div style="padding-right:34px;">${statusBadge}</div>
         </div>
-        <div class="cd-body">
+        <div class="cd-body" style="position:relative;z-index:2;">
           <div>
             <div class="cd-sec-lbl">Parámetros de la Sesión</div>
             <div class="cd-params-4">
@@ -4751,7 +4799,7 @@
       if (!bg) return;
       const track = CIRCUIT_BG_LIST[Math.floor(Math.random() * CIRCUIT_BG_LIST.length)];
       const enc = encodeURIComponent(track);
-      const srcs = [`${IMG_CDN}/circuitoA/${enc}.jpg`, `${IMG_CDN}/circuitoA/${enc}.png`];
+      const srcs = [`${IMG_CDN}/circuitoA/${enc}.png`, `${IMG_CDN}/circuitoA/${enc}.jpg`];
       const tryImg = (i) => {
         if (i >= srcs.length) return;
         const img = new Image();
