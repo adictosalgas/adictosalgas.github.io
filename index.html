@@ -1653,6 +1653,14 @@
     .pager-btn.active { background: var(--accent-purple); border-color: #c084fc; color: #fff; }
     .pager-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
+    .combos-board-panel {
+      background: rgba(8, 10, 15, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+    }
     .combos-cards-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1660,23 +1668,23 @@
     }
     .combo-item-card {
       position: relative;
-      background: rgba(14, 16, 24, 0.78);
-      backdrop-filter: var(--glass);
-      border: 1px solid var(--border-dim);
-      border-radius: 16px;
+      background: #11131d;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 15px;
       padding: 13px 15px 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 11px;
       overflow: visible; /* Permite que el zoom del coche/circuito sobresalga limpio */
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s;
       z-index: 1;
     }
     .combo-item-card:hover {
-      border-color: rgba(255, 204, 0, 0.45);
+      border-color: rgba(255, 204, 0, 0.55);
       transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.72);
       z-index: 25;
     }
     .combo-card-bg-wrap {
@@ -1975,6 +1983,7 @@
       .cd-params-4 { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 520px) {
+      .combos-board-panel { padding: 10px; border-radius: 14px; }
       .cd-thumb-lg { width: 54px; height: 54px; }
       .cd-hero { padding: 16px 14px 12px; }
       .cd-body { padding: 14px; }
@@ -2596,9 +2605,11 @@
           </div>
         </div>
 
-        <div id="combos-cards-grid" class="combos-cards-grid">
-          <div class="glass-card section-card-pad" style="grid-column:1/-1;text-align:center;color:#94a3b8;">
-            Cargando combos de la comunidad desde Google Sheets...
+        <div class="combos-board-panel">
+          <div id="combos-cards-grid" class="combos-cards-grid">
+            <div class="glass-card section-card-pad" style="grid-column:1/-1;text-align:center;color:#94a3b8;">
+              Cargando combos de la comunidad desde Google Sheets...
+            </div>
           </div>
         </div>
 
