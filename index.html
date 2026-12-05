@@ -3433,9 +3433,32 @@
       if (!wasOpen) card.classList.add('open');
     };
 
+    function normalizeTrackFileStem(trackName) {
+      return String(trackName || '').trim()
+        .replace(/\bVelo[\s_]+Park\b/gi, 'Velopark')
+        .replace(/\s+/g, '_');
+    }
+
     function getTrackImgUrl(trackName) {
       if (!trackName) return '';
-      return `${IMG_CDN}/circuitos/${encodeURIComponent(String(trackName).trim())}.png`;
+      return `${IMG_CDN}/circuitos/${encodeURIComponent(normalizeTrackFileStem(trackName))}.png`;
+    }
+
+    function getTrackImgCandidates(trackName) {
+      const raw = String(trackName || '').trim();
+      if (!raw) return [];
+      const u = normalizeTrackFileStem(raw);
+      const uPlain = raw.replace(/\s+/g, '_');
+      const noSep = raw.replace(/[\s_]+/g, '');
+      const list = [
+        `${IMG_CDN}/circuitos/${encodeURIComponent(u)}.png`,
+        `${SERRANO_IMG_CDN}/tracks/${encodeURIComponent(u)}.png`,
+        `${IMG_CDN}/circuitos/${encodeURIComponent(uPlain)}.png`,
+        `${IMG_CDN}/circuitos/${encodeURIComponent(raw)}.png`,
+        `${IMG_CDN}/circuitos/${encodeURIComponent(noSep)}.png`,
+        `${IMG_CDN}/circuitos/${encodeURIComponent(u.toLowerCase())}.png`
+      ];
+      return [...new Set(list)];
     }
 
     function getPilotRoleInfo(sid) {
@@ -4869,11 +4892,14 @@
     function getTrackBgCandidates(trackName) {
       const raw = String(trackName || '').trim();
       if (!raw) return [];
-      const u = raw.replace(/ /g, '_');
+      const u = normalizeTrackFileStem(raw);
+      const uPlain = raw.replace(/ /g, '_');
       const s = raw.replace(/_/g, ' ');
       const list = [
         `${IMG_CDN}/circuitoA/${encodeURIComponent(u)}.png`,
         `${IMG_CDN}/circuitoA/${encodeURIComponent(u)}.jpg`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(uPlain)}.png`,
+        `${IMG_CDN}/circuitoA/${encodeURIComponent(uPlain)}.jpg`,
         `${IMG_CDN}/circuitoA/${encodeURIComponent(u.toLowerCase())}.png`,
         `${IMG_CDN}/circuitoA/${encodeURIComponent(u.toLowerCase())}.jpg`,
         `${IMG_CDN}/circuitoA/${encodeURIComponent(s)}.png`,
@@ -4965,7 +4991,8 @@
 
       listEl.innerHTML = last30.map(c => {
         const trkPretty = fmtTrackPretty(c.track);
-        const trkImg = getTrackImgUrl(c.track);
+        const trkCands = getTrackImgCandidates(c.track);
+        const trkFbJson = esc(JSON.stringify(trkCands));
         const usedDateStr = c.lastUsedTs
           ? new Date(c.lastUsedTs * 1000).toLocaleDateString('es-ES')
           : c.shortDate;
@@ -4975,7 +5002,7 @@
         return `
           <div class="sb-combo-row ${c.isUsed ? 'is-used' : ''}" onclick="openComboDetailModal(${c.idx})" title="Ver detalles de ${esc(trkPretty)} · ${esc(c.car)}">
             <div class="sb-combo-ico">
-              <img src="${trkImg}" alt="" loading="lazy" onerror="this.style.display='none'">
+              ${trkCands.length ? `<img src="${trkCands[0]}" data-fallbacks="${trkFbJson}" data-fb-idx="0" alt="" loading="lazy" onerror="handleComboBgError(this)">` : ''}
             </div>
             <div class="sb-combo-info">
               <div class="sb-combo-track">${esc(trkPretty)}</div>
@@ -5039,7 +5066,8 @@
 
       grid.innerHTML = slice.map(c => {
         const trkPretty = fmtTrackPretty(c.track);
-        const trkImg = getTrackImgUrl(c.track);
+        const trkCands = getTrackImgCandidates(c.track);
+        const trkFbJson = esc(JSON.stringify(trkCands));
         const bgCands = getTrackBgCandidates(c.track);
         const bgFbJson = esc(JSON.stringify(bgCands));
         const carCands = getCarImgCandidates(c.car);
@@ -5059,7 +5087,7 @@
             <div class="combo-card-top">
               <div class="combo-card-left">
                 <div class="combo-thumb-circle is-track" title="${esc(trkPretty)}">
-                  <img src="${trkImg}" alt="${esc(trkPretty)}" loading="lazy" onerror="this.style.display='none'">
+                  ${trkCands.length ? `<img src="${trkCands[0]}" data-fallbacks="${trkFbJson}" data-fb-idx="0" alt="${esc(trkPretty)}" loading="lazy" onerror="handleComboBgError(this)">` : ''}
                 </div>
                 <div class="combo-thumb-circle" title="${esc(c.car)}">
                   ${carCands.length
@@ -5089,7 +5117,8 @@
       if (!c || !modal || !box) return;
 
       const trkPretty = fmtTrackPretty(c.track);
-      const trkImg = getTrackImgUrl(c.track);
+      const trkCands = getTrackImgCandidates(c.track);
+      const trkFbJson = esc(JSON.stringify(trkCands));
       const bgCands = getTrackBgCandidates(c.track);
       const bgFbJson = esc(JSON.stringify(bgCands));
       const carCands = getCarImgCandidates(c.car);
@@ -5124,7 +5153,7 @@
         <div class="cd-hero" style="position:relative;z-index:2;">
           <div class="cd-hero-left">
             <div class="cd-thumb-lg" title="${esc(trkPretty)}">
-              <img src="${trkImg}" alt="${esc(trkPretty)}" onerror="this.style.display='none'">
+              ${trkCands.length ? `<img src="${trkCands[0]}" data-fallbacks="${trkFbJson}" data-fb-idx="0" alt="${esc(trkPretty)}" onerror="handleComboBgError(this)">` : ''}
             </div>
             <div class="cd-thumb-lg" title="${esc(c.car)}">
               ${carCands.length
