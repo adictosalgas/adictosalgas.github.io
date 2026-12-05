@@ -5369,32 +5369,25 @@
       const honey = (form.querySelector('input[name="_honey"]')?.value || '').trim();
       if (honey) return; // Anti-bot
 
-      if (location.protocol === 'file:') {
-        if (st) {
-          st.className = 'c-status err';
-          st.innerHTML = 'El envío directo funciona desde la web publicada (<strong>adictosalgas.github.io</strong>). En archivo local puedes escribirnos directamente a <a href="mailto:unesadictosalgas@gmail.com" style="color:#fff;text-decoration:underline;">unesadictosalgas@gmail.com</a>.';
-        }
-        return;
-      }
-
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
       if (st) { st.className = 'c-status'; st.textContent = ''; }
       try {
-        const res = await fetch('https://formsubmit.co/ajax/unesadictosalgas@gmail.com', {
+        const fd = new FormData();
+        fd.append('access_key', '7fbbc76e-8cd0-4439-a629-cfdc732b4bc8');
+        fd.append('from_name', 'UNES Adictos al Gas');
+        fd.append('subject', `[UNES Adictos al Gas] ${motivo} — ${nombre}`);
+        fd.append('name', nombre);
+        fd.append('email', email);
+        fd.append('replyto', email);
+        fd.append('Motivo', motivo);
+        fd.append('message', mensaje);
+
+        const res = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            name: nombre,
-            email: email,
-            _replyto: email,
-            _subject: `[UNES Adictos al Gas] ${motivo} — ${nombre}`,
-            motivo: motivo,
-            mensaje: mensaje,
-            _template: 'table'
-          })
+          body: fd
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.success === 'false' || data.success === false) {
+        if (!res.ok || !data.success) {
           throw new Error(data.message || `HTTP ${res.status}`);
         }
         if (st) {
