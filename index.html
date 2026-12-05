@@ -1212,9 +1212,29 @@
 
     /* ================= PORTADA / INICIO / NORMATIVA / CONTACTO ================= */
     .inicio-hero {
-      padding: 24px 26px;
+      padding: 20px 24px;
       position: relative;
       background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(12, 13, 19, 0.76) 52%, rgba(0, 255, 204, 0.08));
+    }
+    .inicio-info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .inicio-info-pane { display: none; }
+    .inicio-info-pane.active { display: block; }
+    .quick-rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .quick-rules-grid { grid-template-columns: 1fr; }
     }
     .inicio-kicker {
       display: inline-flex;
@@ -2146,19 +2166,16 @@
 
     <!-- ================= TAB 0: INICIO (PORTADA, NORMATIVA Y CONTACTO) ================= -->
     <section id="tab-inicio" class="tab-section active">
-      <!-- Hero Portada -->
+      <!-- Hero Portada Compacto -->
       <div class="glass-card inicio-hero">
-        <div class="inicio-kicker">🏁 Automobilista 2 · Pachangas Limpias · 17:00h – 20:00h</div>
+        <div class="inicio-kicker">🏁 Automobilista 2 · Tardes 17:00h – 20:00h · Pachangas Limpias</div>
         <h1 class="inicio-title">Bienvenidos a <span>UNES · Adictos al Gas</span></h1>
-        <p class="inicio-lead">
-          El punto de encuentro en <strong>Automobilista 2</strong> para rodar entre amigos cada tarde: 5 a 6 carreras rápidas de 10 minutos, variedad constante de coches y circuitos, telemetría en vivo y cero presión de liga comercial. Aquí mandan el respeto en pista, las risas en Discord y las ganas de competir limpio.
+        <p class="inicio-lead" style="margin-bottom:16px;">
+          <em>«¿Fem unes voltetes?»</em> — Carreras rápidas de 10 min entre amigos en AMS2, telemetría en vivo y buen ambiente sin presión de liga.
         </p>
-        <div class="inicio-quote">
-          Todo empezó con una frase en valenciano para invitar a mis hijos al simulador: <strong>«¿Fem unes voltetes?»</strong> (¿Nos damos unas vueltas?). Desde 2021, <em>unesvoltetes</em> se ha convertido en una familia de apasionados del motor donde lo primero es saber ganar, saber perder y disfrutar rueda a rueda.
-        </div>
         <div class="inicio-actions">
           <button type="button" class="inicio-btn primary" onclick="openHubTab('clasificacion', { mode: 'tabla' })">
-            🏆 Campeonato Semanal
+            🏆 Liguilla Semanal
           </button>
           <button type="button" class="inicio-btn gold" onclick="openHubTab('clasificacion', { mode: 'salon' })">
             👑 Salón de Podios
@@ -2166,9 +2183,9 @@
           <button type="button" class="inicio-btn" onclick="openHubTab('carreras')">
             🏁 Últimas Carreras
           </button>
-          <a href="https://discord.gg/J5Aab238y8" target="_blank" rel="noopener noreferrer" id="inicio-discord-top-btn" class="inicio-btn discord">
-            💬 Unirse al Discord
-          </a>
+          <button type="button" class="inicio-btn discord" onclick="openContactModal('Solicitud de acceso al Discord')">
+            💬 Solicitar Invitación Discord
+          </button>
         </div>
       </div>
 
@@ -2177,7 +2194,7 @@
         <div class="inicio-live-card" onclick="openHubTab('clasificacion', { mode: 'tabla' })">
           <div class="inicio-live-lbl" style="color:var(--gold);">🏆 Líder Semanal</div>
           <div class="inicio-live-val" id="inicio-kpi-leader">Cargando...</div>
-          <div class="inicio-live-sub" id="inicio-kpi-leader-sub">Campeonato de la semana actual</div>
+          <div class="inicio-live-sub" id="inicio-kpi-leader-sub">Semana actual</div>
         </div>
         <div class="inicio-live-card" onclick="openHubTab('carreras')">
           <div class="inicio-live-lbl" style="color:var(--cyan);">🏁 Última Carrera</div>
@@ -2187,150 +2204,149 @@
         <div class="inicio-live-card" onclick="openHubTab('ranking')">
           <div class="inicio-live-lbl" style="color:#c084fc;">👥 Comunidad</div>
           <div class="inicio-live-val" id="inicio-kpi-community">Cargando...</div>
-          <div class="inicio-live-sub" id="inicio-kpi-community-sub">Pilotos y vueltas acumuladas</div>
+          <div class="inicio-live-sub" id="inicio-kpi-community-sub">Pilotos y vueltas</div>
         </div>
         <div class="inicio-live-card" onclick="document.getElementById('inicio-contacto-card')?.scrollIntoView({behavior:'smooth'})">
           <div class="inicio-live-lbl" style="color:#818cf8;">💬 Discord UNES</div>
           <div class="inicio-live-val" id="inicio-kpi-discord">Conectando...</div>
-          <div class="inicio-live-sub">Team Radio · Paddock en vivo</div>
+          <div class="inicio-live-sub">Team Radio en vivo</div>
         </div>
       </div>
 
-      <!-- Bloque 1: Cómo funciona (SERRA SR + Campeonatos) y Sanciones / Conducta -->
-      <div class="inicio-grid-2">
-        <div class="glass-card" style="margin-bottom:0;">
-          <div class="info-card-pad">
-            <div class="info-head">
-              <h2>🛡️ Sistema SERRA SR y Campeonatos</h2>
-              <span class="info-badge">Limpieza en pista</span>
+      <!-- Guía Rápida en Pestañas (cero saturación de texto) -->
+      <div class="glass-card">
+        <div class="info-card-pad" style="gap:0;">
+          <div class="inicio-info-bar">
+            <div class="pill-switch-group" id="inicio-info-switch">
+              <button type="button" class="pill-switch-btn active" onclick="switchInicioInfoTab(this, 'reglas')">🛡️ Reglas y Sanciones</button>
+              <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'campeonatos')">🏆 Liguilla</button>
+              <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'comandos')">⌨️ Comandos</button>
+              <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'historia')">📖 Historia</button>
             </div>
-            <div class="rule-list">
+            <span class="info-badge">Guía rápida</span>
+          </div>
+
+          <div class="inicio-info-pane active" data-ipane="reglas">
+            <div class="quick-rules-grid">
               <div class="rule-item">
                 <span class="rule-ico">✅</span>
                 <div>
-                  <h4>1 Vuelta Limpia obligatoria en Qualy</h4>
-                  <p>Para validar tu entrada a parrilla debes completar al menos <strong>1 vuelta limpia</strong> dentro de los límites del asfalto, sin cortes ni golpes contra protecciones o conos.</p>
+                  <h4>1 Vuelta Limpia en Qualy</h4>
+                  <p>Obligatoria (sin cortes ni muros) para validar tu salida en parrilla.</p>
                 </div>
               </div>
               <div class="rule-item">
                 <span class="rule-ico">📊</span>
                 <div>
-                  <h4>Safety Rating mínimo de 50%</h4>
-                  <p>El sistema compara tus <strong>Vueltas Limpias (VL)</strong> frente a las sucias. Debes mantener un <strong>SR ≥ 50%</strong> para correr; sube rodando limpio en Práctica, Qualy y Carrera. Admins (👑), Socios (⭐) y Confianza (🤝) disponen de exención de cortesía.</p>
-                </div>
-              </div>
-              <div class="rule-item">
-                <span class="rule-ico">🏆</span>
-                <div>
-                  <h4>Campeonato Semanal (Lunes a Domingo)</h4>
-                  <p>Cada <strong>lunes a las 00:00</strong> empieza un nuevo campeonato desde cero. Todos los podios semanales, mensuales y anuales quedan grabados en el <strong>Salón de Podios</strong>.</p>
-                </div>
-              </div>
-              <div class="rule-item">
-                <span class="rule-ico">🏅</span>
-                <div>
-                  <h4>15 Rangos por Vueltas y Combos</h4>
-                  <p>Cada vuelta suma experiencia en tu perfil (de 🐣 <em>Dominguero</em> hasta 🏆 <em>Adicto al Gas</em>). La rotación prioriza combos de la comunidad y votaciones en pista (<code>/vota</code>).</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="glass-card" style="margin-bottom:0;">
-          <div class="info-card-pad">
-            <div class="info-head">
-              <h2>🚩 Normativa, Sanciones y Conducta</h2>
-              <span class="info-badge" style="color:#fca5a5;border-color:rgba(248,113,113,0.35);">Fair Play</span>
-            </div>
-            <div class="rule-list">
-              <div class="rule-item">
-                <span class="rule-ico">⚖️</span>
-                <div>
-                  <h4>Piques limpios y espacio en frenada</h4>
-                  <p>Respeta siempre la línea del rival en paralelo, evita movimientos bruscos en plena frenada y deja el espacio reglamentario para pelear posición de forma noble.</p>
-                </div>
-              </div>
-              <div class="rule-item">
-                <span class="rule-ico">🔄</span>
-                <div>
-                  <h4>Reincorporaciones seguras</h4>
-                  <p>Si sufres un trompo o te sales del asfalto, <strong>frena y espera</strong> a que pase el pelotón antes de volver a la trazada. Cruzar la pista sin mirar arruina la carrera de los demás.</p>
+                  <h4>Safety Rating mínimo 50%</h4>
+                  <p>Sube rodando limpio en P, Q y R. Admins (👑), Socios (⭐) y Confianza (🤝) exentos.</p>
                 </div>
               </div>
               <div class="rule-item">
                 <span class="rule-ico">🚩</span>
                 <div>
-                  <h4>Sanciones por Carreras (Suspensión)</h4>
-                  <p>Las infracciones graves conllevan una <strong>sanción por número de carreras</strong> (por ejemplo <code>🚩 3c</code>). Aparece en el chat del juego al entrar y en la web, y se va descontando carrera a carrera hasta cumplirse.</p>
+                  <h4>Sanciones por carreras</h4>
+                  <p>Infracciones graves suspenden X carreras (ej. <code>🚩 3c</code>), visibles en chat y web.</p>
                 </div>
               </div>
               <div class="rule-item">
                 <span class="rule-ico">⛔</span>
                 <div>
-                  <h4>Cero Toxicidad y Lista Negra</h4>
-                  <p>Nunca expulsamos por lances fortuitos involuntarios, pero no toleramos choques intencionados, insultos ni actitudes destructivas: quien actúe con mala fe pasa a la <strong>Lista Negra</strong> permanente.</p>
+                  <h4>Fair Play · Lista Negra</h4>
+                  <p>Respeta frenadas y reincorporaciones. Choques intencionados = expulsión permanente.</p>
                 </div>
               </div>
             </div>
           </div>
+
+          <div class="inicio-info-pane" data-ipane="campeonatos">
+            <div class="quick-rules-grid">
+              <div class="rule-item">
+                <span class="rule-ico">🏁</span>
+                <div>
+                  <h4>Liguilla Semanal (Lun–Dom)</h4>
+                  <p>Un pique sano que empieza de cero cada lunes: lo primero es divertirse, los puntos son lo de menos.</p>
+                </div>
+              </div>
+              <div class="rule-item">
+                <span class="rule-ico">👑</span>
+                <div>
+                  <h4>Salón de Podios</h4>
+                  <p>Registro permanente de los campeones de cada semana, mes y año con medallero.</p>
+                </div>
+              </div>
+              <div class="rule-item">
+                <span class="rule-ico">🏅</span>
+                <div>
+                  <h4>15 Rangos por Vueltas</h4>
+                  <p>Sube de nivel acumulando vueltas: de 🐣 <em>Dominguero</em> a 🏆 <em>Adicto al Gas</em>.</p>
+                </div>
+              </div>
+              <div class="rule-item">
+                <span class="rule-ico">🎛️</span>
+                <div>
+                  <h4>Combos de la Comunidad</h4>
+                  <p>Propón tu combo sin repetir los últimos 20 coches o circuitos para variar siempre.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="inicio-info-pane" data-ipane="comandos">
+            <div class="cmd-grid">
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/sr</span>
+                <span class="cmd-desc">Tu Safety Rating y licencia actual.</span>
+              </div>
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/puntos</span>
+                <span class="cmd-desc">Tus puntos y estadísticas personales.</span>
+              </div>
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/top</span>
+                <span class="cmd-desc">Ranking de mejores pilotos en el chat.</span>
+              </div>
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/info</span>
+                <span class="cmd-desc">Normas y requisitos de seguridad.</span>
+              </div>
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/lang es|en</span>
+                <span class="cmd-desc">Traducción automática privada del chat.</span>
+              </div>
+              <div class="cmd-pill-card">
+                <span class="cmd-code">/ayuda</span>
+                <span class="cmd-desc">Lista de comandos según tu rango.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="inicio-info-pane" data-ipane="historia">
+            <div class="inicio-quote" style="margin-bottom:0;max-width:100%;">
+              Todo empezó en 2021 con una frase en valenciano para invitar a mis hijos al simulador: <strong>«¿Fem unes voltetes?»</strong> (¿Nos damos unas vueltas?). Así nació <em>unesvoltetes</em>, hoy una comunidad de amigos en Discord que cada tarde (17:00h–20:00h) se conecta a desconectar, competir limpio y pasarlo bien en <strong>Automobilista 2</strong>.
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Bloque 2: Comandos en pista -->
-      <div class="glass-card">
-        <div class="info-card-pad">
-          <div class="info-head">
-            <h2>⌨️ Comandos de Chat en el Servidor</h2>
-            <span class="info-badge">AMS2 In-Game</span>
-          </div>
-          <div class="cmd-grid">
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/sr</span>
-              <span class="cmd-desc">Consulta tu Safety Rating actual, vueltas limpias y licencia de seguridad.</span>
-            </div>
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/puntos</span>
-              <span class="cmd-desc">Muestra tus puntos acumulados y estadísticas personales de rendimiento.</span>
-            </div>
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/top</span>
-              <span class="cmd-desc">Clasificación general de los mejores pilotos del servidor directamente en el chat.</span>
-            </div>
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/info</span>
-              <span class="cmd-desc">Resumen rápido de normas, licencias y requisitos de seguridad del servidor.</span>
-            </div>
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/lang es|en|...</span>
-              <span class="cmd-desc">Activa la traducción automática privada del chat a tu idioma (<code>/lang off</code> para quitarla).</span>
-            </div>
-            <div class="cmd-pill-card">
-              <span class="cmd-code">/ayuda</span>
-              <span class="cmd-desc">Lista completa de comandos disponibles según tu rango (también <code>/comandos</code>).</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bloque 3: Contacto y Discord en vivo -->
+      <!-- Bloque 2: Discord en vivo + Contacto -->
       <div class="inicio-grid-2" id="inicio-contacto-card">
         <div class="glass-card" style="margin-bottom:0;">
           <div class="info-card-pad">
             <div class="info-head">
-              <h2>💬 Paddock en Discord (En Vivo)</h2>
+              <h2>💬 Paddock en Discord</h2>
               <span class="info-badge" id="discord-live-badge" style="color:#a5b4fc;border-color:rgba(129,140,248,0.35);">Buscando...</span>
             </div>
-            <p style="font-size:0.83rem;color:#cbd5e1;line-height:1.5;">
-              En nuestro Discord nos organizamos cada tarde, charlamos en los canales de voz y gestionamos propuestas de combos o incidencias de carrera. Preferimos un grupo unido, educado y participativo.
-            </p>
             <div id="discord-members-box" class="discord-members-list">
-              <span style="font-size:0.78rem;color:#94a3b8;">Cargando pilotos conectados en Discord...</span>
+              <span style="font-size:0.78rem;color:#94a3b8;">Cargando pilotos conectados...</span>
             </div>
             <div style="margin-top:auto;padding-top:6px;">
-              <a href="https://discord.gg/J5Aab238y8" target="_blank" rel="noopener noreferrer" id="inicio-discord-card-btn" class="inicio-btn discord" style="width:100%;justify-content:center;">
-                🚀 Entrar al Discord de UNES (Adictos al Gas)
-              </a>
+              <button type="button" class="inicio-btn discord" style="width:100%;justify-content:center;" onclick="openContactModal('Solicitud de acceso al Discord')">
+                📩 Solicitar Invitación al Discord
+              </button>
+              <div style="text-align:center;font-size:0.72rem;color:#94a3b8;margin-top:6px;">
+                Acceso privado solo por invitación · Escríbenos para presentarte
+              </div>
             </div>
           </div>
         </div>
@@ -2338,35 +2354,35 @@
         <div class="glass-card" style="margin-bottom:0;">
           <div class="info-card-pad">
             <div class="info-head">
-              <h2>✉️ Contacto y Cómo Participar</h2>
+              <h2>✉️ Contacto y Accesos</h2>
               <span class="info-badge">Adictos al Gas</span>
             </div>
             <div class="contact-links-grid">
               <div class="contact-row" style="cursor:pointer;" onclick="openContactModal()">
                 <div>
                   <div class="contact-row-title">✉️ Enviar Correo · Reclamaciones y Dudas</div>
-                  <div class="contact-row-sub">Escríbenos directamente desde aquí (reclamaciones, combos, acceso o consultas).</div>
+                  <div class="contact-row-sub">Escríbenos directamente desde la web.</div>
                 </div>
                 <span style="color:var(--cyan);font-weight:900;white-space:nowrap;">Escribir →</span>
               </div>
               <a href="https://www.youtube.com/playlist?list=PLFLnXi-uYBC0" target="_blank" rel="noopener noreferrer" class="contact-row">
                 <div>
-                  <div class="contact-row-title">▶️ Canal de YouTube · Vídeos y Guías AMS2</div>
-                  <div class="contact-row-sub">Resumen de carreras, novedades del gestor y tutoriales del servidor.</div>
+                  <div class="contact-row-title">▶️ YouTube · Vídeos y Guías AMS2</div>
+                  <div class="contact-row-sub">Resumen de carreras y tutoriales.</div>
                 </div>
                 <span style="color:#f87171;font-weight:900;">Ver →</span>
               </a>
               <div class="contact-row" style="cursor:default;">
                 <div>
-                  <div class="contact-row-title">🎮 Cómo encontrarnos en Automobilista 2</div>
-                  <div class="contact-row-sub">Busca <strong>UNES</strong> o <strong>Adictos al Gas</strong> en el lobby multijugador (pachangas habituales de 17:00h a 20:00h).</div>
+                  <div class="contact-row-title">🎮 Servidor en Automobilista 2</div>
+                  <div class="contact-row-sub">Busca <strong>UNES (adictos al gas)</strong> (17:00h – 20:00h).</div>
                 </div>
                 <span style="color:var(--cyan);font-weight:900;">AMS2</span>
               </div>
               <div class="contact-row" style="cursor:pointer;" onclick="openHubTab('combos')">
                 <div>
                   <div class="contact-row-title">🎛️ Combos · Planificación y Configurador</div>
-                  <div class="contact-row-sub">Consulta los combos propuestos, cuántas veces se han corrido o configura uno nuevo.</div>
+                  <div class="contact-row-sub">Explora el historial o crea tu propio combo.</div>
                 </div>
                 <span style="color:#c084fc;font-weight:900;white-space:nowrap;">Ir →</span>
               </div>
@@ -3550,7 +3566,7 @@
           const wn = parseInt(m[2], 10);
           const isCur = (f.week === ds.curWeek.key);
           return {
-            title: `🏁 Campeonato Semana ${wn} · ${y}`,
+            title: `🏁 Liguilla Semana ${wn} · ${y}`,
             sub: getIsoWeekRange(y, wn),
             isLive: isCur,
             badgeText: isCur ? '⚡ En curso' : '🏆 Finalizada'
@@ -3562,20 +3578,20 @@
         const yNum = f.year !== 'all' ? parseInt(f.year, 10) : null;
         const isCur = yNum === ds.curYear && parseInt(f.month, 10) === ds.curMonth;
         return {
-          title: `🗓️ Campeonato ${mn}${yNum ? ` ${yNum}` : ' (Todos los años)'}`,
+          title: `🗓️ Liguilla ${mn}${yNum ? ` ${yNum}` : ' (Todos los años)'}`,
           sub: yNum ? `Clasificación mensual de ${mn} ${yNum}` : `Acumulado histórico de ${mn}`,
           isLive: isCur,
-          badgeText: isCur ? '⚡ En curso' : '🏆 Finalizado'
+          badgeText: isCur ? '⚡ En curso' : '🏆 Finalizada'
         };
       }
       if (f.year && f.year !== 'all') {
         const yNum = parseInt(f.year, 10);
         const isCur = yNum === ds.curYear;
         return {
-          title: `📆 Campeonato Anual ${yNum}`,
+          title: `📆 Liguilla Anual ${yNum}`,
           sub: `Temporada completa ${yNum}`,
           isLive: isCur,
-          badgeText: isCur ? '⚡ En curso' : '🏆 Finalizado'
+          badgeText: isCur ? '⚡ En curso' : '🏆 Finalizada'
         };
       }
       return {
@@ -3755,14 +3771,14 @@
           bucketYear = String(y);
           key = `${y}-${mo}`;
           title = `🗓️ ${MONTH_NAMES_ES[d.getMonth()]} ${y}`;
-          sub = `Campeonato Mensual`;
+          sub = `Liguilla Mensual`;
           isCurrent = (y === ds.curYear && (d.getMonth() + 1) === ds.curMonth);
         } else {
           const y = d.getFullYear();
           bucketYear = String(y);
           key = String(y);
           title = `📆 Temporada ${y}`;
-          sub = `Campeonato Anual`;
+          sub = `Liguilla Anual`;
           isCurrent = (y === ds.curYear);
         }
 
@@ -4893,10 +4909,14 @@
       if (e.target.id === 'pilot-profile-modal') closePilotProfile();
     });
 
-    window.openContactModal = function() {
+    window.openContactModal = function(presetTopic) {
       const m = document.getElementById('contact-email-modal');
       const st = document.getElementById('cf-status');
+      const topicSel = document.getElementById('cf-topic');
       if (st) { st.className = 'c-status'; st.textContent = ''; }
+      if (topicSel && presetTopic && topicSel.querySelector(`option[value="${CSS.escape(presetTopic)}"]`)) {
+        topicSel.value = presetTopic;
+      }
       if (m) m.classList.add('open');
       setTimeout(() => document.getElementById('cf-name')?.focus(), 80);
     };
@@ -4970,6 +4990,11 @@
       }
     });
 
+    window.switchInicioInfoTab = function(btnEl, paneKey) {
+      document.querySelectorAll('#inicio-info-switch .pill-switch-btn').forEach(b => b.classList.toggle('active', b === btnEl));
+      document.querySelectorAll('.inicio-info-pane').forEach(p => p.classList.toggle('active', p.getAttribute('data-ipane') === paneKey));
+    };
+
     window.openHubTab = function(tabName, opts) {
       const container = document.getElementById('nav-tabs-container');
       const btn = container && container.querySelector(`.hub-tab-btn[data-tab="${tabName}"]`);
@@ -5019,7 +5044,7 @@
       const elCom = document.getElementById('inicio-kpi-community');
       const elComSub = document.getElementById('inicio-kpi-community-sub');
       if (elCom && elComSub) {
-        const totalLaps = DB.pilots.reduce((acc, p) => acc + Number(p.vl || 0) + Number(p.vs || 0), 0);
+        const totalLaps = DB.pilots.reduce((acc, p) => acc + Number(p.total_limpias ?? p.vl ?? 0) + Number(p.total_sucias ?? p.vs ?? 0), 0);
         elCom.textContent = `${DB.pilots.length} pilotos`;
         elComSub.textContent = `${DB.races.length} carreras · ${totalLaps.toLocaleString('es-ES')} vueltas`;
       }
@@ -5036,13 +5061,6 @@
         const online = Number(data.presence_count || 0);
         if (kpiEl) kpiEl.textContent = `${online} en línea`;
         if (badgeEl) badgeEl.textContent = `● ${online} en línea`;
-
-        if (data.instant_invite) {
-          ['inicio-discord-top-btn', 'inicio-discord-card-btn'].forEach(id => {
-            const a = document.getElementById(id);
-            if (a) a.href = data.instant_invite;
-          });
-        }
 
         if (listEl) {
           const members = Array.isArray(data.members) ? data.members.slice(0, 10) : [];
