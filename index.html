@@ -3063,7 +3063,7 @@
         Tu mensaje se enviará directamente al equipo de administración. Te responderemos lo antes posible a tu correo.
       </div>
       <form id="unes-contact-form" class="c-form" autocomplete="on">
-        <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none;">
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none;">
         <div class="c-field">
           <label class="c-label" for="cf-name">Nombre / Piloto *</label>
           <input type="text" id="cf-name" name="nombre" class="c-input" required maxlength="80" placeholder="Tu nombre o nick en AMS2">
@@ -3084,7 +3084,7 @@
         </div>
         <div class="c-field">
           <label class="c-label" for="cf-msg">Mensaje *</label>
-          <textarea id="cf-msg" name="mensaje" class="c-textarea" required maxlength="2500" placeholder="Cuéntanos en qué podemos ayudarte (si es una reclamación, indica circuito, fecha y pilotos implicados)..."></textarea>
+          <textarea id="cf-msg" name="mensaje" class="c-textarea" required minlength="10" maxlength="2500" placeholder="Cuéntanos en qué podemos ayudarte (si es una reclamación, indica circuito, fecha, pilotos implicados y facilita la URL de un vídeo que demuestre el incidente)..."></textarea>
         </div>
         <div id="cf-status" class="c-status"></div>
         <button type="submit" id="cf-submit-btn" class="inicio-btn primary" style="width:100%;justify-content:center;padding:11px 16px;">
@@ -5336,10 +5336,26 @@
       if (e.target.id === 'pilot-profile-modal') closePilotProfile();
     });
 
+    let contactModalOpenedAt = 0;
+    const CONTACT_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutos entre envíos
+    const CONTACT_MAX_DAILY = 3;               // Máximo 3 mensajes al día por navegador
+
+    function getContactRateState() {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        const raw = JSON.parse(localStorage.getItem('unes_contact_rate') || '{}');
+        if (raw.day !== today) return { day: today, count: 0, lastTs: 0 };
+        return { day: today, count: Number(raw.count || 0), lastTs: Number(raw.lastTs || 0) };
+      } catch {
+        return { day: today, count: 0, lastTs: 0 };
+      }
+    }
+
     window.openContactModal = function(presetTopic) {
       const m = document.getElementById('contact-email-modal');
       const st = document.getElementById('cf-status');
       const topicSel = document.getElementById('cf-topic');
+      contactModalOpenedAt = Date.now();
       if (st) { st.className = 'c-status'; st.textContent = ''; }
       if (topicSel && presetTopic && topicSel.querySelector(`option[value="${CSS.escape(presetTopic)}"]`)) {
         topicSel.value = presetTopic;
@@ -5363,14 +5379,44 @@
       const email = (document.getElementById('cf-email')?.value || '').trim();
       const motivo = (document.getElementById('cf-topic')?.value || 'Contacto').trim();
       const mensaje = (document.getElementById('cf-msg')?.value || '').trim();
-      const honey = (form.querySelector('input[name="_honey"]')?.value || '').trim();
-      if (honey) return; // Anti-bot
+      const botChecked = !!form.querySelector('input[name="botcheck"]')?.checked;
+      if (botChecked) return; // Anti-bot
+
+      // Anti-bot: envío demasiado rápido (< 3 segundos tras abrir)
+      if (contactModalOpenedAt && (Date.now() - contactModalOpenedAt) < 3000) {
+        if (st) { st.className = 'c-status err'; st.textContent = 'Por favor, revisa tu mensaje un instante antes de enviarlo.'; }
+        return;
+      }
+      if (mensaje.length < 10) {
+        if (st) { st.className = 'c-status err'; st.textContent = 'Escribe un mensaje un poco más detallado (mínimo 10 caracteres).'; }
+        return;
+      }
+
+      // Control anti-spam: 1 mensaje cada 5 minutos y máximo 3 al día
+      const rate = getContactRateState();
+      if (rate.count >= CONTACT_MAX_DAILY) {
+        if (st) {
+          st.className = 'c-status err';
+          st.textContent = `Has alcanzado el límite diario de ${CONTACT_MAX_DAILY} mensajes. Vuelve a intentarlo mañana.`;
+        }
+        return;
+      }
+      const elapsed = Date.now() - rate.lastTs;
+      if (rate.lastTs > 0 && elapsed < CONTACT_COOLDOWN_MS) {
+        const waitMin = Math.ceil((CONTACT_COOLDOWN_MS - elapsed) / 60000);
+        if (st) {
+          st.className = 'c-status err';
+          st.textContent = `Ya enviaste un mensaje hace poco. Espera ${waitMin} ${waitMin === 1 ? 'minuto' : 'minutos'} antes de enviar otro.`;
+        }
+        return;
+      }
 
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
       if (st) { st.className = 'c-status'; st.textContent = ''; }
       try {
         const fd = new FormData();
         fd.append('access_key', '7fbbc76e-8cd0-4439-a629-cfdc732b4bc8');
+        fd.append('botcheck', '');
         fd.append('from_name', 'UNES Adictos al Gas');
         fd.append('subject', `[UNES Adictos al Gas] ${motivo} — ${nombre}`);
         fd.append('name', nombre);
@@ -5387,6 +5433,13 @@
         if (!res.ok || !data.success) {
           throw new Error(data.message || `HTTP ${res.status}`);
         }
+        try {
+          localStorage.setItem('unes_contact_rate', JSON.stringify({
+            day: rate.day,
+            count: rate.count + 1,
+            lastTs: Date.now()
+          }));
+        } catch {}
         if (st) {
           st.className = 'c-status ok';
           st.textContent = '✅ ¡Mensaje enviado correctamente! Te responderemos pronto a tu correo.';
