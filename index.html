@@ -3060,7 +3060,7 @@
       <button type="button" class="profile-close" id="btn-close-contact" title="Cerrar">✕</button>
       <div class="contact-modal-title">✉️ Contactar con UNES · Adictos al Gas</div>
       <div class="contact-modal-sub">
-        Tu mensaje se enviará directamente al correo del equipo (<strong>unesadictosalgas@gmail.com</strong>). Te responderemos lo antes posible.
+        Tu mensaje se enviará directamente al equipo de administración. Te responderemos lo antes posible a tu correo.
       </div>
       <form id="unes-contact-form" class="c-form" autocomplete="on">
         <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none;">
@@ -3091,9 +3091,6 @@
           📨 Enviar Mensaje
         </button>
       </form>
-      <div class="c-foot-alt">
-        ¿Prefieres tu app de correo? <a href="mailto:unesadictosalgas@gmail.com?subject=Contacto%20UNES%20Adictos%20al%20Gas">unesadictosalgas@gmail.com</a>
-      </div>
     </div>
   </div>
 
@@ -5398,7 +5395,7 @@
       } catch (err) {
         if (st) {
           st.className = 'c-status err';
-          st.innerHTML = `No se pudo enviar automáticamente (${esc(err.message)}). Puedes escribirnos directamente a <a href="mailto:unesadictosalgas@gmail.com" style="color:#fff;text-decoration:underline;">unesadictosalgas@gmail.com</a>.`;
+          st.textContent = `No se pudo enviar el mensaje en este momento (${err.message}). Inténtalo de nuevo en unos segundos.`;
         }
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '📨 Enviar Mensaje'; }
