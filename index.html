@@ -1684,7 +1684,86 @@
     .inicio-hero {
       padding: 20px 24px;
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
       background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(12, 13, 19, 0.76) 52%, rgba(0, 255, 204, 0.08));
+    }
+    .inicio-hero-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .hero-podium3d-card {
+      flex-shrink: 0;
+      width: 176px;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(155deg, rgba(255, 204, 0, 0.14), rgba(168, 85, 247, 0.16) 58%, rgba(10, 12, 20, 0.85));
+      border: 1px solid rgba(255, 204, 0, 0.42);
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+    }
+    .hero-podium3d-card:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: var(--gold);
+      box-shadow: 0 14px 32px rgba(255, 204, 0, 0.22), 0 0 22px rgba(168, 85, 247, 0.28);
+    }
+    .p3d-mini-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      height: 44px;
+    }
+    .p3d-bar {
+      width: 24px;
+      border-radius: 4px 4px 2px 2px;
+      font-size: 0.65rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0b0c10;
+    }
+    .p3d-bar.b2 { height: 22px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .p3d-bar.b1 { height: 32px; background: linear-gradient(180deg, #fde047, #eab308); position: relative; }
+    .p3d-bar.b1::before { content: '🏆'; position: absolute; top: -18px; font-size: 0.95rem; }
+    .p3d-bar.b3 { height: 16px; background: linear-gradient(180deg, #fbbf24, #b45309); }
+    .p3d-title {
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #fde047, #ffffff, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .p3d-sub {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.4px;
+    }
+    @media (max-width: 780px) {
+      .inicio-hero { flex-direction: column; align-items: stretch; gap: 14px; }
+      .hero-podium3d-card {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 11px 16px;
+        text-align: left;
+      }
+      .p3d-mini-stage { height: 34px; }
+      .p3d-bar.b1::before { top: -14px; font-size: 0.8rem; }
     }
     .inicio-info-bar {
       display: flex;
@@ -2652,22 +2731,35 @@
     <section id="tab-inicio" class="tab-section active">
       <!-- Hero Portada Compacto -->
       <div class="glass-card inicio-hero">
-        <div class="inicio-kicker">🏁 Automobilista 2 · Tardes 17:00h – 20:00h · Pachangas Limpias</div>
-        <h1 class="inicio-title">Bienvenidos a <span>UNES · Adictos al Gas</span></h1>
-        <p class="inicio-lead" style="margin-bottom:16px;">
-          <em>«¿Fem unes voltetes?»</em> — Carreras rápidas de 10 min entre amigos en AMS2, telemetría en vivo y buen ambiente sin presión de liga.
-        </p>
-        <div class="inicio-actions">
-          <button type="button" class="inicio-btn primary" onclick="openHubTab('clasificacion', { mode: 'tabla' })">
-            🏆 Liguilla Semanal
-          </button>
-          <button type="button" class="inicio-btn gold" onclick="openHubTab('clasificacion', { mode: 'salon' })">
-            👑 Salón de Podios
-          </button>
-          <button type="button" class="inicio-btn" onclick="openHubTab('carreras')">
-            🏁 Últimas Carreras
-          </button>
+        <div class="inicio-hero-main">
+          <div class="inicio-kicker">🏁 Automobilista 2 · Tardes 17:00h – 20:00h · Pachangas Limpias</div>
+          <h1 class="inicio-title">Bienvenidos a <span>UNES · Adictos al Gas</span></h1>
+          <p class="inicio-lead" style="margin-bottom:16px;">
+            <em>«¿Fem unes voltetes?»</em> — Carreras rápidas de 10 min entre amigos en AMS2, telemetría en vivo y buen ambiente sin presión de liga.
+          </p>
+          <div class="inicio-actions">
+            <button type="button" class="inicio-btn primary" onclick="openHubTab('clasificacion', { mode: 'tabla' })">
+              🏆 Liguilla Semanal
+            </button>
+            <button type="button" class="inicio-btn gold" onclick="openHubTab('clasificacion', { mode: 'salon' })">
+              👑 Salón de Podios
+            </button>
+            <button type="button" class="inicio-btn" onclick="openHubTab('carreras')">
+              🏁 Últimas Carreras
+            </button>
+          </div>
         </div>
+        <a href="podio3d.html" class="hero-podium3d-card" title="Abrir el Podio 3D interactivo">
+          <div class="p3d-mini-stage" aria-hidden="true">
+            <span class="p3d-bar b2">2</span>
+            <span class="p3d-bar b1">1</span>
+            <span class="p3d-bar b3">3</span>
+          </div>
+          <div>
+            <div class="p3d-title">Podium 3D</div>
+            <div class="p3d-sub">Interactivo 360° →</div>
+          </div>
+        </a>
       </div>
 
       <!-- Pulso en Vivo desde Supabase -->

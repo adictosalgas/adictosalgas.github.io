@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>UNES · Adictos al Gas — Podio 3D Interactivo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05060a;
+      --glass-bg: rgba(11, 13, 22, 0.78);
+      --border: rgba(255, 255, 255, 0.12);
+      --purple: #a855f7;
+      --magenta: #e024c3;
+      --cyan: #00ffcc;
+      --gold: #ffcc00;
+      --red: #e60000;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #161028 0%, #06070c 68%, #020306 100%);
+      color: #fff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-3d:active { cursor: grabbing; }
+
+    /* HUD superior flotante */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+    .hud-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .hud-brand img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+    .hud-brand-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .hud-brand-title span { color: var(--gold); }
+    .hud-brand-sub {
+      font-size: 0.65rem;
+      color: var(--cyan);
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .hud-select, .hud-btn {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      transition: all 0.16s ease;
+    }
+    .hud-select option, .hud-select optgroup {
+      background: #0d0f18;
+      color: #fff;
+    }
+    .hud-select optgroup { color: #c084fc; font-weight: 800; }
+    .hud-btn:hover, .hud-select:hover {
+      border-color: rgba(168, 85, 247, 0.6);
+      background: rgba(24, 26, 42, 0.9);
+      transform: translateY(-1px);
+    }
+    .hud-btn.active {
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+    }
+    .hud-btn.gold {
+      background: rgba(255, 204, 0, 0.18);
+      border-color: rgba(255, 204, 0, 0.48);
+      color: var(--gold);
+    }
+    .hud-btn.gold:hover {
+      background: rgba(255, 204, 0, 0.3);
+    }
+
+    /* Resumen inferior + ayuda controles */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-hint {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .hud-cams {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .cam-chip {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cam-chip:hover { color: #fff; border-color: var(--cyan); }
+
+    /* Loader inicial */
+    #loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 6, 10, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.4s ease;
+    }
+    #loader-overlay.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--gold);
+      border-right-color: var(--purple);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 680px) {
+      .hud-top { top: 8px; left: 8px; right: 8px; }
+      .hud-bottom { bottom: 8px; left: 8px; right: 8px; justify-content: center; }
+      .hud-hint { display: none; }
+      .hud-btn, .hud-select { padding: 7px 10px; font-size: 0.73rem; }
+      .hud-brand { padding: 6px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas-3d"></canvas>
+
+  <div id="loader-overlay">
+    <div class="spinner"></div>
+    <div style="font-size:0.86rem;font-weight:800;color:#cbd5e1;letter-spacing:0.5px;">
+      CARGANDO PODIO 3D EN VIVO...
+    </div>
+  </div>
+
+  <!-- Controles superiores -->
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="hud-brand">
+        <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="UNES" onerror="this.style.display='none'">
+        <div>
+          <div class="hud-brand-title">UNES · <span>PODIO 3D</span></div>
+          <div class="hud-brand-sub" id="hud-period-sub">Conectando con Supabase...</div>
+        </div>
+      </div>
+      <select id="period-select" class="hud-select" title="Elegir periodo del podio">
+        <option value="cur_week">🏁 Semana Actual</option>
+      </select>
+    </div>
+
+    <div class="hud-group">
+      <select id="rain-select" class="hud-select" title="Elegir qué cae del cielo">
+        <option value="confetti">🎊 Confeti</option>
+        <option value="snails">🐌 Caracoles (Los Caracolillos)</option>
+        <option value="croquetas">🥟 Croquetas Caseras</option>
+        <option value="milk">🥛 Leche (Indy 500)</option>
+        <option value="ducks">🦆 Patitos de Goma</option>
+        <option value="tp">🧻 Papel Higiénico</option>
+        <option value="beer">🍺 Birras Frías</option>
+        <option value="tires">🔥 Ruedas en Llamas</option>
+      </select>
+      <button type="button" class="hud-btn" id="btn-anthem" title="Activar o silenciar himno épico estilo Champions">
+        🎺 Himno
+      </button>
+      <button type="button" class="hud-btn active" id="btn-autorotate" title="Activar o pausar rotación automática">
+        🔄 Auto-Giro
+      </button>
+      <button type="button" class="hud-btn gold" id="btn-confetti" title="Lanzar ráfaga de celebración">
+        🍾 Celebrar
+      </button>
+      <button type="button" class="hud-btn" id="btn-clear-pile" title="Barrer la montaña acumulada en el suelo">
+        🧹 Limpiar
+      </button>
+      <a href="index.html" class="hud-btn" title="Volver a la web principal">
+        ← Web
+      </a>
+    </div>
+  </div>
+
+  <!-- Controles inferiores -->
+  <div class="hud-bottom">
+    <div class="hud-hint">
+      🖱️ Arrastra para rotar 360° · Rueda para zoom · Clic derecho para mover
+    </div>
+    <div class="hud-cams">
+      <button type="button" class="cam-chip" onclick="setCameraPreset('front')">🎯 Frontal</button>
+      <button type="button" class="cam-chip" onclick="setCameraPreset('hero')">🎬 Épica</button>
+      <button type="button" class="cam-chip" onclick="setCameraPreset('top')">🦅 Aérea</button>
+      <button type="button" class="cam-chip" onclick="setCameraPreset('winner')">🥇 Campeón</button>
+    </div>
+  </div>
+
+  <!-- Three.js UMD (funciona tanto en https:// como abriendo en local file://) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN SUPABASE (SOLO LECTURA PÚBLICA)
+    // =========================================================================
+    const SUPABASE_URL = 'https://pkcynuzqpihkoarqzigk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_7-pft0Dot8M7LL51HU6QhQ_LG7Q1WPz';
+    const MONTH_NAMES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const SHORT_MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+    const DB = { pilotsBySid: {}, races: [], resultsByRace: {} };
+
+    function getIsoWeekInfo(tsSec) {
+      const d = new Date(Number(tsSec || 0) * 1000);
+      const localMid = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = localMid.getUTCDay() || 7;
+      const mon = new Date(localMid); mon.setUTCDate(localMid.getUTCDate() - (dayNum - 1));
+      const sun = new Date(mon); sun.setUTCDate(mon.getUTCDate() + 6);
+      const thu = new Date(localMid); thu.setUTCDate(localMid.getUTCDate() + 4 - dayNum);
+      const isoYear = thu.getUTCFullYear();
+      const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+      const weekNum = Math.ceil((((thu - yearStart) / 86400000) + 1) / 7);
+      const rangeStr = `${mon.getUTCDate()} ${SHORT_MONTHS_ES[mon.getUTCMonth()]} – ${sun.getUTCDate()} ${SHORT_MONTHS_ES[sun.getUTCMonth()]}`;
+      return { isoYear, weekNum, key: `W:${isoYear}-${String(weekNum).padStart(2, '0')}`, rangeStr };
+    }
+
+    async function sbFetchAll(tableQuery) {
+      const headers = { 'apikey': SUPABASE_ANON_KEY, 'Accept': 'application/json' };
+      if (SUPABASE_ANON_KEY.split('.').length === 3) headers['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
+      const sep = tableQuery.includes('?') ? '&' : '?';
+      const all = [];
+      let offset = 0;
+      const limit = 1000;
+      while (true) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${tableQuery}${sep}limit=${limit}&offset=${offset}`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        all.push(...chunk);
+        if (chunk.length < limit) break;
+        offset += limit;
+      }
+      return all;
+    }
+
+    function computeStandingsForRaces(racesList) {
+      const agg = {};
+      racesList.forEach(race => {
+        const res = (DB.resultsByRace[race.race_uid] || []).filter(r => String(r.stage || 'race1').toLowerCase() === 'race1');
+        res.forEach(r => {
+          const sid = String(r.steamid);
+          if (!agg[sid]) {
+            const p = DB.pilotsBySid[sid] || {};
+            agg[sid] = { steamid: sid, nombre: p.nombre || r.nombre || 'Piloto', puntos: 0, carreras: 0, victorias: 0, podios: 0, sr: Number(p.sr ?? 100) };
+          }
+          const a = agg[sid];
+          const stLow = String(r.state || '').toLowerCase();
+          const ok = (stLow === 'finished' || stLow === 'racing');
+          const pts = Number(r.points_smippa || 0);
+          a.puntos += pts;
+          if (pts > 0 || ok) a.carreras += 1;
+          if (ok && r.position === 1) a.victorias += 1;
+          if (ok && r.position >= 1 && r.position <= 3) a.podios += 1;
+        });
+      });
+      return Object.values(agg)
+        .filter(x => x.carreras > 0 || x.puntos > 0)
+        .sort((a, b) => (b.puntos - a.puntos) || (b.victorias - a.victorias) || (b.podios - a.podios) || (b.sr - a.sr));
+    }
+
+    // =========================================================================
+    // 2. ESCENA 3D INTERACTIVA CON THREE.JS
+    // =========================================================================
+    const canvas = document.getElementById('canvas-3d');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05060b);
+    scene.fog = new THREE.FogExp2(0x05060b, 0.026);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 4.4, 12.8);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03; // No bajar por debajo del asfalto
+    controls.minPolarAngle = 0.14;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 24;
+    controls.target.set(0, 2.3, 0);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.75;
+
+    // Transición suave de cámara para presets
+    let camLerpTarget = null;
+    window.setCameraPreset = function(mode) {
+      const presets = {
+        front:  { pos: new THREE.Vector3(0, 4.1, 12.6),  tgt: new THREE.Vector3(0, 2.35, 0) },
+        hero:   { pos: new THREE.Vector3(-6.8, 3.6, 10.4), tgt: new THREE.Vector3(0, 2.35, 0) },
+        top:    { pos: new THREE.Vector3(0, 11.5, 8.2),  tgt: new THREE.Vector3(0, 1.5, 0) },
+        winner: { pos: new THREE.Vector3(0.4, 4.6, 6.4), tgt: new THREE.Vector3(0, 3.6, 0) }
+      };
+      if (presets[mode]) camLerpTarget = presets[mode];
+    };
+    controls.addEventListener('start', () => { camLerpTarget = null; });
+
+    // Iluminación dramática de ceremonia F1 / Motorsport
+    scene.add(new THREE.AmbientLight(0x8899cc, 0.55));
+    scene.add(new THREE.HemisphereLight(0xd8b4fe, 0x0b0e18, 0.5));
+
+    const keyLight = new THREE.SpotLight(0xfff4d6, 2.4, 38, Math.PI / 4, 0.55, 1.2);
+    keyLight.position.set(0, 14, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const rimPurple = new THREE.PointLight(0xa855f7, 2.4, 24);
+    rimPurple.position.set(-7.5, 6, -4);
+    scene.add(rimPurple);
+
+    const rimRed = new THREE.PointLight(0xe60000, 2.2, 24);
+    rimRed.position.set(7.5, 5.5, -4);
+    scene.add(rimRed);
+
+    const rimCyan = new THREE.PointLight(0x00ffcc, 1.3, 18);
+    rimCyan.position.set(0, 2.2, 7.5);
+    scene.add(rimCyan);
+
+    // Suelo de asfalto oscuro con brillo + cuadrícula sutil
+    function makeAsphaltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0a0c12';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 9000; i++) {
+        const v = 10 + Math.floor(Math.random() * 24);
+        ctx.fillStyle = `rgb(${v},${v + 1},${v + 5})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 512; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(512, x); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(28, 64),
+      new THREE.MeshStandardMaterial({
+        map: makeAsphaltTexture(),
+        roughness: 0.36,
+        metalness: 0.42
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Plataforma circular base del escenario con piano rojo/blanco FIA
+    const stageBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.6, 6.0, 0.24, 64),
+      new THREE.MeshStandardMaterial({ color: 0x10131e, roughness: 0.35, metalness: 0.65 })
+    );
+    stageBase.position.y = 0.12;
+    stageBase.receiveShadow = true;
+    scene.add(stageBase);
+
+    // Anillo luminoso en el borde de la plataforma
+    const stageRing = new THREE.Mesh(
+      new THREE.TorusGeometry(5.72, 0.045, 16, 96),
+      new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+    );
+    stageRing.rotation.x = Math.PI / 2;
+    stageRing.position.y = 0.24;
+    scene.add(stageRing);
+
+    // Piano FIA rojo y blanco frontal
+    function makeKerbTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 64;
+      const ctx = c.getContext('2d');
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? '#e60000' : '#f1f5f9';
+        ctx.fillRect(i * 32, 0, 32, 64);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+    const frontKerb = new THREE.Mesh(
+      new THREE.BoxGeometry(8.8, 0.12, 0.46),
+      new THREE.MeshStandardMaterial({ map: makeKerbTexture(), roughness: 0.5, metalness: 0.1 })
+    );
+    frontKerb.position.set(0, 0.28, 2.35);
+    frontKerb.receiveShadow = true;
+    scene.add(frontKerb);
+
+    // =========================================================================
+    // 3. PANTALLA LED CURVA TRASERA (JUMBOTRON)
+    // =========================================================================
+    const jumboCanvas = document.createElement('canvas');
+    jumboCanvas.width = 1400;
+    jumboCanvas.height = 420;
+    const jumboCtx = jumboCanvas.getContext('2d');
+    const jumboTex = new THREE.CanvasTexture(jumboCanvas);
+    jumboTex.anisotropy = 4;
+    // Invertir eje horizontal porque la pantalla curva se ve por su cara interior (BackSide)
+    jumboTex.wrapS = THREE.RepeatWrapping;
+    jumboTex.repeat.x = -1;
+    jumboTex.offset.x = 1;
+
+    function drawJumbotron(title, subtitle, metaLine, statusLabel, isLive) {
+      const ctx = jumboCtx;
+      const w = jumboCanvas.width, h = jumboCanvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#120822');
+      grad.addColorStop(0.5, '#090b14');
+      grad.addColorStop(1, '#1a0616');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Franja roja AMS2 superior + triángulo blanco
+      ctx.fillStyle = '#e60000';
+      ctx.fillRect(0, 0, w, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(w - 86, 0); ctx.lineTo(w, 0); ctx.lineTo(w, 56); ctx.closePath(); ctx.fill();
+
+      // Líneas sutiles LED scanlines
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      for (let y = 24; y < h; y += 8) ctx.fillRect(0, y, w, 2);
+
+      // Marca UNES
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c084fc';
+      ctx.font = '900 32px Inter, sans-serif';
+      ctx.fillText('🏁  UNES · ADICTOS AL GAS  ·  AUTOMOBILISTA 2', w / 2, 92);
+
+      // Título principal del periodo
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 72px Inter, sans-serif';
+      ctx.fillText(String(title || 'PODIO OFICIAL').toUpperCase().slice(0, 34), w / 2, 192);
+
+      // Subtítulo / Rango
+      ctx.fillStyle = '#00ffcc';
+      ctx.font = '800 34px Inter, sans-serif';
+      ctx.fillText(String(subtitle || ''), w / 2, 258);
+
+      // Meta + Estado pill
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 28px Inter, sans-serif';
+      ctx.fillText(String(metaLine || ''), w / 2, 318);
+
+      if (statusLabel) {
+        const pillW = 310, pillH = 44, px = (w - pillW) / 2, py = 344;
+        ctx.fillStyle = isLive ? 'rgba(0, 255, 204, 0.16)' : 'rgba(255, 204, 0, 0.16)';
+        ctx.strokeStyle = isLive ? '#00ffcc' : '#ffcc00';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, pillH, 22);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isLive ? '#00ffcc' : '#ffcc00';
+        ctx.font = '900 23px Inter, sans-serif';
+        ctx.fillText(statusLabel.toUpperCase(), w / 2, py + 30);
+      }
+
+      // Borde inferior neón
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(0, h - 8, w, 8);
+
+      jumboTex.needsUpdate = true;
+    }
+
+    // Textura trasera del arco LED (para que al girar 360° se vea diseño carbono + branding UNES)
+    function makeJumboBackTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1400; c.height = 420;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0b0d16';
+      ctx.fillRect(0, 0, c.width, c.height);
+      // Trama carbono sutil
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      for (let y = 0; y < c.height; y += 16) {
+        for (let x = (y % 32 === 0 ? 0 : 8); x < c.width; x += 16) {
+          ctx.fillRect(x, y, 8, 8);
+        }
+      }
+      // Franja roja superior y borde morado inferior
+      ctx.fillStyle = '#e60000';
+      ctx.fillRect(0, 0, c.width, 18);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(0, c.height - 8, c.width, 8);
+      // Branding trasero limpio
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.86)';
+      ctx.font = '900 72px Inter, sans-serif';
+      ctx.fillText('UNES · ADICTOS AL GAS', c.width / 2, 200);
+      ctx.fillStyle = '#00ffcc';
+      ctx.font = '800 32px Inter, sans-serif';
+      ctx.fillText('AUTOMOBILISTA 2  ·  SIMRACING CLUB', c.width / 2, 266);
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText('adictosalgas.github.io', c.width / 2, 326);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // Arco LED elevado sobre 2 pilares metálicos (deja ver el podio al girar por detrás)
+    const jumboRadius = 8.4;
+    const jumboHeight = 2.65;
+    const jumboCenterZ = 4.1;
+    const jumboCenterY = 5.15;
+
+    const jumboGeo = new THREE.CylinderGeometry(jumboRadius, jumboRadius, jumboHeight, 48, 1, true, Math.PI * 0.75, Math.PI * 0.50);
+    const jumboMesh = new THREE.Mesh(
+      jumboGeo,
+      new THREE.MeshBasicMaterial({ map: jumboTex, side: THREE.BackSide })
+    );
+    jumboMesh.position.set(0, jumboCenterY, jumboCenterZ);
+    scene.add(jumboMesh);
+
+    const jumboBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(jumboRadius + 0.08, jumboRadius + 0.08, jumboHeight + 0.08, 48, 1, true, Math.PI * 0.748, Math.PI * 0.504),
+      new THREE.MeshBasicMaterial({ map: makeJumboBackTexture(), side: THREE.FrontSide })
+    );
+    jumboBack.position.copy(jumboMesh.position);
+    scene.add(jumboBack);
+
+    // 2 Pilares estructurales metálicos que sujetan la pantalla elevada por su borde inferior
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1b1f2e, metalness: 0.8, roughness: 0.3 });
+    [-4.85, 4.85].forEach(px => {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.9, 16), pillarMat);
+      pillar.position.set(px, 1.95, -2.72);
+      pillar.castShadow = true;
+      scene.add(pillar);
+    });
+
+    // =========================================================================
+    // 4. PEDESTALES 3D, TROFEOS METÁLICOS Y HOLOGRAMAS DE PILOTOS
+    // =========================================================================
+    const PODIUM_SPECS = [
+      { pos: 1, x: 0,     h: 2.35, w: 2.55, d: 2.15, colorHex: 0xffcc00, css: '#ffcc00', label: '1º CAMPEÓN',   medal: '🥇' },
+      { pos: 2, x: -2.75, h: 1.65, w: 2.35, d: 2.0,  colorHex: 0xdbeafe, css: '#cbd5e1', label: '2º SUBCAMPEÓN', medal: '🥈' },
+      { pos: 3, x: 2.75,  h: 1.20, w: 2.35, d: 2.0,  colorHex: 0xf59e0b, css: '#f59e0b', label: '3º PODIO',      medal: '🥉' }
+    ];
+
+    function createTrophyMesh(metalColorHex, scaleVal) {
+      const group = new THREE.Group();
+      const matMetal = new THREE.MeshStandardMaterial({
+        color: metalColorHex,
+        metalness: 0.92,
+        roughness: 0.16,
+        emissive: metalColorHex,
+        emissiveIntensity: 0.08
+      });
+      const matBase = new THREE.MeshStandardMaterial({ color: 0x11131c, metalness: 0.7, roughness: 0.28 });
+
+      // Zócalo oscuro
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.24, 32), matBase);
+      plinth.position.y = 0.12;
+      plinth.castShadow = true;
+      group.add(plinth);
+
+      // Perfil torneado de copa F1 clásica (LatheGeometry)
+      const pts = [
+        new THREE.Vector2(0.01, 0.24),
+        new THREE.Vector2(0.28, 0.24),
+        new THREE.Vector2(0.22, 0.34),
+        new THREE.Vector2(0.09, 0.46),
+        new THREE.Vector2(0.08, 0.72),
+        new THREE.Vector2(0.14, 0.84),
+        new THREE.Vector2(0.34, 1.05),
+        new THREE.Vector2(0.42, 1.38),
+        new THREE.Vector2(0.45, 1.56),
+        new THREE.Vector2(0.40, 1.56),
+        new THREE.Vector2(0.34, 1.16),
+        new THREE.Vector2(0.01, 0.96)
+      ];
+      const cup = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), matMetal);
+      cup.castShadow = true;
+      group.add(cup);
+
+      // Asas laterales
+      const handleGeo = new THREE.TorusGeometry(0.19, 0.032, 12, 28, Math.PI * 1.15);
+      const hL = new THREE.Mesh(handleGeo, matMetal);
+      hL.position.set(-0.37, 1.24, 0);
+      hL.rotation.z = Math.PI * 0.48;
+      group.add(hL);
+
+      const hR = new THREE.Mesh(handleGeo, matMetal);
+      hR.position.set(0.37, 1.24, 0);
+      hR.rotation.z = -Math.PI * 0.48;
+      hR.rotation.y = Math.PI;
+      group.add(hR);
+
+      // Anillo brillante en la base
+      const glowRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.44, 0.018, 10, 48),
+        new THREE.MeshBasicMaterial({ color: metalColorHex })
+      );
+      glowRing.rotation.x = Math.PI / 2;
+      glowRing.position.y = 0.03;
+      group.add(glowRing);
+
+      group.scale.setScalar(scaleVal);
+      return group;
+    }
+
+    const podiumNodes = [];
+
+    PODIUM_SPECS.forEach((spec, idx) => {
+      // Bloque principal carbono
+      const blockMat = new THREE.MeshStandardMaterial({
+        color: 0x131623,
+        roughness: 0.34,
+        metalness: 0.62
+      });
+      const block = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), blockMat);
+      block.position.set(spec.x, 0.24 + spec.h / 2, 0);
+      block.castShadow = true;
+      block.receiveShadow = true;
+      scene.add(block);
+
+      // Tapa superior metálica brillante
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.w + 0.08, 0.09, spec.d + 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1d2133, roughness: 0.22, metalness: 0.85 })
+      );
+      cap.position.set(spec.x, 0.24 + spec.h + 0.04, 0);
+      cap.receiveShadow = true;
+      scene.add(cap);
+
+      // Borde neón superior + inferior
+      const trimMat = new THREE.MeshBasicMaterial({ color: spec.colorHex });
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 0.11, 0.035, spec.d + 0.11), trimMat);
+      topTrim.position.set(spec.x, 0.24 + spec.h + 0.09, 0);
+      scene.add(topTrim);
+
+      const botTrim = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 0.06, 0.035, spec.d + 0.06), trimMat);
+      botTrim.position.set(spec.x, 0.26, 0);
+      scene.add(botTrim);
+
+      // Pantalla LED frontal del bloque
+      const frontCanvas = document.createElement('canvas');
+      frontCanvas.width = 512;
+      frontCanvas.height = Math.round(512 * (spec.h / spec.w));
+      const frontCtx = frontCanvas.getContext('2d');
+      const frontTex = new THREE.CanvasTexture(frontCanvas);
+      frontTex.anisotropy = 4;
+
+      const frontScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(spec.w - 0.18, spec.h - 0.18),
+        new THREE.MeshBasicMaterial({ map: frontTex })
+      );
+      frontScreen.position.set(spec.x, 0.24 + spec.h / 2, spec.d / 2 + 0.012);
+      scene.add(frontScreen);
+
+      // Trofeo 3D giratorio encima del pedestal
+      const trophyScale = spec.pos === 1 ? 0.98 : (spec.pos === 2 ? 0.82 : 0.74);
+      const trophy = createTrophyMesh(spec.colorHex, trophyScale);
+      trophy.position.set(spec.x, 0.24 + spec.h + 0.1, 0);
+      scene.add(trophy);
+
+      // Placa holográfica flotante con avatar de Steam + nombre del piloto encima del trofeo
+      const holoCanvas = document.createElement('canvas');
+      holoCanvas.width = 740;
+      holoCanvas.height = 250;
+      const holoCtx = holoCanvas.getContext('2d');
+      const holoTex = new THREE.CanvasTexture(holoCanvas);
+      const holoSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: holoTex, transparent: true, depthWrite: false })
+      );
+      const holoBaseY = 0.24 + spec.h + (1.72 * trophyScale) + 0.68;
+      holoSprite.position.set(spec.x, holoBaseY, 0);
+      holoSprite.scale.set(3.05, 1.04, 1);
+      scene.add(holoSprite);
+
+      // Haz de luz cónico desde arriba (efecto foco de ceremonia)
+      const beam = new THREE.Mesh(
+        new THREE.ConeGeometry(1.55, 7.5, 32, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: spec.colorHex,
+          transparent: true,
+          opacity: spec.pos === 1 ? 0.075 : 0.04,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      beam.position.set(spec.x, 0.24 + spec.h + 3.7, 0);
+      scene.add(beam);
+
+      podiumNodes.push({
+        spec, trophy, holoSprite, holoBaseY,
+        frontCanvas, frontCtx, frontTex,
+        holoCanvas, holoCtx, holoTex
+      });
+    });
+
+    // Caché de avatares de Steam (CORS-safe para dibujar en textura 3D)
+    const avatarCache = new Map();
+    function loadSteamAvatar(sid, onReady) {
+      if (!sid) return;
+      const key = String(sid);
+      if (avatarCache.has(key)) {
+        const cached = avatarCache.get(key);
+        if (cached && cached.complete && cached.naturalWidth > 0) onReady(cached);
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      avatarCache.set(key, img);
+      img.onload = () => {
+        if (img.naturalWidth > 0) onReady(img);
+      };
+      img.onerror = () => {
+        avatarCache.set(key, null);
+      };
+      img.src = `https://unavatar.io/steam/${encodeURIComponent(key)}`;
+    }
+
+    function drawPodiumSlot(node, pilot, isRaceMode, avatarImg) {
+      const { spec, frontCanvas, frontCtx, frontTex, holoCanvas, holoCtx, holoTex } = node;
+      node.currentPilotSid = pilot && pilot.steamid ? String(pilot.steamid) : '';
+
+      // 1. Pantalla LED frontal del bloque
+      const fw = frontCanvas.width, fh = frontCanvas.height;
+      const bg = frontCtx.createLinearGradient(0, 0, 0, fh);
+      bg.addColorStop(0, '#141726');
+      bg.addColorStop(1, '#090b12');
+      frontCtx.fillStyle = bg;
+      frontCtx.fillRect(0, 0, fw, fh);
+
+      // Acento superior
+      frontCtx.fillStyle = spec.css;
+      frontCtx.fillRect(0, 0, fw, 10);
+
+      // Número gigante de posición
+      frontCtx.textAlign = 'center';
+      frontCtx.fillStyle = spec.css;
+      frontCtx.font = `900 ${Math.round(fh * 0.48)}px Inter, sans-serif`;
+      frontCtx.fillText(String(spec.pos), fw / 2, fh * 0.56);
+
+      // Línea inferior puntos o estado
+      frontCtx.fillStyle = '#00ffcc';
+      frontCtx.font = `900 ${Math.round(Math.min(44, fh * 0.14))}px Inter, sans-serif`;
+      if (pilot) {
+        const bottomTxt = isRaceMode
+          ? (pilot.car ? pilot.car.slice(0, 22) : `+${pilot.puntos} PTS`)
+          : `${pilot.puntos} PTS`;
+        frontCtx.fillText(bottomTxt, fw / 2, fh * 0.84);
+      } else {
+        frontCtx.fillStyle = '#64748b';
+        frontCtx.fillText('VACANTE', fw / 2, fh * 0.84);
+      }
+      frontTex.needsUpdate = true;
+
+      // 2. Placa holográfica flotante con avatar circular de Steam
+      const hw = holoCanvas.width, hh = holoCanvas.height;
+      holoCtx.clearRect(0, 0, hw, hh);
+
+      // Fondo tarjeta redondeada translúcida
+      holoCtx.fillStyle = 'rgba(10, 12, 22, 0.88)';
+      holoCtx.strokeStyle = spec.css;
+      holoCtx.lineWidth = 5;
+      holoCtx.beginPath();
+      holoCtx.roundRect(14, 14, hw - 28, hh - 28, 30);
+      holoCtx.fill();
+      holoCtx.stroke();
+
+      if (pilot) {
+        // Avatar circular a la izquierda
+        const avCx = 114, avCy = hh / 2, avR = 72;
+        holoCtx.save();
+        holoCtx.beginPath();
+        holoCtx.arc(avCx, avCy, avR, 0, Math.PI * 2);
+        holoCtx.closePath();
+        holoCtx.clip();
+
+        if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
+          holoCtx.drawImage(avatarImg, avCx - avR, avCy - avR, avR * 2, avR * 2);
+        } else {
+          // Respaldo elegante con iniciales mientras carga Steam
+          const gAv = holoCtx.createLinearGradient(avCx - avR, avCy - avR, avCx + avR, avCy + avR);
+          gAv.addColorStop(0, '#2a1647');
+          gAv.addColorStop(1, '#101425');
+          holoCtx.fillStyle = gAv;
+          holoCtx.fillRect(avCx - avR, avCy - avR, avR * 2, avR * 2);
+          const initials = String(pilot.nombre || 'P').trim().slice(0, 2).toUpperCase();
+          holoCtx.textAlign = 'center';
+          holoCtx.fillStyle = spec.css;
+          holoCtx.font = '900 54px Inter, sans-serif';
+          holoCtx.fillText(initials, avCx, avCy + 19);
+        }
+        holoCtx.restore();
+
+        // Aro metálico alrededor del avatar
+        holoCtx.beginPath();
+        holoCtx.arc(avCx, avCy, avR + 2, 0, Math.PI * 2);
+        holoCtx.strokeStyle = spec.css;
+        holoCtx.lineWidth = 5;
+        holoCtx.stroke();
+
+        // Textos a la derecha del avatar
+        const txtX = 212;
+        holoCtx.textAlign = 'left';
+        holoCtx.fillStyle = spec.css;
+        holoCtx.font = '900 27px Inter, sans-serif';
+        holoCtx.fillText(`${spec.medal}  ${spec.label}`, txtX, 74);
+
+        const displayName = String(pilot.nombre || 'Piloto').slice(0, 16);
+        holoCtx.fillStyle = '#ffffff';
+        holoCtx.font = '900 52px Inter, sans-serif';
+        holoCtx.fillText(displayName, txtX, 138);
+
+        holoCtx.fillStyle = '#00ffcc';
+        holoCtx.font = '800 28px Inter, sans-serif';
+        const sub = isRaceMode
+          ? `${pilot.lapStr || ''}  ·  +${pilot.puntos} pts`
+          : `${pilot.puntos} pts  ·  🏆 ${pilot.victorias} vic  ·  🏁 ${pilot.carreras}c`;
+        holoCtx.fillText(sub.trim(), txtX, 192);
+
+        // Disparar carga asíncrona del avatar real de Steam si aún no lo tenemos
+        if (!avatarImg && pilot.steamid) {
+          const expectedSid = String(pilot.steamid);
+          loadSteamAvatar(expectedSid, (loadedImg) => {
+            if (node.currentPilotSid === expectedSid) {
+              drawPodiumSlot(node, pilot, isRaceMode, loadedImg);
+            }
+          });
+        }
+      } else {
+        holoCtx.textAlign = 'center';
+        holoCtx.fillStyle = spec.css;
+        holoCtx.font = '900 28px Inter, sans-serif';
+        holoCtx.fillText(`${spec.medal}  ${spec.label}`, hw / 2, 74);
+        holoCtx.fillStyle = '#94a3b8';
+        holoCtx.font = '800 44px Inter, sans-serif';
+        holoCtx.fillText('¡Puesto libre!', hw / 2, 144);
+        holoCtx.font = '700 26px Inter, sans-serif';
+        holoCtx.fillText('Sin resultados aún', hw / 2, 192);
+      }
+      holoTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 5. SISTEMA DE LLUVIA 3D (CONFETI · CARACOLES · CROQUETAS · LECHE · ETC.)
+    // =========================================================================
+    const CONFETTI_COUNT = 260;
+    const confPositions = new Float32Array(CONFETTI_COUNT * 3);
+    const confColors = new Float32Array(CONFETTI_COUNT * 3);
+    const confVels = [];
+    let currentRainMode = 'confetti';
+
+    const confPalette = [
+      new THREE.Color(0xffcc00),
+      new THREE.Color(0xa855f7),
+      new THREE.Color(0x00ffcc),
+      new THREE.Color(0xe60000),
+      new THREE.Color(0xffffff)
+    ];
+
+    function makeConfettiTex() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(10, 14, 44, 36, 6);
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeEmojiTex(emojiStr, fontPx = 94) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${fontPx}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(emojiStr, 64, 68);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeCroquetaTex() {
+      // Croqueta casera doradita y crujiente pintada con mimo
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.save();
+      ctx.translate(64, 64);
+      ctx.rotate(-0.42);
+      // Sombra suave
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 6;
+      // Cuerpo ovalado crujiente dorado
+      const g = ctx.createRadialGradient(-12, -10, 6, 0, 4, 48);
+      g.addColorStop(0, '#facc15');
+      g.addColorStop(0.45, '#d97706');
+      g.addColorStop(0.85, '#92400e');
+      g.addColorStop(1, '#78350f');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 46, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      // Miguitas de pan rallado crujiente
+      const crumbs = [
+        [-24,-8,3.2,'#fde68a'], [-10,-14,2.8,'#fef3c7'], [12,-12,3.5,'#fbbf24'], [26,-4,2.6,'#fde68a'],
+        [-30,4,2.6,'#78350f'], [-16,8,3.2,'#fef08a'], [4,2,3.4,'#fde047'], [20,10,2.8,'#78350f'],
+        [-6,14,2.5,'#b45309'], [14,14,2.6,'#f59e0b'], [-2, -2, 2.4, '#78350f'], [32, 3, 2.2, '#fef08a'],
+        [-20, 12, 2.2, '#fde68a'], [8, -4, 2.5, '#78350f'], [-14, -2, 2.2, '#b45309']
+      ];
+      crumbs.forEach(([x, y, r, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      });
+      // Brillo fritanga recién hecha
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-12, -11, 18, 6, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeMilkTex() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(58, 68, 6, 64, 72, 46);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.65, '#f8fafc');
+      g.addColorStop(0.9, '#e2e8f0');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(64, 14);
+      ctx.bezierCurveTo(96, 54, 108, 76, 100, 96);
+      ctx.bezierCurveTo(92, 114, 36, 114, 28, 96);
+      ctx.bezierCurveTo(20, 76, 32, 54, 64, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      [[22, 46, 7], [106, 52, 6], [98, 28, 4.5], [30, 108, 5]].forEach(([x, y, r]) => {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(52, 66, 7, 15, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeFireTireTex() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '82px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText('🔥', 64, 54);
+      ctx.font = '68px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText('🛞', 64, 78);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const RAIN_CFG = {
+      confetti:  { tex: makeConfettiTex(),     size: 0.22, blending: THREE.AdditiveBlending, opacity: 0.94, maxFall: -0.025, grav: 0.0018, sway: 0.0040, tinted: true  },
+      snails:    { tex: makeEmojiTex('🐌', 94), size: 0.56, blending: THREE.NormalBlending,   opacity: 0.96, maxFall: -0.013, grav: 0.0009, sway: 0.0045, tinted: false },
+      croquetas: { tex: makeCroquetaTex(),      size: 0.58, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.026, grav: 0.0020, sway: 0.0035, tinted: false },
+      milk:      { tex: makeMilkTex(),          size: 0.42, blending: THREE.NormalBlending,   opacity: 0.92, maxFall: -0.044, grav: 0.0032, sway: 0.0015, tinted: false },
+      ducks:     { tex: makeEmojiTex('🦆', 94), size: 0.56, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.020, grav: 0.0015, sway: 0.0065, tinted: false },
+      tp:        { tex: makeEmojiTex('🧻', 94), size: 0.54, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.017, grav: 0.0012, sway: 0.0080, tinted: false },
+      beer:      { tex: makeEmojiTex('🍺', 94), size: 0.54, blending: THREE.NormalBlending,   opacity: 0.97, maxFall: -0.028, grav: 0.0021, sway: 0.0035, tinted: false },
+      tires:     { tex: makeFireTireTex(),      size: 0.62, blending: THREE.NormalBlending,   opacity: 0.98, maxFall: -0.034, grav: 0.0026, sway: 0.0030, tinted: false }
+    };
+
+    function resetConfettiBurst(highBurst) {
+      const cfg = RAIN_CFG[currentRainMode] || RAIN_CFG.confetti;
+      for (let i = 0; i < CONFETTI_COUNT; i++) {
+        if (highBurst) {
+          confPositions[i * 3]     = (Math.random() - 0.5) * 3.8;
+          confPositions[i * 3 + 1] = 2.6 + Math.random() * 1.8;
+          confPositions[i * 3 + 2] = (Math.random() - 0.5) * 2.2;
+          const boost = currentRainMode === 'milk' ? 1.25 : (currentRainMode === 'snails' ? 0.85 : 1.05);
+          confVels[i] = {
+            vx: (Math.random() - 0.5) * 0.14 * boost,
+            vy: (0.08 + Math.random() * 0.14) * boost,
+            vz: (Math.random() - 0.5) * 0.12 * boost
+          };
+        } else {
+          confPositions[i * 3]     = (Math.random() - 0.5) * 14;
+          confPositions[i * 3 + 1] = 0.5 + Math.random() * 9.5;
+          confPositions[i * 3 + 2] = (Math.random() - 0.5) * 9;
+          confVels[i] = {
+            vx: (Math.random() - 0.5) * 0.012,
+            vy: cfg.maxFall * (0.55 + Math.random() * 0.45),
+            vz: (Math.random() - 0.5) * 0.012
+          };
+        }
+        const col = cfg.tinted ? confPalette[i % confPalette.length] : new THREE.Color(0xffffff);
+        confColors[i * 3] = col.r;
+        confColors[i * 3 + 1] = col.g;
+        confColors[i * 3 + 2] = col.b;
+      }
+    }
+    resetConfettiBurst(false);
+
+    const confGeo = new THREE.BufferGeometry();
+    confGeo.setAttribute('position', new THREE.BufferAttribute(confPositions, 3));
+    confGeo.setAttribute('color', new THREE.BufferAttribute(confColors, 3));
+    const confMat = new THREE.PointsMaterial({
+      size: RAIN_CFG.confetti.size,
+      map: RAIN_CFG.confetti.tex,
+      vertexColors: true,
+      transparent: true,
+      alphaTest: 0.08,
+      opacity: RAIN_CFG.confetti.opacity,
+      blending: RAIN_CFG.confetti.blending,
+      depthWrite: false
+    });
+    const confPoints = new THREE.Points(confGeo, confMat);
+    scene.add(confPoints);
+
+    // =========================================================================
+    // 5A. MONTAÑA ACUMULADA EN EL SUELO Y PEDESTALES (HEIGHTMAP 3D, 60 FPS)
+    // =========================================================================
+    const MAX_PILE = 4500;
+    const PILE_GRID = 36;
+    const PILE_HALF = 6.8;
+    const PILE_STEP = (PILE_HALF * 2) / PILE_GRID;
+    const pileHeights = new Float32Array(PILE_GRID * PILE_GRID);
+    const pilePositions = new Float32Array(MAX_PILE * 3);
+    const pileColors = new Float32Array(MAX_PILE * 3);
+    let pileCount = 0;
+    let pileWriteIdx = 0;
+
+    function getBaseFloorY(x, z) {
+      // Comprobar si cae sobre la tapa de alguno de los 3 pedestales
+      for (const s of PODIUM_SPECS) {
+        if (Math.abs(x - s.x) <= s.w * 0.48 && Math.abs(z) <= s.d * 0.48) {
+          return 0.24 + s.h + 0.14;
+        }
+      }
+      // Plataforma circular principal vs suelo exterior
+      const r2 = x * x + z * z;
+      return r2 <= 5.65 * 5.65 ? 0.30 : 0.08;
+    }
+
+    function initPileHeightmap() {
+      for (let gz = 0; gz < PILE_GRID; gz++) {
+        for (let gx = 0; gx < PILE_GRID; gx++) {
+          const wx = -PILE_HALF + (gx + 0.5) * PILE_STEP;
+          const wz = -PILE_HALF + (gz + 0.5) * PILE_STEP;
+          pileHeights[gz * PILE_GRID + gx] = getBaseFloorY(wx, wz);
+        }
+      }
+    }
+
+    const pileGeo = new THREE.BufferGeometry();
+    pileGeo.setAttribute('position', new THREE.BufferAttribute(pilePositions, 3));
+    pileGeo.setAttribute('color', new THREE.BufferAttribute(pileColors, 3));
+    pileGeo.setDrawRange(0, 0);
+
+    const pileMat = new THREE.PointsMaterial({
+      size: RAIN_CFG.confetti.size * 1.08,
+      map: RAIN_CFG.confetti.tex,
+      vertexColors: true,
+      transparent: true,
+      alphaTest: 0.08,
+      opacity: 0.98,
+      blending: THREE.NormalBlending,
+      depthWrite: true
+    });
+    const pilePoints = new THREE.Points(pileGeo, pileMat);
+    scene.add(pilePoints);
+
+    function updateClearPileBtn() {
+      const btn = document.getElementById('btn-clear-pile');
+      if (btn) btn.textContent = pileCount > 0 ? `🧹 Limpiar (${pileCount})` : '🧹 Limpiar';
+    }
+
+    function clearPile() {
+      pileCount = 0;
+      pileWriteIdx = 0;
+      initPileHeightmap();
+      pileGeo.setDrawRange(0, 0);
+      updateClearPileBtn();
+    }
+
+    function getPileCellHeight(x, z) {
+      const gx = Math.floor((x + PILE_HALF) / PILE_STEP);
+      const gz = Math.floor((z + PILE_HALF) / PILE_STEP);
+      if (gx < 0 || gx >= PILE_GRID || gz < 0 || gz >= PILE_GRID) {
+        return getBaseFloorY(x, z);
+      }
+      return pileHeights[gz * PILE_GRID + gx];
+    }
+
+    function depositOnPile(x, z, r, g, b) {
+      const gx = Math.floor((x + PILE_HALF) / PILE_STEP);
+      const gz = Math.floor((z + PILE_HALF) / PILE_STEP);
+      if (gx < 0 || gx >= PILE_GRID || gz < 0 || gz >= PILE_GRID) return;
+
+      const cellIdx = gz * PILE_GRID + gx;
+      const curH = pileHeights[cellIdx];
+      // Tope máximo suave para no tapar los hologramas de nombres
+      const maxCap = (Math.abs(x) < 4.2 && Math.abs(z) < 1.3) ? 3.1 : 2.6;
+      const landedY = Math.min(curH + 0.04, maxCap);
+
+      const wi = pileWriteIdx * 3;
+      pilePositions[wi]     = x;
+      pilePositions[wi + 1] = landedY;
+      pilePositions[wi + 2] = z;
+      pileColors[wi]        = r;
+      pileColors[wi + 1]    = g;
+      pileColors[wi + 2]    = b;
+
+      pileWriteIdx = (pileWriteIdx + 1) % MAX_PILE;
+      if (pileCount < MAX_PILE) pileCount++;
+
+      // Hacer crecer el montículo en esta celda y repartir un poco a las vecinas (forma de montaña natural)
+      const growth = currentRainMode === 'confetti' ? 0.032 : (currentRainMode === 'milk' ? 0.045 : 0.075);
+      if (pileHeights[cellIdx] < maxCap) {
+        pileHeights[cellIdx] = Math.min(maxCap, pileHeights[cellIdx] + growth);
+        const neigh = [[gx - 1, gz], [gx + 1, gz], [gx, gz - 1], [gx, gz + 1]];
+        neigh.forEach(([nx, nz]) => {
+          if (nx >= 0 && nx < PILE_GRID && nz >= 0 && nz < PILE_GRID) {
+            const ni = nz * PILE_GRID + nx;
+            if (pileHeights[ni] < pileHeights[cellIdx] - 0.12) {
+              pileHeights[ni] = Math.min(maxCap, pileHeights[ni] + growth * 0.38);
+            }
+          }
+        });
+      }
+
+      pileGeo.setDrawRange(0, pileCount);
+      pileGeo.attributes.position.needsUpdate = true;
+      pileGeo.attributes.color.needsUpdate = true;
+    }
+
+    initPileHeightmap();
+
+    function applyRainMode(mode) {
+      currentRainMode = RAIN_CFG[mode] ? mode : 'confetti';
+      const cfg = RAIN_CFG[currentRainMode];
+      confMat.map = cfg.tex;
+      confMat.size = cfg.size;
+      confMat.blending = cfg.blending;
+      confMat.opacity = cfg.opacity;
+      confMat.needsUpdate = true;
+
+      pileMat.map = cfg.tex;
+      pileMat.size = cfg.size * 1.12;
+      pileMat.needsUpdate = true;
+      clearPile();
+
+      resetConfettiBurst(true);
+      confGeo.attributes.color.needsUpdate = true;
+      confGeo.attributes.position.needsUpdate = true;
+    }
+
+    function triggerCelebrationBurst() {
+      resetConfettiBurst(true);
+      confGeo.attributes.color.needsUpdate = true;
+      confGeo.attributes.position.needsUpdate = true;
+      playChampagnePop();
+    }
+
+    // =========================================================================
+    // 5B. HIMNO ÉPICO ESTILO CHAMPIONS / PODIO (SINTETIZADOR WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let anthemPlaying = false;
+    let anthemLoopTimer = null;
+    let anthemMaster = null;
+
+    function ensureAudioCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playChampagnePop() {
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Corcho POP
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.055);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+
+        // Espuma / efervescencia breve
+        const bufSize = Math.floor(ctx.sampleRate * 0.45);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'highpass';
+        filt.frequency.value = 2600;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.12, now + 0.04);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        noise.connect(filt).connect(ng).connect(ctx.destination);
+        noise.start(now + 0.04);
+      } catch {}
+    }
+
+    function scheduleAnthemPhrase() {
+      if (!anthemPlaying) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      if (!anthemMaster) {
+        anthemMaster = ctx.createGain();
+        anthemMaster.gain.value = 0.24;
+        anthemMaster.connect(ctx.destination);
+      }
+
+      const now = ctx.currentTime + 0.06;
+      const beat = 0.56; // Tempo majestuoso ~107 BPM estilo himno orquestal
+
+      // Frecuencias (Re Mayor / D Major — brillante y solemne como fanfarria de estadio)
+      const N = {
+        D2: 73.42, G2: 98.00, A2: 110.00, B2: 123.47, Fs2: 92.50,
+        D3: 146.83, E3: 164.81, Fs3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94, Cs4: 277.18,
+        D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88, Cs5: 554.37, D5: 587.33, Fs5: 739.99
+      };
+
+      // Voz de coro/cuerdas solemnes (acorde con filtro cálido + ataque progresivo)
+      function playChoirChord(freqs, startBeat, durBeats, vol = 0.16) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        freqs.forEach(freq => {
+          [-4, 4].forEach(det => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, t0);
+            osc.detune.setValueAtTime(det, t0);
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(950, t0);
+            flt.frequency.linearRampToValueAtTime(1750, t0 + dur * 0.45);
+            flt.frequency.linearRampToValueAtTime(1100, t0 + dur);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(vol / freqs.length, t0 + Math.min(0.28, dur * 0.3));
+            g.gain.setValueAtTime(vol / freqs.length, t0 + dur * 0.78);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+            osc.connect(flt).connect(g).connect(anthemMaster);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.16);
+          });
+        });
+      }
+
+      // Trompeta / Metales solemnes para la melodía principal
+      function playBrassNote(freq, startBeat, durBeats, vol = 0.22) {
+        const t0 = now + startBeat * beat;
+        const dur = durBeats * beat;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, t0);
+        osc2.frequency.setValueAtTime(freq * 1.002, t0);
+
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(1400, t0);
+        flt.frequency.exponentialRampToValueAtTime(3200, t0 + 0.08);
+        flt.frequency.exponentialRampToValueAtTime(1900, t0 + dur);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.055);
+        g.gain.setValueAtTime(vol * 0.88, t0 + dur * 0.8);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
+
+        osc1.connect(flt);
+        osc2.connect(flt);
+        flt.connect(g).connect(anthemMaster);
+        osc1.start(t0); osc2.start(t0);
+        osc1.stop(t0 + dur + 0.1); osc2.stop(t0 + dur + 0.1);
+      }
+
+      // Timbal de estadio (golpe profundo)
+      function playTimpani(freq, startBeat, vol = 0.36) {
+        const t0 = now + startBeat * beat;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * 1.25, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.14);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+        osc.connect(g).connect(anthemMaster);
+        osc.start(t0);
+        osc.stop(t0 + 0.58);
+      }
+
+      // Progresión solemne barroca/estadio de 16 tiempos (D -> A -> Bm -> F#m -> G -> D -> G -> A -> D)
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 0,  4, 0.24);
+      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 4, 4, 0.24);
+      playChoirChord([N.B2, N.Fs3, N.B3, N.D4], 8,  4, 0.25);
+      playChoirChord([N.G2, N.D3,  N.G3, N.B3], 12, 2, 0.26);
+      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 14, 2, 0.27);
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 16, 4, 0.30);
+      playChoirChord([N.G2, N.D3,  N.G3, N.B3], 20, 2, 0.28);
+      playChoirChord([N.A2, N.E3,  N.A3, N.Cs4], 22, 2, 0.30);
+      playChoirChord([N.D3, N.Fs3, N.A3, N.D4], 24, 4, 0.34);
+
+      // Fanfarria triunfal de trompetas (original estilo estadio/ceremonia)
+      const melody = [
+        [N.D4,  0,   1.5], [N.Fs4, 1.5, 0.5], [N.A4, 2,   2.0],
+        [N.A4,  4,   1.0], [N.G4,  5,   1.0], [N.Fs4, 6,  1.0], [N.E4, 7, 1.0],
+        [N.Fs4, 8,   1.5], [N.A4,  9.5, 0.5], [N.B4, 10,  2.0],
+        [N.B4,  12,  1.0], [N.A4,  13,  1.0], [N.A4, 14,  2.0],
+        [N.D5,  16,  1.5], [N.Cs5, 17.5,0.5], [N.B4, 18,  1.0], [N.A4, 19, 1.0],
+        [N.B4,  20,  1.0], [N.D5,  21,  1.0], [N.Cs5, 22, 1.0], [N.E5 || 659.25, 23, 1.0],
+        [N.D5,  24,  3.8]
+      ];
+      melody.forEach(([f, b, d]) => playBrassNote(f, b, d, 0.20));
+
+      // Timbales épicos en compases clave
+      [0, 2, 4, 8, 12, 14, 15, 16, 20, 22, 23, 23.5, 24].forEach(b => {
+        const pitch = (b === 4 || b === 14 || b === 22) ? N.A2 : ((b === 12 || b === 20) ? N.G2 : N.D2);
+        playTimpani(pitch, b, b === 24 ? 0.45 : 0.30);
+      });
+
+      const totalMs = Math.round(28 * beat * 1000);
+      anthemLoopTimer = setTimeout(scheduleAnthemPhrase, totalMs);
+    }
+
+    function toggleAnthem() {
+      const btn = document.getElementById('btn-anthem');
+      if (anthemPlaying) {
+        anthemPlaying = false;
+        if (anthemLoopTimer) { clearTimeout(anthemLoopTimer); anthemLoopTimer = null; }
+        if (anthemMaster && audioCtx) {
+          try {
+            anthemMaster.gain.cancelScheduledValues(audioCtx.currentTime);
+            anthemMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+          } catch {}
+        }
+        if (btn) { btn.classList.remove('active'); btn.textContent = '🎺 Himno'; }
+      } else {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        anthemPlaying = true;
+        if (anthemMaster) {
+          anthemMaster.gain.cancelScheduledValues(ctx.currentTime);
+          anthemMaster.gain.setValueAtTime(0.24, ctx.currentTime);
+        }
+        if (btn) { btn.classList.add('active'); btn.textContent = '🔊 Himno ON'; }
+        scheduleAnthemPhrase();
+      }
+    }
+
+    // =========================================================================
+    // 6. CARGA DE DATOS EN VIVO Y RENDERIZADO DEL PERIODO
+    // =========================================================================
+    function fmtLapMs(ms) {
+      const n = Number(ms || 0);
+      if (!n || n <= 0 || n >= 90000000) return '';
+      const mins = Math.floor(n / 60000);
+      const secs = Math.floor((n % 60000) / 1000);
+      const rem = Math.floor(n % 1000);
+      return `${mins}:${String(secs).padStart(2, '0')}.${String(rem).padStart(3, '0')}`;
+    }
+
+    function applySelectedPeriod(val) {
+      const curWeek = getIsoWeekInfo(Math.floor(Date.now() / 1000));
+      const now = new Date();
+      let top3 = [];
+      let title = 'PODIO OFICIAL';
+      let sub = '';
+      let meta = '';
+      let statusLabel = 'EN CURSO';
+      let isLive = true;
+      let isRaceMode = false;
+
+      if (val === 'last_race' && DB.races.length > 0) {
+        const last = DB.races[0];
+        isRaceMode = true;
+        const r1 = (DB.resultsByRace[last.race_uid] || [])
+          .filter(r => String(r.stage || 'race1').toLowerCase() === 'race1')
+          .sort((a, b) => (a.position || 999) - (b.position || 999));
+        top3 = r1.slice(0, 3).map(r => ({
+          steamid: String(r.steamid),
+          nombre: (DB.pilotsBySid[String(r.steamid)]?.nombre) || r.nombre || 'Piloto',
+          puntos: Number(r.points_smippa || 0),
+          car: r.vehicle_name || last.vehicle_class || '',
+          lapStr: fmtLapMs(r.best_lap_ms)
+        }));
+        const d = new Date(Number(last.end_time || last.start_time || 0) * 1000);
+        title = String(last.track_name || 'Última Carrera').replace(/_/g, ' ');
+        sub = `${last.vehicle_class || 'AMS2'} · ${d.toLocaleString('es-ES', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' })}`;
+        meta = `Última carrera oficial · ${r1.length} pilotos en parrilla`;
+        statusLabel = '🏁 ÚLTIMA CARRERA';
+        isLive = false;
+      } else if (val === 'all') {
+        const st = computeStandingsForRaces(DB.races);
+        top3 = st.slice(0, 3);
+        title = 'LIGUILLA HISTÓRICA';
+        sub = 'Todas las temporadas acumuladas';
+        meta = `${DB.races.length} carreras · ${st.length} pilotos`;
+        statusLabel = '🌍 HISTÓRICO';
+        isLive = true;
+      } else if (val.startsWith('W:')) {
+        const races = DB.races.filter(r => getIsoWeekInfo(Number(r.end_time || r.start_time || 0)).key === val);
+        const st = computeStandingsForRaces(races);
+        top3 = st.slice(0, 3);
+        const m = val.match(/^W:(\d{4})-(\d{2})$/);
+        const wy = m ? parseInt(m[1], 10) : curWeek.isoYear;
+        const wn = m ? parseInt(m[2], 10) : curWeek.weekNum;
+        isLive = (val === curWeek.key);
+        const refTs = races.length ? Number(races[0].end_time || races[0].start_time) : Math.floor(Date.now() / 1000);
+        title = `LIGUILLA SEMANA ${wn} · ${wy}`;
+        sub = isLive ? curWeek.rangeStr : getIsoWeekInfo(refTs).rangeStr;
+        meta = `${races.length} carreras · ${st.length} pilotos`;
+        statusLabel = isLive ? '⚡ EN CURSO' : '🏆 FINALIZADA';
+      } else if (val.startsWith('M:')) {
+        const ym = val.slice(2);
+        const [yy, mm] = ym.split('-');
+        const races = DB.races.filter(r => {
+          const d = new Date(Number(r.end_time || r.start_time || 0) * 1000);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === ym;
+        });
+        const st = computeStandingsForRaces(races);
+        top3 = st.slice(0, 3);
+        const mName = MONTH_NAMES_ES[parseInt(mm, 10) - 1] || mm;
+        isLive = (parseInt(yy, 10) === now.getFullYear() && parseInt(mm, 10) === (now.getMonth() + 1));
+        title = `LIGUILLA ${mName.toUpperCase()} ${yy}`;
+        sub = `Clasificación Mensual`;
+        meta = `${races.length} carreras · ${st.length} pilotos`;
+        statusLabel = isLive ? '⚡ EN CURSO' : '🏆 FINALIZADA';
+      } else if (val.startsWith('Y:')) {
+        const yy = parseInt(val.slice(2), 10);
+        const races = DB.races.filter(r => new Date(Number(r.end_time || r.start_time || 0) * 1000).getFullYear() === yy);
+        const st = computeStandingsForRaces(races);
+        top3 = st.slice(0, 3);
+        isLive = (yy === now.getFullYear());
+        title = `TEMPORADA ${yy}`;
+        sub = `Liguilla Anual`;
+        meta = `${races.length} carreras · ${st.length} pilotos`;
+        statusLabel = isLive ? '⚡ EN CURSO' : '🏆 FINALIZADA';
+      }
+
+      document.getElementById('hud-period-sub').textContent = `${title} · ${sub}`;
+      drawJumbotron(title, sub, meta, statusLabel, isLive);
+      podiumNodes.forEach((node, idx) => drawPodiumSlot(node, top3[idx] || null, isRaceMode));
+      triggerCelebrationBurst();
+    }
+
+    async function initData() {
+      try {
+        const [pilots, races, results] = await Promise.all([
+          sbFetchAll('sd_pilots?select=steamid,nombre,sr'),
+          sbFetchAll('sd_races?select=race_uid,track_name,vehicle_class,start_time,end_time&order=end_time.desc'),
+          sbFetchAll('sd_race_results?select=race_uid,stage,steamid,nombre,position,state,best_lap_ms,vehicle_name,points_smippa')
+        ]);
+        pilots.forEach(p => { DB.pilotsBySid[String(p.steamid)] = p; });
+        DB.races = races;
+        results.forEach(r => {
+          if (!DB.resultsByRace[r.race_uid]) DB.resultsByRace[r.race_uid] = [];
+          DB.resultsByRace[r.race_uid].push(r);
+        });
+
+        // Poblar selector de periodos (solo los que tienen resultados + semana actual)
+        const curWeek = getIsoWeekInfo(Math.floor(Date.now() / 1000));
+        const weeks = new Set([curWeek.key]);
+        const months = new Set();
+        const years = new Set();
+        races.forEach(r => {
+          const ts = Number(r.end_time || r.start_time || 0);
+          if (!ts) return;
+          const d = new Date(ts * 1000);
+          weeks.add(getIsoWeekInfo(ts).key);
+          months.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+          years.add(d.getFullYear());
+        });
+
+        const sel = document.getElementById('period-select');
+        const wkOpts = Array.from(weeks).sort((a, b) => b.localeCompare(a)).map(k => {
+          const m = k.match(/^W:(\d{4})-(\d{2})$/);
+          const wn = m ? parseInt(m[2], 10) : '';
+          const tag = k === curWeek.key ? ' (Actual)' : ` · ${m ? m[1] : ''}`;
+          return `<option value="${k}">🏁 Semana ${wn}${tag}</option>`;
+        }).join('');
+        const moOpts = Array.from(months).sort().reverse().map(ym => {
+          const [y, mm] = ym.split('-');
+          return `<option value="M:${ym}">🗓️ ${MONTH_NAMES_ES[parseInt(mm, 10) - 1]} ${y}</option>`;
+        }).join('');
+        const yrOpts = Array.from(years).sort((a, b) => b - a).map(y =>
+          `<option value="Y:${y}">📆 Año ${y}</option>`
+        ).join('');
+
+        sel.innerHTML =
+          `<optgroup label="Por Semana">${wkOpts}</optgroup>` +
+          `<option value="last_race">🏎️ Última Carrera</option>` +
+          (moOpts ? `<optgroup label="Por Mes">${moOpts}</optgroup>` : '') +
+          (yrOpts ? `<optgroup label="Por Año">${yrOpts}</optgroup>` : '') +
+          `<option value="all">🌍 Histórico General</option>`;
+        sel.value = curWeek.key;
+
+        applySelectedPeriod(sel.value);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('hud-period-sub').textContent = 'Error conectando con Supabase';
+        drawJumbotron('UNES · ADICTOS AL GAS', 'No se pudo conectar con Supabase', err.message, 'OFFLINE', false);
+      } finally {
+        document.getElementById('loader-overlay')?.classList.add('hidden');
+      }
+    }
+
+    // Eventos UI
+    document.getElementById('period-select')?.addEventListener('change', e => applySelectedPeriod(e.target.value));
+    document.getElementById('rain-select')?.addEventListener('change', e => applyRainMode(e.target.value));
+    document.getElementById('btn-anthem')?.addEventListener('click', toggleAnthem);
+    document.getElementById('btn-confetti')?.addEventListener('click', triggerCelebrationBurst);
+    document.getElementById('btn-clear-pile')?.addEventListener('click', clearPile);
+    document.getElementById('btn-autorotate')?.addEventListener('click', (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle('active', controls.autoRotate);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 7. BUCLE DE ANIMACIÓN 60 FPS
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Rotación suave de trofeos y levitación sutil de hologramas
+      podiumNodes.forEach((node, i) => {
+        node.trophy.rotation.y = t * (i === 0 ? 0.85 : 0.65) + i * 1.2;
+        node.holoSprite.position.y = node.holoBaseY + Math.sin(t * 2.1 + i * 1.4) * 0.08;
+      });
+
+      // Animación de lluvia 3D + acumulación en montaña en el suelo y pedestales
+      const posArr = confGeo.attributes.position.array;
+      const colArr = confGeo.attributes.color.array;
+      const rCfg = RAIN_CFG[currentRainMode] || RAIN_CFG.confetti;
+      const maxFall = rCfg.maxFall;
+      const grav = rCfg.grav;
+      const sway = rCfg.sway;
+      let pileAddedThisFrame = false;
+
+      for (let i = 0; i < CONFETTI_COUNT; i++) {
+        const v = confVels[i];
+        v.vy = Math.max(maxFall, v.vy - grav);
+        v.vx *= 0.992;
+        v.vz *= 0.992;
+        posArr[i * 3]     += v.vx + Math.sin(t * 2 + i) * sway;
+        posArr[i * 3 + 1] += v.vy;
+        posArr[i * 3 + 2] += v.vz + Math.cos(t * 1.7 + i) * sway;
+
+        const px = posArr[i * 3];
+        const py = posArr[i * 3 + 1];
+        const pz = posArr[i * 3 + 2];
+        const surfaceY = getPileCellHeight(px, pz);
+
+        if (py <= surfaceY && v.vy < 0) {
+          // Depositar en la montaña del escenario
+          depositOnPile(px, pz, colArr[i * 3], colArr[i * 3 + 1], colArr[i * 3 + 2]);
+          pileAddedThisFrame = true;
+
+          // Reaparecer arriba (concentrado sobre el escenario para formar buenas montañas)
+          posArr[i * 3]     = (Math.random() - 0.5) * 11.2;
+          posArr[i * 3 + 1] = 8.2 + Math.random() * 2.8;
+          posArr[i * 3 + 2] = (Math.random() - 0.5) * 8.2;
+          v.vx = (Math.random() - 0.5) * 0.012;
+          v.vy = maxFall * (0.55 + Math.random() * 0.45);
+          v.vz = (Math.random() - 0.5) * 0.012;
+        }
+      }
+      if (pileAddedThisFrame) updateClearPileBtn();
+      confGeo.attributes.position.needsUpdate = true;
+
+      // Transición suave al pulsar una cámara predefinida
+      if (camLerpTarget) {
+        camera.position.lerp(camLerpTarget.pos, 0.07);
+        controls.target.lerp(camLerpTarget.tgt, 0.07);
+        if (camera.position.distanceTo(camLerpTarget.pos) < 0.05) {
+          camLerpTarget = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    initData();
+    animate();
+  </script>
+</body>
+</html>
