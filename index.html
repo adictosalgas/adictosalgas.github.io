@@ -427,8 +427,8 @@
     .join-srv-pwd:focus { border-color: #34d399; }
     .join-vr-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
       margin-bottom: 16px;
     }
     .join-vr-opt {
@@ -691,8 +691,27 @@
 
     /* Cabecera / Banner */
     .unes-cabecera {
+      position: relative;
       margin: 4px auto 12px auto;
       text-align: center;
+    }
+    .unes-top-tools {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .unes-top-tools .btn-refresh-data {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-color: rgba(255, 255, 255, 0.16);
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      white-space: nowrap;
     }
     .unes-banner-img {
       width: 100%;
@@ -799,6 +818,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
     .live-pill {
       font-size: 0.71rem;
@@ -2876,6 +2896,14 @@
         box-shadow: var(--glass-shadow);
         border-radius: 12px;
       }
+      .unes-cabecera {
+        margin: 0 auto 8px auto;
+      }
+      .unes-top-tools {
+        position: static;
+        justify-content: flex-end;
+        margin-bottom: 6px;
+      }
       .unes-banner-img {
         width: 100%;
         height: auto;
@@ -3114,6 +3142,14 @@
   <div class="unes-shell">
     <!-- Cabecera -->
     <div class="unes-cabecera">
+      <div class="unes-top-tools">
+        <a href="movil.html" class="btn-refresh-data" style="text-decoration:none;" onclick="try{localStorage.removeItem('unes_view_pref')}catch(e){}" title="Cambiar a versión móvil compacta">
+          📱 Móvil
+        </a>
+        <button type="button" class="btn-refresh-data" id="btn-toggle-sidebar" title="Mostrar u ocultar panel lateral derecho">
+          ◫ Panel
+        </button>
+      </div>
       <img src="adictosalgas.png" alt="UNES Adictos al Gas" class="unes-banner-img" id="unes-banner-img"
            onerror="this.style.display='none'; document.getElementById('unes-banner-fallback').style.display='block';">
       <div class="unes-banner-fallback" id="unes-banner-fallback">
@@ -3148,19 +3184,10 @@
         </button>
       </nav>
       <div class="header-meta-right">
-        <span class="live-pill" id="cloud-status-pill"><span class="live-dot"></span> Conectando...</span>
-        <a href="psicotecnico.html" class="btn-refresh-data" style="text-decoration:none;border-color:rgba(0,255,204,0.35);color:#00ffcc;" title="Minijuego Psicotécnico: gana hasta +5 puntos comodín de SR">
+        <a href="psicotecnico.html" class="btn-refresh-data" style="text-decoration:none;border-color:rgba(0,255,204,0.38);color:#00ffcc;white-space:nowrap;" title="Minijuego Psicotécnico: gana hasta +5 puntos comodín de SR">
           🪪 Psicotécnico
         </a>
-        <a href="movil.html" class="btn-refresh-data" style="text-decoration:none;" onclick="try{localStorage.removeItem('unes_view_pref')}catch(e){}" title="Cambiar a versión móvil compacta">
-          📱 Móvil
-        </a>
-        <button type="button" class="btn-refresh-data" id="btn-toggle-sidebar" title="Mostrar u ocultar panel lateral derecho">
-          ◫ Panel
-        </button>
-        <button type="button" class="btn-refresh-data" id="btn-refresh-all" title="Recargar datos desde Supabase">
-          <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Actualizar
-        </button>
+        <span class="live-pill" id="cloud-status-pill"><span class="live-dot"></span> Conectando...</span>
       </div>
     </header>
 
@@ -3650,8 +3677,7 @@
           <span class="ams2-srv-foot-sub" id="sb-srv-foot-sub">Sesiones diarias en AMS2</span>
           <div class="ams2-srv-join" id="sb-srv-join">
             <button type="button" class="ams2-join-btn" id="sb-join-normal" onclick="openJoinServerModal('')" title="Entrar en modo pantalla normal">🖥️ Normal</button>
-            <button type="button" class="ams2-join-btn vr" id="sb-join-steamvr" onclick="openJoinServerModal('-openvr')" title="Entrar en SteamVR">🥽 SteamVR</button>
-            <button type="button" class="ams2-join-btn vr" id="sb-join-oculus" onclick="openJoinServerModal('-oculus')" title="Entrar en Oculus VR">🥽 Oculus</button>
+            <button type="button" class="ams2-join-btn vr" id="sb-join-vr" onclick="openJoinServerModal('-forcevr')" title="Entrar en Realidad Virtual (-forcevr)">🥽 VR</button>
           </div>
         </div>
       </div>
@@ -3812,8 +3838,7 @@
       <input type="text" id="jsm-pwd" class="join-srv-pwd" autocomplete="off" placeholder="Contraseña (opcional)" onkeydown="if(event.key==='Enter') confirmJoinServer()">
       <div class="join-vr-row" id="jsm-vr-row">
         <button type="button" class="join-vr-opt active" data-vr="" onclick="selectJoinVrMode('')">🖥️ Normal</button>
-        <button type="button" class="join-vr-opt" data-vr="-openvr" onclick="selectJoinVrMode('-openvr')">🥽 SteamVR</button>
-        <button type="button" class="join-vr-opt" data-vr="-oculus" onclick="selectJoinVrMode('-oculus')">🥽 Oculus VR</button>
+        <button type="button" class="join-vr-opt" data-vr="-forcevr" onclick="selectJoinVrMode('-forcevr')">🥽 Realidad Virtual</button>
       </div>
       <button type="button" class="join-srv-go" onclick="confirmJoinServer()">🚀 ENTRAR AL SERVIDOR</button>
     </div>
@@ -5678,9 +5703,9 @@
       closeJoinServerModal();
 
       const args = [];
-      if (JOIN_VR_MODE) args.push(JOIN_VR_MODE);
       if (ip) args.push(`-connect ${ip}:${port}`);
-      if (pwd) args.push(`-password "${pwd}"`);
+      if (pwd) args.push(/\s/.test(pwd) ? `-password "${pwd}"` : `-password ${pwd}`);
+      if (JOIN_VR_MODE) args.push(JOIN_VR_MODE);
 
       if (args.length > 0) {
         window.location.href = `steam://run/1066890//${args.join(' ')}`;
