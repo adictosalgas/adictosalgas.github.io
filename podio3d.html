@@ -804,26 +804,96 @@
       });
     });
 
-    // Caché de avatares de Steam (CORS-safe para dibujar en textura 3D)
+    // Caché y resolución real de avatares de Steam (PlayerDB + XML Steam + caché 24h, CORS-safe para WebGL)
+    const STEAM_AVATAR_CACHE_KEY = 'unes_steam_avatars_v1';
+    const STEAM_AVATAR_TTL_MS = 24 * 60 * 60 * 1000;
     const avatarCache = new Map();
+    const avatarWaiters = new Map();
+
+    function readAvatarStore() {
+      try { return JSON.parse(localStorage.getItem(STEAM_AVATAR_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function writeAvatarStore(sid, url) {
+      try {
+        const store = readAvatarStore();
+        store[sid] = { url, ts: Date.now() };
+        localStorage.setItem(STEAM_AVATAR_CACHE_KEY, JSON.stringify(store));
+      } catch {}
+    }
+
+    async function resolveSteamAvatarUrl(key) {
+      const entry = readAvatarStore()[key];
+      if (entry && entry.url && (Date.now() - Number(entry.ts || 0)) < STEAM_AVATAR_TTL_MS) {
+        return entry.url;
+      }
+      // 1. PlayerDB Steam API (rápido y CORS *)
+      try {
+        const r = await fetch(`https://playerdb.co/api/player/steam/${encodeURIComponent(key)}`);
+        if (r.ok) {
+          const j = await r.json();
+          const url = j && j.data && j.data.player && j.data.player.avatar;
+          if (url && /^https?:\/\//i.test(url)) {
+            writeAvatarStore(key, url);
+            return url;
+          }
+        }
+      } catch {}
+      // 2. Fallback: XML público de Steam vía AllOrigins (CORS *)
+      try {
+        const xmlUrl = `https://steamcommunity.com/profiles/${encodeURIComponent(key)}/?xml=1`;
+        const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(xmlUrl)}`);
+        if (r.ok) {
+          const j = await r.json();
+          const xml = String((j && j.contents) || '');
+          const m = xml.match(/<avatarFull><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarFull>/i)
+                 || xml.match(/<avatarMedium><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarMedium>/i);
+          if (m && m[1]) {
+            writeAvatarStore(key, m[1]);
+            return m[1];
+          }
+        }
+      } catch {}
+      return null;
+    }
+
     function loadSteamAvatar(sid, onReady) {
       if (!sid) return;
-      const key = String(sid);
+      const key = String(sid).trim();
+      if (!/^\d{15,20}$/.test(key)) return;
+
       if (avatarCache.has(key)) {
         const cached = avatarCache.get(key);
         if (cached && cached.complete && cached.naturalWidth > 0) onReady(cached);
         return;
       }
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      avatarCache.set(key, img);
-      img.onload = () => {
-        if (img.naturalWidth > 0) onReady(img);
-      };
-      img.onerror = () => {
-        avatarCache.set(key, null);
-      };
-      img.src = `https://unavatar.io/steam/${encodeURIComponent(key)}`;
+      if (avatarWaiters.has(key)) {
+        avatarWaiters.get(key).push(onReady);
+        return;
+      }
+      avatarWaiters.set(key, [onReady]);
+
+      resolveSteamAvatarUrl(key).then(url => {
+        const waiters = avatarWaiters.get(key) || [];
+        avatarWaiters.delete(key);
+        if (!url) {
+          avatarCache.set(key, null);
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          if (img.naturalWidth > 0) {
+            avatarCache.set(key, img);
+            waiters.forEach(fn => { try { fn(img); } catch {} });
+          } else {
+            avatarCache.set(key, null);
+          }
+        };
+        img.onerror = () => {
+          avatarCache.set(key, null);
+        };
+        img.src = url;
+      });
     }
 
     function drawPodiumSlot(node, pilot, isRaceMode, avatarImg) {

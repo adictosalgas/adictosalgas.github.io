@@ -807,7 +807,7 @@
     </div>
     <div class="topbar-actions">
       <button type="button" class="icon-btn" id="btn-reload" title="Actualizar datos">↻</button>
-      <a href="index.html" class="icon-btn" title="Abrir versión completa de escritorio">PC ↗</a>
+      <a href="index.html?view=pc" class="icon-btn" onclick="try{localStorage.setItem('unes_view_pref','pc')}catch(e){}" title="Abrir versión completa de escritorio">PC ↗</a>
     </div>
   </header>
 
@@ -911,7 +911,7 @@
         <button type="button" class="chip active" data-cf="all" id="cmb-c-all">Todos</button>
         <button type="button" class="chip" data-cf="pending" id="cmb-c-pend">Pendientes</button>
         <button type="button" class="chip" data-cf="used" id="cmb-c-used">Celebrados</button>
-        <a href="index.html" class="chip" style="text-decoration:none;border-color:rgba(255,204,0,0.38);color:var(--gold);">🔧 Configurar en PC</a>
+        <a href="index.html?view=pc&tab=combos&cmode=config" class="chip" onclick="try{localStorage.setItem('unes_view_pref','pc')}catch(e){}" style="text-decoration:none;border-color:rgba(255,204,0,0.38);color:var(--gold);">🔧 Configurar en PC</a>
       </div>
       <div id="cmb-list" class="list-stack"></div>
     </section>
@@ -1802,7 +1802,7 @@
           <div class="combo-badges" style="margin-bottom:12px;">
             ${c.w.map((slot, i) => `<span class="b-pill">Slot ${i+1}: ${esc(slot)}</span>`).join('')}
           </div>` : ''}
-        <a href="index.html" class="btn-ghost">Abrir Configurador en versión PC →</a>
+        <a href="index.html?view=pc&tab=combos&cmode=config" class="btn-ghost" onclick="try{localStorage.setItem('unes_view_pref','pc')}catch(e){}">Abrir Configurador en versión PC →</a>
       `);
     };
 

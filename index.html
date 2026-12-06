@@ -4,15 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UNES Adictos al Gas · Resultados & Estadísticas</title>
+  <script>
+    (function() {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var v = params.get('view');
+        if (v === 'pc') {
+          localStorage.setItem('unes_view_pref', 'pc');
+          return;
+        }
+        if (v === 'movil') {
+          localStorage.removeItem('unes_view_pref');
+          window.location.replace('movil.html' + window.location.hash);
+          return;
+        }
+        if (localStorage.getItem('unes_view_pref') === 'pc') return;
+        var uaMobile = /Android|iPhone|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || '');
+        var isPhone = (window.innerWidth <= 820) && (uaMobile || (navigator.maxTouchPoints || 0) > 0);
+        if (isPhone) {
+          window.location.replace('movil.html' + window.location.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-dark: #0a0b0e;
-      --card-bg: rgba(12, 13, 19, 0.64);
-      --card-solid: #0f1016;
-      --border-dim: rgba(255, 255, 255, 0.11);
+      --bg-dark: #070b14;
+      --card-bg: rgba(15, 23, 42, 0.58);
+      --card-bg-hover: rgba(22, 33, 58, 0.68);
+      --card-inner: rgba(255, 255, 255, 0.04);
+      --card-solid: #0f172a;
+      --border-dim: rgba(255, 255, 255, 0.10);
+      --border-inner: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 10px 30px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       --accent-purple: #a855f7;
       --accent-purple-deep: #7011d0;
       --accent-magenta: #e024c3;
@@ -23,9 +50,9 @@
       --green: #22c55e;
       --red: #f85149;
       --blue: #58a6ff;
-      --text-main: #ffffff;
-      --text-dim: #94a3b8;
-      --glass: blur(10px);
+      --text-main: #f8fafc;
+      --text-dim: #a8b7cc;
+      --glass: blur(12px) saturate(135%);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -47,7 +74,7 @@
       background-size: cover;
       background-position: center center;
       background-repeat: no-repeat;
-      opacity: 0.44;
+      opacity: 0.94;
       filter: brightness(0.68) saturate(1.18);
       pointer-events: none;
       transition: opacity 0.8s ease-in-out;
@@ -159,202 +186,245 @@
       box-shadow: 0 0 9px #22c55e;
     }
 
-    /* Widget 1: Servidor Dedicado estilo placa AMS2 (Rojo + Negro + Plata) */
+    /* Widgets columna derecha — cristal oscuro azulado/pizarra unificado */
     .ams2-srv-card {
-      background: #050609;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
-    }
-    .ams2-srv-top {
       position: relative;
-      background: linear-gradient(180deg, #f50000, #d80000);
-      padding: 6px 26px 5px 56px;
-      min-height: 38px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      background: var(--card-bg);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--glass-shadow);
+      transition: border-color 0.18s ease, background 0.18s ease;
     }
-    .ams2-srv-top::after {
+    .ams2-srv-card::before {
       content: '';
       position: absolute;
       top: 0;
+      left: 0;
       right: 0;
-      width: 0;
-      height: 0;
-      border-style: solid;
-      border-width: 0 26px 22px 0;
-      border-color: transparent #ffffff transparent transparent;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.32), rgba(255, 255, 255, 0.06));
       pointer-events: none;
+    }
+    .ams2-srv-card:nth-child(1)::before {
+      background: linear-gradient(90deg, rgba(0, 255, 204, 0.55), rgba(56, 189, 248, 0.14), transparent);
+    }
+    .ams2-srv-card:nth-child(2)::before {
+      background: linear-gradient(90deg, rgba(255, 204, 0, 0.48), rgba(245, 158, 11, 0.12), transparent);
+    }
+    .ams2-srv-card:nth-child(3)::before {
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.55), rgba(99, 102, 241, 0.16), transparent);
+    }
+    .ams2-srv-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .ams2-srv-top {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+      border-bottom: 1px solid var(--border-inner);
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ams2-srv-top-text {
+      min-width: 0;
+      flex: 1;
     }
     .ams2-srv-emblem {
-      position: absolute;
-      left: 9px;
-      top: 6px;
-      width: 40px;
-      height: 40px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 3px;
       object-fit: contain;
-      z-index: 3;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
-      pointer-events: none;
+      flex-shrink: 0;
     }
     .ams2-srv-h1 {
-      font-size: 0.86rem;
-      font-weight: 900;
-      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #f8fafc;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      line-height: 1.05;
+      letter-spacing: 0.55px;
+      line-height: 1.15;
     }
     .ams2-srv-h2 {
-      font-size: 0.6rem;
-      font-weight: 800;
-      color: rgba(255, 255, 255, 0.88);
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--text-dim);
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      margin-top: 1px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ams2-srv-h2.is-online {
+      color: #6ee7b7;
+    }
+    .sb-collapse-chevron {
+      display: none;
+      margin-left: auto;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-dim);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
     }
     .ams2-srv-mid {
-      background: #050609;
-      padding: 12px 10px;
+      background: transparent;
+      padding: 12px 13px 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      font-size: 0.88rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: #f87171;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      color: #e2e8f0;
+      text-align: center;
     }
-    .ams2-srv-mid.online { color: #34d399; }
+    .ams2-srv-mid.online {
+      color: #34d399;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
     .ams2-srv-mid .ams2-srv-dot {
-      width: 10px;
-      height: 10px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #ff3b3b;
-      box-shadow: 0 0 11px #ff3b3b;
+      background: #94a3b8;
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18);
       flex-shrink: 0;
     }
     .ams2-srv-mid.online .ams2-srv-dot {
       background: #22c55e;
-      box-shadow: 0 0 11px #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
     }
     .ams2-srv-foot {
-      background: linear-gradient(180deg, #dde0e5, #c8ccd4);
-      color: #0b0c10;
-      padding: 5px 10px 4px;
+      background: var(--card-inner);
+      border-top: 1px solid var(--border-inner);
+      color: #e2e8f0;
+      padding: 8px 12px 9px;
       text-align: center;
-      line-height: 1.08;
+      line-height: 1.3;
     }
     .ams2-srv-foot-main {
-      font-size: 0.82rem;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #f1f5f9;
       display: block;
     }
     .ams2-srv-foot-sub {
-      font-size: 0.62rem;
-      font-weight: 700;
-      color: #1f2937;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--text-dim);
       display: block;
-      margin-top: 0;
-      padding-left: 32px;
+      margin-top: 2px;
     }
     .ams2-srv-foot.live-green {
-      background: linear-gradient(180deg, #22c55e, #16a34a);
-      color: #041309;
+      background: rgba(16, 185, 129, 0.14);
+      border-top-color: rgba(16, 185, 129, 0.30);
+      color: #6ee7b7;
+    }
+    .ams2-srv-foot.live-green .ams2-srv-foot-main {
+      color: #a7f3d0;
     }
     .ams2-srv-foot.live-green .ams2-srv-foot-sub {
-      color: #052e16;
-      padding-left: 0;
+      color: #d1fae5;
     }
     .ams2-silver-btn {
       display: block;
       width: 100%;
       border: none;
-      background: linear-gradient(180deg, #dde0e5, #c8ccd4);
-      color: #0b0c10;
+      border-top: 1px solid var(--border-inner);
+      background: var(--card-inner);
+      color: #e2e8f0;
       font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 900;
+      font-size: 0.73rem;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.55px;
       text-align: center;
-      padding: 8px 12px;
+      padding: 9px 12px;
       cursor: pointer;
-      transition: filter 0.16s, background 0.16s;
+      transition: background 0.16s, color 0.16s;
     }
     .ams2-silver-btn:hover {
-      background: linear-gradient(180deg, #ffffff, #dde0e5);
+      background: rgba(168, 85, 247, 0.18);
+      color: #ffffff;
     }
 
     .ams2-red-bar {
       display: block;
       width: 100%;
       border: none;
-      background: linear-gradient(180deg, #ee0e0e, #c70000);
-      color: #fff;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
       font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 900;
+      font-size: 0.74rem;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.7px;
+      letter-spacing: 0.55px;
       text-align: center;
-      padding: 10px 12px;
+      padding: 9px 12px;
       cursor: pointer;
       text-decoration: none;
-      transition: filter 0.16s, background 0.16s;
+      transition: background 0.16s, color 0.16s;
     }
-    .ams2-red-bar:hover { filter: brightness(1.16); }
+    .ams2-red-bar:hover { background: rgba(168, 85, 247, 0.16); color: #fff; }
     .ams2-red-bar.live-green {
-      background: linear-gradient(180deg, #16a34a, #15803d);
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
     }
     .ams2-red-bar.static-bar { cursor: default; }
-    .ams2-red-bar.static-bar:hover { filter: none; }
+    .ams2-red-bar.static-bar:hover { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
 
-    /* Combos Recientes en Sidebar */
+    /* Combos Recientes en Sidebar (compacto y discreto) */
     .sb-subhead {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 12px 6px;
-      font-size: 0.64rem;
+      padding: 8px 12px 5px;
+      font-size: 0.63rem;
       font-weight: 800;
-      color: #94a3b8;
+      color: var(--text-dim);
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.55px;
     }
     .sb-used-pill {
-      background: rgba(230, 0, 0, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.42);
-      color: #fca5a5;
-      padding: 2px 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fbbf24;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.62rem;
-      font-weight: 900;
+      font-size: 0.6rem;
+      font-weight: 800;
     }
     .sb-scroll-list {
-      max-height: 295px;
+      max-height: 224px;
       overflow-y: auto;
       padding: 2px 10px 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
     .sb-scroll-list::-webkit-scrollbar { width: 4px; }
-    .sb-scroll-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+    .sb-scroll-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
 
     .sb-combo-row {
       position: relative;
       display: flex;
       align-items: center;
       flex-shrink: 0;
-      gap: 9px;
-      padding: 8px 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 8px;
+      padding: 6px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 8px;
       cursor: pointer;
       overflow: hidden;
@@ -362,13 +432,13 @@
     }
     .sb-combo-row:last-child { border-bottom: none; }
     .sb-combo-row:hover { background: rgba(255, 255, 255, 0.05); }
-    .sb-combo-row.is-used .sb-combo-info { opacity: 0.52; }
+    .sb-combo-row.is-used .sb-combo-info { opacity: 0.56; }
     .sb-combo-ico {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: #07080d;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(7, 8, 13, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -378,15 +448,15 @@
     .sb-combo-ico img { width: 100%; height: 100%; object-fit: contain; }
     .sb-combo-info { min-width: 0; flex: 1; }
     .sb-combo-track {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: #f1f5f9;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .sb-combo-car {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #93c5fd;
       white-space: nowrap;
@@ -394,44 +464,45 @@
       text-overflow: ellipsis;
     }
     .sb-combo-author {
-      font-size: 0.65rem;
-      color: #94a3b8;
+      font-size: 0.62rem;
+      color: var(--text-dim);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .sb-stamp {
       position: absolute;
-      right: 8px;
+      right: 6px;
       top: 50%;
-      transform: translateY(-50%) rotate(-12deg);
-      border: 2px solid rgba(230, 0, 0, 0.72);
-      color: rgba(248, 113, 113, 0.85);
-      background: rgba(13, 14, 21, 0.75);
+      transform: translateY(-50%) rotate(-8deg);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      color: #fbbf24;
+      background: rgba(12, 13, 19, 0.88);
       border-radius: 6px;
-      padding: 2px 7px;
+      padding: 2px 6px;
       text-align: center;
       pointer-events: none;
       line-height: 1.05;
     }
     .sb-stamp-top {
-      font-size: 0.62rem;
+      font-size: 0.56rem;
       font-weight: 900;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.6px;
       text-transform: uppercase;
       display: block;
     }
     .sb-stamp-date {
-      font-size: 0.58rem;
-      font-weight: 800;
+      font-size: 0.54rem;
+      font-weight: 700;
+      color: #cbd5e1;
       display: block;
     }
 
     /* Discord list en Sidebar */
     .sb-discord-list {
-      max-height: 220px;
+      max-height: 205px;
       overflow-y: auto;
-      padding: 4px 12px 10px;
+      padding: 2px 12px 8px;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -561,10 +632,11 @@
     }
 
     .hub-tab-btn {
-      background: rgba(12, 14, 22, 0.78);
-      backdrop-filter: blur(10px);
+      background: rgba(15, 23, 42, 0.64);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       color: #cbd5e1;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-dim);
       border-radius: 10px;
       padding: 8px 15px;
       font-family: inherit;
@@ -576,14 +648,14 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10);
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       user-select: none;
     }
     .hub-tab-btn:active { cursor: grabbing; }
     .hub-tab-btn:hover {
       color: #fff;
-      background: rgba(24, 27, 40, 0.9);
+      background: rgba(30, 41, 59, 0.80);
       border-color: rgba(255, 255, 255, 0.22);
       transform: translateY(-1px);
     }
@@ -622,9 +694,10 @@
       box-shadow: 0 0 8px #10b981;
     }
     .btn-refresh-data {
-      background: rgba(12, 14, 22, 0.78);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.64);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border-dim);
       color: #e2e8f0;
       border-radius: 10px;
       padding: 7px 11px;
@@ -635,7 +708,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
       transition: all 0.2s;
     }
     .btn-refresh-data:hover { background: rgba(168, 85, 247, 0.28); border-color: var(--accent-purple); color: #fff; }
@@ -649,6 +722,7 @@
     .filter-bar {
       background: var(--card-bg);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       border-radius: 16px;
       padding: 12px 16px;
@@ -657,6 +731,7 @@
       gap: 10px;
       align-items: center;
       flex-wrap: wrap;
+      box-shadow: var(--glass-shadow);
     }
     .filter-input-wrap {
       flex: 1;
@@ -713,12 +788,14 @@
     .pill-switch-group {
       display: inline-flex;
       gap: 6px;
-      background: rgba(10, 11, 16, 0.72);
+      background: rgba(15, 23, 42, 0.48);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       padding: 5px;
       border-radius: 13px;
       flex-wrap: wrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .pill-switch-btn {
       background: transparent;
@@ -753,10 +830,12 @@
     .podium-hero-card {
       background: var(--card-bg);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       border-radius: 18px;
       padding: 16px 18px 18px;
       margin-bottom: 14px;
+      box-shadow: var(--glass-shadow);
     }
     .podium-hero-head {
       display: flex;
@@ -917,11 +996,13 @@
     .salon-card {
       background: var(--card-bg);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: var(--glass-shadow);
       transition: border-color 0.18s, transform 0.18s;
     }
     .salon-card:hover {
@@ -1029,10 +1110,12 @@
     .glass-card {
       background: var(--card-bg);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       border-radius: 18px;
       margin-bottom: 14px;
       overflow: hidden;
+      box-shadow: var(--glass-shadow);
     }
 
     /* Tarjeta de carrera expandible */
@@ -1688,7 +1771,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 20px;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(12, 13, 19, 0.76) 52%, rgba(0, 255, 204, 0.08));
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.14), rgba(15, 23, 42, 0.62) 52%, rgba(0, 255, 204, 0.08));
+      box-shadow: var(--glass-shadow);
     }
     .inicio-hero-main {
       flex: 1;
@@ -1878,21 +1962,66 @@
       margin-bottom: 14px;
     }
     .inicio-live-card {
+      position: relative;
+      overflow: hidden;
       background: var(--card-bg);
       backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
       border: 1px solid var(--border-dim);
       border-radius: 16px;
       padding: 14px 16px 16px;
       cursor: pointer;
-      transition: transform 0.16s, border-color 0.16s, background 0.16s;
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.16s, border-color 0.16s, background 0.16s, box-shadow 0.16s;
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
+    .inicio-live-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      pointer-events: none;
+    }
+    /* Acento sutil dorado — Líder Semanal */
+    .inicio-live-card:nth-child(1) {
+      background: linear-gradient(180deg, rgba(255, 204, 0, 0.075), var(--card-bg) 42%);
+    }
+    .inicio-live-card:nth-child(1)::before {
+      background: linear-gradient(90deg, rgba(255, 204, 0, 0.78), rgba(255, 204, 0, 0.14));
+    }
+    .inicio-live-card:nth-child(1):hover {
+      border-color: rgba(255, 204, 0, 0.45);
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55), 0 0 18px rgba(255, 204, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    /* Acento sutil cian/azul — Última Carrera */
+    .inicio-live-card:nth-child(2) {
+      background: linear-gradient(180deg, rgba(0, 255, 204, 0.07), var(--card-bg) 42%);
+    }
+    .inicio-live-card:nth-child(2)::before {
+      background: linear-gradient(90deg, rgba(0, 255, 204, 0.72), rgba(56, 189, 248, 0.18));
+    }
+    .inicio-live-card:nth-child(2):hover {
+      border-color: rgba(0, 255, 204, 0.42);
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55), 0 0 18px rgba(0, 255, 204, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    /* Acento sutil morado — Comunidad */
+    .inicio-live-card:nth-child(3) {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.085), var(--card-bg) 42%);
+    }
+    .inicio-live-card:nth-child(3)::before {
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.78), rgba(224, 36, 195, 0.18));
+    }
+    .inicio-live-card:nth-child(3):hover {
+      border-color: rgba(168, 85, 247, 0.48);
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55), 0 0 18px rgba(168, 85, 247, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
     .inicio-live-card:hover {
       transform: translateY(-2px);
-      border-color: rgba(168, 85, 247, 0.48);
-      background: rgba(18, 20, 30, 0.78);
+      background-color: var(--card-bg-hover);
     }
     .inicio-live-lbl {
       font-size: 0.7rem;
@@ -1909,7 +2038,8 @@
     .inicio-live-val {
       font-size: 1.14rem;
       font-weight: 900;
-      color: #fff;
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(2, 6, 23, 0.65);
       text-align: center;
       margin-top: 4px;
       white-space: nowrap;
@@ -1918,7 +2048,7 @@
     }
     .inicio-live-sub {
       font-size: 0.76rem;
-      color: #94a3b8;
+      color: #cbd5e1;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
@@ -1977,8 +2107,14 @@
       gap: 11px;
       padding: 10px 12px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: var(--card-inner);
+      border: 1px solid var(--border-inner);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .rule-item:hover {
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(255, 255, 255, 0.13);
     }
     .rule-ico {
       font-size: 1.15rem;
@@ -1988,12 +2124,12 @@
     .rule-item h4 {
       font-size: 0.86rem;
       font-weight: 800;
-      color: #fff;
+      color: #f8fafc;
       margin-bottom: 2px;
     }
     .rule-item p {
       font-size: 0.8rem;
-      color: #94a3b8;
+      color: #cbd5e1;
       line-height: 1.48;
     }
 
@@ -2003,8 +2139,9 @@
       gap: 10px;
     }
     .cmd-pill-card {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: var(--card-inner);
+      border: 1px solid var(--border-inner);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
       border-radius: 12px;
       padding: 11px 13px;
       display: flex;
@@ -2068,10 +2205,11 @@
       gap: 10px;
       padding: 11px 13px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: var(--card-inner);
+      border: 1px solid var(--border-inner);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
       text-decoration: none;
-      color: #fff;
+      color: #f8fafc;
       transition: border-color 0.15s, background 0.15s;
     }
     .contact-row:hover {
@@ -2566,6 +2704,7 @@
 
     /* ================= ADAPTACIÓN COMPLETA A MÓVILES Y TABLETS ================= */
     html { overflow-x: hidden; }
+    .unes-shell, .unes-main-layout, .unes-main-col, .glass-card { max-width: 100%; }
     .table-wrap { -webkit-overflow-scrolling: touch; }
 
     @media (hover: none) {
@@ -2577,10 +2716,6 @@
       .cmd-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
-    @media (max-width: 720px) {
-      .inicio-live-grid { grid-template-columns: 1fr; }
-    }
-
     @media (max-width: 820px) {
       .inicio-grid-2 { grid-template-columns: 1fr; }
       .charts-grid { grid-template-columns: 1fr !important; }
@@ -2589,15 +2724,43 @@
     }
 
     @media (max-width: 780px) {
-      body { padding: 8px 10px 40px 10px; }
-      .unes-cabecera { margin: 2px auto 8px auto; }
-      .unes-banner-img { max-height: 118px; }
+      body { padding: 6px 8px 34px 8px; }
 
+      /* Banner superior legible y proporcionado en anchos estrechos */
+      .unes-cabecera {
+        margin: 0 auto 8px auto;
+        padding: 6px 10px;
+        background: rgba(15, 23, 42, 0.62);
+        backdrop-filter: var(--glass);
+        -webkit-backdrop-filter: var(--glass);
+        border: 1px solid var(--border-dim);
+        box-shadow: var(--glass-shadow);
+        border-radius: 12px;
+      }
+      .unes-banner-img {
+        width: 100%;
+        height: auto;
+        max-height: 86px;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+      }
+      .unes-banner-fallback {
+        padding: 12px 12px;
+      }
+      .unes-banner-fallback h1 {
+        font-size: clamp(1.15rem, 5.4vw, 1.55rem);
+        line-height: 1.15;
+      }
+      .unes-banner-fallback p {
+        font-size: 0.74rem;
+      }
+
+      /* Navbar compacta y sin botones innecesarios en móvil */
       .unes-hub-header {
         top: 4px;
-        padding: 7px 8px;
-        gap: 8px;
-        border-radius: 12px;
+        padding: 4px 2px;
+        gap: 6px;
+        margin-bottom: 10px;
       }
       .nav-tabs-group {
         width: 100%;
@@ -2606,31 +2769,171 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
+        gap: 5px;
         padding-bottom: 2px;
       }
       .nav-tabs-group::-webkit-scrollbar { display: none; }
       .hub-tab-btn {
         flex-shrink: 0;
-        padding: 8px 12px;
-        font-size: 0.74rem;
+        padding: 7px 10px;
+        font-size: 0.71rem;
       }
       .header-meta-right {
         width: 100%;
         justify-content: space-between;
+        gap: 6px;
       }
-      .live-pill { font-size: 0.7rem; padding: 4px 9px; }
-      .btn-refresh-data { font-size: 0.72rem; padding: 6px 10px; }
+      #btn-toggle-sidebar { display: none; }
+      .live-pill { font-size: 0.68rem; padding: 4px 9px; }
+      .btn-refresh-data { font-size: 0.7rem; padding: 5px 9px; }
+
+      /* Portada compacta (sin apilamiento excesivo antes del contenido) */
+      .inicio-hero {
+        padding: 13px 13px;
+        gap: 10px;
+      }
+      .inicio-kicker {
+        font-size: 0.63rem;
+        padding: 3px 9px;
+        margin-bottom: 7px;
+        letter-spacing: 0.45px;
+      }
+      .inicio-title {
+        font-size: clamp(1.2rem, 5.2vw, 1.55rem);
+        margin-bottom: 6px;
+      }
+      .inicio-lead {
+        font-size: 0.81rem;
+        line-height: 1.45;
+        margin-bottom: 0 !important;
+      }
+      .inicio-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .inicio-btn {
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.71rem;
+        padding: 8px 6px;
+        border-radius: 9px;
+        gap: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hero-podium3d-card {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-radius: 12px;
+        gap: 10px;
+        text-align: left;
+      }
+      .p3d-mini-stage { height: 28px; }
+      .p3d-bar { width: 18px; font-size: 0.56rem; }
+      .p3d-bar.b2 { height: 15px; }
+      .p3d-bar.b1 { height: 22px; }
+      .p3d-bar.b1::before { top: -13px; font-size: 0.74rem; }
+      .p3d-bar.b3 { height: 11px; }
+      .p3d-title { font-size: 0.84rem; }
+      .p3d-sub { font-size: 0.64rem; }
+
+      /* KPIs compactas: 2 arriba + Comunidad en tira horizontal */
+      .inicio-live-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .inicio-live-card {
+        padding: 10px 11px;
+        border-radius: 13px;
+        gap: 3px;
+        min-width: 0;
+      }
+      .inicio-live-card:nth-child(3) {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 12px;
+      }
+      .inicio-live-card:nth-child(3) .inicio-live-val {
+        margin-top: 0;
+        font-size: 0.9rem;
+      }
+      .inicio-live-card:nth-child(3) .inicio-live-sub {
+        text-align: right;
+        font-size: 0.68rem;
+      }
+      .inicio-live-lbl { font-size: 0.63rem; letter-spacing: 0.45px; }
+      .inicio-live-val { font-size: 0.94rem; margin-top: 2px; }
+      .inicio-live-sub { font-size: 0.68rem; }
+
+      /* Guía rápida y reglas compactas */
+      .glass-card { margin-bottom: 10px; border-radius: 14px; }
+      .info-card-pad { padding: 12px 12px; gap: 8px; }
+      .inicio-info-bar { padding-bottom: 9px; margin-bottom: 9px; gap: 6px; }
+      .inicio-info-bar .info-badge { display: none; }
+      #inicio-info-switch {
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #inicio-info-switch::-webkit-scrollbar { display: none; }
+      #inicio-info-switch .pill-switch-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 6px 10px;
+        font-size: 0.71rem;
+      }
+      .quick-rules-grid { gap: 7px; }
+      .rule-item { padding: 9px 10px; gap: 8px; }
+      .rule-item h4 { font-size: 0.8rem; }
+      .rule-item p { font-size: 0.74rem; line-height: 1.38; }
+
+      /* Columna derecha en móvil: 1 columna y bloques secundarios colapsables */
+      .unes-main-layout { gap: 10px; }
+      .unes-main-layout.sidebar-hidden .unes-right-sidebar { display: grid; }
+      .unes-right-sidebar {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+      .ams2-srv-card.sb-collapsible .ams2-srv-top {
+        cursor: pointer;
+        user-select: none;
+      }
+      .ams2-srv-card.sb-collapsible .sb-collapse-chevron {
+        display: inline-flex;
+      }
+      .ams2-srv-card.sb-collapsible.sb-collapsed .sb-collapsible-body {
+        display: none;
+      }
+      .ams2-srv-card.sb-collapsible.sb-collapsed .ams2-srv-top {
+        border-bottom: none;
+      }
+      .ams2-srv-card.sb-collapsible:not(.sb-collapsed) .sb-collapse-chevron {
+        transform: rotate(180deg);
+      }
 
       .filter-bar {
-        padding: 10px;
-        gap: 8px;
+        padding: 9px;
+        gap: 7px;
         border-radius: 12px;
       }
       .filter-select {
         flex: 1 1 calc(50% - 6px);
         min-width: 0;
-        font-size: 0.82rem;
-        padding: 9px 10px;
+        font-size: 0.8rem;
+        padding: 8px 9px;
       }
       .filter-input-wrap {
         flex: 1 1 100%;
@@ -2638,33 +2941,31 @@
       }
       .filter-input-wrap input { font-size: 16px; } /* Evita zoom automático en iOS */
 
-      .race-card-header { padding: 12px 13px; }
-      .race-track-thumb { width: 52px; height: 32px; }
-      .race-title { font-size: 0.94rem; }
+      .race-card-header { padding: 11px 12px; }
+      .race-track-thumb { width: 50px; height: 30px; }
+      .race-title { font-size: 0.92rem; }
       .race-right { width: 100%; justify-content: space-between; }
-      .race-body { padding: 10px 10px 12px 10px; }
+      .race-body { padding: 9px 9px 11px 9px; }
 
       table.unes-table { min-width: 540px; }
-      table.unes-table th { padding: 9px 7px; font-size: 0.67rem; }
-      table.unes-table td { padding: 8px 7px; font-size: 0.79rem; }
+      table.unes-table th { padding: 8px 6px; font-size: 0.66rem; }
+      table.unes-table td { padding: 7px 6px; font-size: 0.77rem; }
 
       .salon-grid { grid-template-columns: 1fr; }
       .clasif-mode-bar { gap: 8px; }
       .pill-switch-group { width: 100%; justify-content: center; }
-      .pill-switch-btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.76rem; }
-
-      .inicio-hero { padding: 18px 16px; }
-      .info-card-pad { padding: 16px 15px; }
-      .inicio-btn { flex: 1 1 calc(50% - 6px); justify-content: center; font-size: 0.78rem; padding: 10px 12px; }
+      .pill-switch-btn { flex: 1; justify-content: center; padding: 8px 10px; font-size: 0.74rem; }
       .combos-iframe { height: 78vh; min-height: 540px; }
     }
 
     @media (max-width: 480px) {
-      .inicio-live-grid { grid-template-columns: 1fr; }
+      .inicio-actions { grid-template-columns: repeat(2, 1fr); }
+      .inicio-actions .inicio-btn:nth-child(3) { grid-column: 1 / -1; }
+      .inicio-live-card:nth-child(3) { flex-wrap: wrap; }
       .cmd-grid { grid-template-columns: 1fr; }
       .p-stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .inicio-btn { flex: 1 1 100%; }
-      .podium-hero-card { padding: 13px 12px; }
+      .podium-hero-card { padding: 12px 11px; }
+      .contact-row { flex-direction: column; align-items: flex-start; gap: 6px; }
     }
   </style>
 </head>
@@ -2709,6 +3010,9 @@
       </nav>
       <div class="header-meta-right">
         <span class="live-pill" id="cloud-status-pill"><span class="live-dot"></span> Conectando...</span>
+        <a href="movil.html" class="btn-refresh-data" style="text-decoration:none;" onclick="try{localStorage.removeItem('unes_view_pref')}catch(e){}" title="Cambiar a versión móvil compacta">
+          📱 Móvil
+        </a>
         <button type="button" class="btn-refresh-data" id="btn-toggle-sidebar" title="Mostrar u ocultar panel lateral derecho">
           ◫ Panel
         </button>
@@ -2734,20 +3038,9 @@
         <div class="inicio-hero-main">
           <div class="inicio-kicker">🏁 Automobilista 2 · Tardes 17:00h – 20:00h · Pachangas Limpias</div>
           <h1 class="inicio-title">Bienvenidos a <span>UNES · Adictos al Gas</span></h1>
-          <p class="inicio-lead" style="margin-bottom:16px;">
+          <p class="inicio-lead" style="margin-bottom:0;">
             <em>«¿Fem unes voltetes?»</em> — Carreras rápidas de 10 min entre amigos en AMS2, telemetría en vivo y buen ambiente sin presión de liga.
           </p>
-          <div class="inicio-actions">
-            <button type="button" class="inicio-btn primary" onclick="openHubTab('clasificacion', { mode: 'tabla' })">
-              🏆 Liguilla Semanal
-            </button>
-            <button type="button" class="inicio-btn gold" onclick="openHubTab('clasificacion', { mode: 'salon' })">
-              👑 Salón de Podios
-            </button>
-            <button type="button" class="inicio-btn" onclick="openHubTab('carreras')">
-              🏁 Últimas Carreras
-            </button>
-          </div>
         </div>
         <a href="podio3d.html" class="hero-podium3d-card" title="Abrir el Podio 3D interactivo">
           <div class="p3d-mini-stage" aria-hidden="true">
@@ -3167,60 +3460,72 @@
 
     </div><!-- /.unes-main-col -->
 
-    <!-- ================= BARRA LATERAL DERECHA (ESTILO AUTOMOBILISTA 2) ================= -->
+    <!-- ================= BARRA LATERAL DERECHA (ESTILO OSCURO UNIFICADO) ================= -->
     <aside class="unes-right-sidebar" id="unes-right-sidebar">
-      <!-- Widget 1: Servidor Dedicado (Estilo AMS2) -->
+      <!-- Widget 1: Servidor Dedicado -->
       <div class="ams2-srv-card">
         <div class="ams2-srv-top">
           <img class="ams2-srv-emblem" src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="UNES" onerror="this.style.display='none'">
-          <div class="ams2-srv-h1">Servidor Dedicado</div>
-          <div class="ams2-srv-h2">Estado en tiempo real</div>
+          <div class="ams2-srv-top-text">
+            <div class="ams2-srv-h1">Servidor Dedicado</div>
+            <div class="ams2-srv-h2">Estado en tiempo real</div>
+          </div>
         </div>
         <div class="ams2-srv-mid" id="sb-srv-status">
           <span class="ams2-srv-dot"></span>
-          <span id="sb-srv-state-txt">SALA CERRADA</span>
+          <span id="sb-srv-state-txt">Fuera de horario (17:00h - 20:00h)</span>
         </div>
         <div class="ams2-srv-foot" id="sb-srv-bar">
-          <span class="ams2-srv-foot-main" id="sb-srv-foot-main">UNES (17:00H - 20:00H)</span>
-          <span class="ams2-srv-foot-sub" id="sb-srv-foot-sub">habitualmente</span>
+          <span class="ams2-srv-foot-main" id="sb-srv-foot-main">Horario habitual: 17:00h – 20:00h</span>
+          <span class="ams2-srv-foot-sub" id="sb-srv-foot-sub">Sesiones diarias en AMS2</span>
         </div>
       </div>
 
-      <!-- Widget 2: Combos Recientes (30 Últimos · Estilo AMS2) -->
-      <div class="ams2-srv-card">
-        <div class="ams2-srv-top">
+      <!-- Widget 2: Combos Recientes (compacto y plegable en móvil) -->
+      <div class="ams2-srv-card sb-collapsible sb-collapsed" id="sb-card-combos">
+        <div class="ams2-srv-top" onclick="toggleSidebarCardMobile('sb-card-combos')">
           <img class="ams2-srv-emblem" src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="Combos" onerror="this.style.display='none'">
-          <div class="ams2-srv-h1">Combos Recientes</div>
-          <div class="ams2-srv-h2">30 últimos propuestos</div>
+          <div class="ams2-srv-top-text">
+            <div class="ams2-srv-h1">Combos Recientes</div>
+            <div class="ams2-srv-h2">30 últimos propuestos</div>
+          </div>
+          <span class="sb-collapse-chevron" aria-hidden="true">▾</span>
         </div>
-        <div class="sb-subhead" style="padding-top:11px;">
-          <span>30 ÚLTIMOS</span>
-          <span class="sb-used-pill" id="sb-combos-used-pill">0 USADOS</span>
+        <div class="sb-collapsible-body">
+          <div class="sb-subhead">
+            <span>30 ÚLTIMOS</span>
+            <span class="sb-used-pill" id="sb-combos-used-pill" style="display:none;">0 USADOS</span>
+          </div>
+          <div class="sb-scroll-list" id="sb-combos-list">
+            <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:14px 8px;">Cargando combos...</div>
+          </div>
+          <button type="button" class="ams2-silver-btn" onclick="openHubTab('combos', { cmode: 'config' })">
+            Configurar combo →
+          </button>
         </div>
-        <div class="sb-scroll-list" id="sb-combos-list">
-          <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:16px 8px;">Cargando combos...</div>
-        </div>
-        <button type="button" class="ams2-silver-btn" onclick="openHubTab('combos', { cmode: 'config' })">
-          » CONFIGURA TU COMBO «
-        </button>
       </div>
 
-      <!-- Widget 3: Discord UNES (Adictos al Gas · Estilo AMS2) -->
-      <div class="ams2-srv-card">
-        <div class="ams2-srv-top">
-          <img class="ams2-srv-emblem" src="https://iili.io/BO0RF4e.png" alt="Discord" style="border-radius:10px;" onerror="this.style.display='none'">
-          <div class="ams2-srv-h1" style="text-transform:none;">UNES (Adictos al gas)</div>
-          <div class="ams2-srv-h2" id="sb-discord-status">BUSCANDO PILOTOS...</div>
+      <!-- Widget 3: Discord UNES (plegable en móvil) -->
+      <div class="ams2-srv-card sb-collapsible sb-collapsed" id="sb-card-discord">
+        <div class="ams2-srv-top" onclick="toggleSidebarCardMobile('sb-card-discord')">
+          <img class="ams2-srv-emblem" src="https://iili.io/BO0RF4e.png" alt="Discord" onerror="this.style.display='none'">
+          <div class="ams2-srv-top-text">
+            <div class="ams2-srv-h1" style="text-transform:none;">UNES · Discord</div>
+            <div class="ams2-srv-h2 is-online" id="sb-discord-status">Buscando pilotos...</div>
+          </div>
+          <span class="sb-collapse-chevron" aria-hidden="true">▾</span>
         </div>
-        <div class="sb-subhead" style="padding-top:11px;">
-          <span>PILOTOS EN PISTA (ON)</span>
+        <div class="sb-collapsible-body">
+          <div class="sb-subhead">
+            <span>PILOTOS EN PISTA (ON)</span>
+          </div>
+          <div class="sb-discord-list" id="sb-discord-list">
+            <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:12px 6px;">Cargando Discord...</div>
+          </div>
+          <button type="button" class="ams2-silver-btn" onclick="openContactModal('Solicitud de acceso al Discord')">
+            📩 Solicitar invitación
+          </button>
         </div>
-        <div class="sb-discord-list" id="sb-discord-list">
-          <div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:12px 6px;">Cargando Discord...</div>
-        </div>
-        <button type="button" class="ams2-silver-btn" onclick="openContactModal('Solicitud de acceso al Discord')">
-          📩 SOLICITAR INVITACIÓN
-        </button>
       </div>
     </aside>
     </div><!-- /.unes-main-layout -->
@@ -5060,21 +5365,38 @@
         const stg = hb.stage ? String(hb.stage).trim() : '';
 
         stWrap.classList.add('online');
-        stTxt.textContent = `SALA ABIERTA · ${pCnt}/${pMax}`;
+        stTxt.textContent = `Sala abierta · ${pCnt}/${pMax}`;
         bar.className = 'ams2-srv-foot live-green';
-        if (footMain) footMain.textContent = trk || hb.server_name || 'UNES (SALA ACTIVA)';
+        if (footMain) footMain.textContent = trk || hb.server_name || 'UNES · Sala activa';
         if (footSub) {
           const detail = [cls, stg].filter(Boolean).join(' · ');
           footSub.textContent = detail || 'Automobilista 2 · En línea';
         }
       } else {
+        const h = new Date().getHours();
         stWrap.classList.remove('online');
-        stTxt.textContent = 'SALA CERRADA';
         bar.className = 'ams2-srv-foot';
-        if (footMain) footMain.textContent = 'UNES (17:00H - 20:00H)';
-        if (footSub) footSub.textContent = 'habitualmente';
+        if (h < 17) {
+          stTxt.textContent = 'Próxima sesión: hoy 17:00h';
+          if (footMain) footMain.textContent = 'Horario habitual: 17:00h – 20:00h';
+          if (footSub) footSub.textContent = 'Pachangas diarias en AMS2';
+        } else if (h < 20) {
+          stTxt.textContent = 'En pausa · Horario de tardes';
+          if (footMain) footMain.textContent = 'Franja habitual: 17:00h – 20:00h';
+          if (footSub) footSub.textContent = 'Comprobando apertura en vivo';
+        } else {
+          stTxt.textContent = 'Fuera de horario (17:00h - 20:00h)';
+          if (footMain) footMain.textContent = 'Próxima sesión: mañana 17:00h';
+          if (footSub) footSub.textContent = 'Pachangas diarias en AMS2';
+        }
       }
     }
+
+    window.toggleSidebarCardMobile = function(cardId) {
+      if (window.innerWidth > 780) return;
+      const card = document.getElementById(cardId);
+      if (card) card.classList.toggle('sb-collapsed');
+    };
 
     function renderSidebarCombos() {
       const listEl = document.getElementById('sb-combos-list');
@@ -5083,7 +5405,10 @@
 
       const last30 = COMBOS_LIST.slice(0, 30);
       const usedCount30 = last30.filter(c => c.isUsed).length;
-      if (pillEl) pillEl.textContent = `${usedCount30} USADOS`;
+      if (pillEl) {
+        pillEl.textContent = `${usedCount30} USADOS`;
+        pillEl.style.display = usedCount30 > 0 ? '' : 'none';
+      }
 
       if (last30.length === 0) {
         listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:14px 6px;">Sin combos recientes.</div>';
@@ -5374,6 +5699,84 @@
     });
 
     // =========================================================================
+    // RESOLVER AVATAR REAL DE STEAM (PlayerDB + fallback XML oficial + caché 24h)
+    // =========================================================================
+    const STEAM_AVATAR_CACHE_KEY = 'unes_steam_avatars_v1';
+    const STEAM_AVATAR_TTL_MS = 24 * 60 * 60 * 1000;
+    const steamAvatarMem = new Map();
+    const steamAvatarInflight = new Map();
+
+    function readSteamAvatarStore() {
+      try { return JSON.parse(localStorage.getItem(STEAM_AVATAR_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function writeSteamAvatarStore(sid, url) {
+      try {
+        const store = readSteamAvatarStore();
+        store[sid] = { url, ts: Date.now() };
+        localStorage.setItem(STEAM_AVATAR_CACHE_KEY, JSON.stringify(store));
+      } catch {}
+    }
+    function getCachedSteamAvatarUrl(sid) {
+      const key = String(sid || '').trim();
+      if (!key) return null;
+      if (steamAvatarMem.has(key)) return steamAvatarMem.get(key);
+      const entry = readSteamAvatarStore()[key];
+      if (entry && entry.url && (Date.now() - Number(entry.ts || 0)) < STEAM_AVATAR_TTL_MS) {
+        steamAvatarMem.set(key, entry.url);
+        return entry.url;
+      }
+      return null;
+    }
+
+    async function resolveSteamAvatarUrl(sid) {
+      const key = String(sid || '').trim();
+      if (!/^\d{15,20}$/.test(key)) return null;
+      const cached = getCachedSteamAvatarUrl(key);
+      if (cached) return cached;
+      if (steamAvatarInflight.has(key)) return steamAvatarInflight.get(key);
+
+      const job = (async () => {
+        // 1. Fuente principal rápida y CORS-safe: PlayerDB Steam API
+        try {
+          const r = await fetch(`https://playerdb.co/api/player/steam/${encodeURIComponent(key)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const url = j && j.data && j.data.player && j.data.player.avatar;
+            if (url && /^https?:\/\//i.test(url)) {
+              steamAvatarMem.set(key, url);
+              writeSteamAvatarStore(key, url);
+              return url;
+            }
+          }
+        } catch {}
+
+        // 2. Fallback: XML público oficial de Steam vía AllOrigins (CORS *)
+        try {
+          const xmlUrl = `https://steamcommunity.com/profiles/${encodeURIComponent(key)}/?xml=1`;
+          const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(xmlUrl)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const xml = String((j && j.contents) || '');
+            const m = xml.match(/<avatarFull><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarFull>/i)
+                   || xml.match(/<avatarMedium><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarMedium>/i);
+            if (m && m[1]) {
+              steamAvatarMem.set(key, m[1]);
+              writeSteamAvatarStore(key, m[1]);
+              return m[1];
+            }
+          }
+        } catch {}
+
+        return null;
+      })().finally(() => {
+        steamAvatarInflight.delete(key);
+      });
+
+      steamAvatarInflight.set(key, job);
+      return job;
+    }
+
+    // =========================================================================
     // MODAL PERFIL DE PILOTO
     // =========================================================================
     window.openPilotProfile = function(sid) {
@@ -5383,8 +5786,15 @@
       if (!modal) return;
 
       const av = document.getElementById('mp-avatar');
+      av.dataset.sid = String(sid || '');
       av.onerror = () => { av.src = DEFAULT_AVATAR; };
-      av.src = `https://unavatar.io/steam/${encodeURIComponent(sid)}`;
+      const cachedAv = getCachedSteamAvatarUrl(sid);
+      av.src = cachedAv || DEFAULT_AVATAR;
+      if (!cachedAv && sid) {
+        resolveSteamAvatarUrl(sid).then(url => {
+          if (url && av.dataset.sid === String(sid)) av.src = url;
+        });
+      }
 
       const nameEl = document.getElementById('mp-name');
       nameEl.className = `profile-name ${ri.cls}`;
@@ -5834,7 +6244,10 @@
         const data = await res.json();
         const online = Number(data.presence_count || 0);
         if (kpiEl) kpiEl.textContent = `${online} en línea`;
-        if (sbStatusEl) sbStatusEl.textContent = `${online} EN LÍNEA`;
+        if (sbStatusEl) {
+          sbStatusEl.textContent = `${online} en línea`;
+          sbStatusEl.classList.toggle('is-online', online > 0);
+        }
 
         if (sbListEl) {
           const members = Array.isArray(data.members) ? data.members.slice(0, 14) : [];
@@ -5854,7 +6267,10 @@
         }
       } catch (e) {
         if (kpiEl) kpiEl.textContent = 'Paddock UNES';
-        if (sbStatusEl) sbStatusEl.textContent = 'BOXES CERRADOS';
+        if (sbStatusEl) {
+          sbStatusEl.textContent = 'Acceso por invitación';
+          sbStatusEl.classList.remove('is-online');
+        }
         if (sbListEl) {
           sbListEl.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.74rem;padding:10px 4px;">Solicita invitación para acceder al Discord.</div>';
         }
@@ -5879,8 +6295,17 @@
 
     // Arranque
     initNavigationAndDrag();
+    (function openTabFromUrl() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const tab = p.get('tab');
+        const cmode = p.get('cmode');
+        if (tab) openHubTab(tab, cmode ? { cmode } : undefined);
+      } catch {}
+    })();
     initRandomBackground();
     renderRankLadderBar();
+    renderSidebarServerStatus();
     if (window.lucide) lucide.createIcons();
     loadAllSupabaseData();
     pollLiveServerStatus();
