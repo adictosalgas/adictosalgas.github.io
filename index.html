@@ -3347,6 +3347,20 @@
         </button>
       </div>
       <div id="rank-ladder-bar" class="rank-ladder-bar"></div>
+      <div class="combos-pager-bar" id="ranking-pager-top">
+        <div class="pager-group">
+          <span>MOSTRAR:</span>
+          <button type="button" class="pager-btn" data-rsize="25">25</button>
+          <button type="button" class="pager-btn active" data-rsize="50">50</button>
+          <button type="button" class="pager-btn" data-rsize="100">100</button>
+          <button type="button" class="pager-btn" data-rsize="99999">Todos</button>
+        </div>
+        <div class="pager-group">
+          <button type="button" class="pager-btn" id="ranking-prev-top">◀ Anterior</button>
+          <span id="ranking-page-info-top" style="color:#e2e8f0;">Página 1</span>
+          <button type="button" class="pager-btn" id="ranking-next-top">Siguiente ▶</button>
+        </div>
+      </div>
       <div class="glass-card">
         <div class="table-wrap">
           <table class="unes-table">
@@ -3366,6 +3380,20 @@
             </thead>
             <tbody id="ranking-tbody"></tbody>
           </table>
+        </div>
+      </div>
+      <div class="combos-pager-bar" id="ranking-pager-bot" style="margin-top:12px;">
+        <div class="pager-group">
+          <span>MOSTRAR:</span>
+          <button type="button" class="pager-btn" data-rsize="25">25</button>
+          <button type="button" class="pager-btn active" data-rsize="50">50</button>
+          <button type="button" class="pager-btn" data-rsize="100">100</button>
+          <button type="button" class="pager-btn" data-rsize="99999">Todos</button>
+        </div>
+        <div class="pager-group">
+          <button type="button" class="pager-btn" id="ranking-prev-bot">◀ Anterior</button>
+          <span id="ranking-page-info-bot" style="color:#e2e8f0;">Página 1</span>
+          <button type="button" class="pager-btn" id="ranking-next-bot">Siguiente ▶</button>
         </div>
       </div>
     </section>
@@ -4929,6 +4957,9 @@
     // =========================================================================
     // TAB 4: RANKING GLOBAL DE LA COMUNIDAD (/top + SR + RANGOS + SANCIONES)
     // =========================================================================
+    let RANKING_PAGE = 1;
+    let RANKING_PAGE_SIZE = 50;
+
     function renderRanking() {
       const tbody = document.getElementById('ranking-tbody');
       if (!tbody) return;
@@ -4966,12 +4997,33 @@
         return (Number(b.puntos_totales || 0) - Number(a.puntos_totales || 0)) || (Number(b.victorias || 0) - Number(a.victorias || 0)) || (Number(b.total_limpias || 0) - Number(a.total_limpias || 0));
       });
 
-      if (list.length === 0) {
+      const totalFiltered = list.length;
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / RANKING_PAGE_SIZE));
+      if (RANKING_PAGE > totalPages) RANKING_PAGE = totalPages;
+      if (RANKING_PAGE < 1) RANKING_PAGE = 1;
+
+      const startIdx = (RANKING_PAGE - 1) * RANKING_PAGE_SIZE;
+      const slice = list.slice(startIdx, startIdx + RANKING_PAGE_SIZE);
+      const fromN = totalFiltered === 0 ? 0 : startIdx + 1;
+      const toN = Math.min(startIdx + RANKING_PAGE_SIZE, totalFiltered);
+      const infoTxt = `Página ${RANKING_PAGE} de ${totalPages} (${fromN}–${toN} de ${totalFiltered})`;
+
+      ['top', 'bot'].forEach(pos => {
+        const infoEl = document.getElementById(`ranking-page-info-${pos}`);
+        const prevBtn = document.getElementById(`ranking-prev-${pos}`);
+        const nextBtn = document.getElementById(`ranking-next-${pos}`);
+        if (infoEl) infoEl.textContent = infoTxt;
+        if (prevBtn) prevBtn.disabled = RANKING_PAGE <= 1;
+        if (nextBtn) nextBtn.disabled = RANKING_PAGE >= totalPages;
+      });
+
+      if (slice.length === 0) {
         tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:28px;color:#94a3b8;">No hay pilotos que coincidan con el filtro.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = list.map((p, idx) => {
+      tbody.innerHTML = slice.map((p, idx) => {
+        const rankNum = startIdx + idx + 1;
         const sid = String(p.steamid);
         const ri = getPilotRoleInfo(sid);
         const vl = Number(p.total_limpias || 0);
@@ -4985,7 +5037,7 @@
 
         return `
           <tr>
-            <td><span class="pos-num ${idx < 3 ? 'pos-' + (idx + 1) : ''}">${idx + 1}º</span></td>
+            <td><span class="pos-num ${rankNum <= 3 ? 'pos-' + rankNum : ''}">${rankNum}º</span></td>
             <td>
               <span class="pilot-link ${ri.cls}" onclick="openPilotProfile('${esc(sid)}')">
                 ${esc(p.nombre)}${permInline}
@@ -5996,9 +6048,32 @@
       renderRecords();
     });
     document.getElementById('records-search')?.addEventListener('input', renderRecords);
-    document.getElementById('ranking-search')?.addEventListener('input', renderRanking);
-    document.getElementById('ranking-role')?.addEventListener('change', renderRanking);
-    document.getElementById('ranking-sort')?.addEventListener('change', renderRanking);
+    document.getElementById('ranking-search')?.addEventListener('input', () => { RANKING_PAGE = 1; renderRanking(); });
+    document.getElementById('ranking-role')?.addEventListener('change', () => { RANKING_PAGE = 1; renderRanking(); });
+    document.getElementById('ranking-sort')?.addEventListener('change', () => { RANKING_PAGE = 1; renderRanking(); });
+    document.querySelectorAll('.pager-btn[data-rsize]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sz = btn.getAttribute('data-rsize') || '50';
+        RANKING_PAGE_SIZE = parseInt(sz, 10);
+        RANKING_PAGE = 1;
+        document.querySelectorAll('.pager-btn[data-rsize]').forEach(b => b.classList.toggle('active', b.getAttribute('data-rsize') === sz));
+        renderRanking();
+      });
+    });
+    ['top', 'bot'].forEach(pos => {
+      document.getElementById(`ranking-prev-${pos}`)?.addEventListener('click', () => {
+        if (RANKING_PAGE > 1) {
+          RANKING_PAGE--;
+          renderRanking();
+          if (pos === 'bot') document.getElementById('ranking-pager-top')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+      document.getElementById(`ranking-next-${pos}`)?.addEventListener('click', () => {
+        RANKING_PAGE++;
+        renderRanking();
+        if (pos === 'bot') document.getElementById('ranking-pager-top')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
     document.getElementById('btn-toggle-ladder')?.addEventListener('click', () => {
       document.getElementById('rank-ladder-bar')?.classList.toggle('open');
     });
