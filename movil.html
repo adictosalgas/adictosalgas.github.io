@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>UNES · Adictos al Gas (Móvil)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.64);
+      --card-solid: #0f172a;
+      --inner: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-soft: rgba(255, 255, 255, 0.07);
+      --glass: blur(12px) saturate(135%);
+      --shadow: 0 8px 24px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      --purple: #a855f7;
+      --magenta: #e024c3;
+      --gold: #ffcc00;
+      --silver: #cbd5e1;
+      --bronze: #fb923c;
+      --cyan: #00ffcc;
+      --green: #22c55e;
+      --red: #f87171;
+      --text: #f8fafc;
+      --dim: #a8b7cc;
+      --nav-h: 64px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+    }
+
+    body {
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
+    }
+
+    /* Fondo sutil atmosférico */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(168, 85, 247, 0.18), transparent 44%),
+        radial-gradient(circle at 88% 18%, rgba(0, 255, 204, 0.10), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.10), transparent 48%),
+        #070b14;
+    }
+
+    /* Barra superior fija */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+      background: rgba(7, 11, 20, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      padding: 2px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-txt { min-width: 0; }
+    .brand-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: -0.2px;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-title span {
+      background: linear-gradient(90deg, #c084fc, #00ffcc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 1px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+    .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Contenedor principal centrado (ideal en móvil y limpio en tablet) */
+    .app-main {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 10px 10px 12px;
+    }
+
+    .view { display: none; animation: fadeUp 0.18s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Tarjetas cristal */
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .card.accent-gold::before,
+    .card.accent-cyan::before,
+    .card.accent-purple::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      pointer-events: none;
+    }
+    .card.accent-gold::before { background: linear-gradient(90deg, rgba(255,204,0,0.75), rgba(255,204,0,0.1)); }
+    .card.accent-cyan::before { background: linear-gradient(90deg, rgba(0,255,204,0.72), rgba(56,189,248,0.14)); }
+    .card.accent-purple::before { background: linear-gradient(90deg, rgba(168,85,247,0.75), rgba(224,36,195,0.16)); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .sec-title {
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-link {
+      background: none;
+      border: none;
+      color: var(--cyan);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Estado servidor compacto */
+    .srv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .srv-left { min-width: 0; }
+    .srv-state {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .srv-state.on { color: #34d399; }
+    .srv-detail {
+      font-size: 0.72rem;
+      color: var(--dim);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .srv-badge {
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--inner);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .srv-badge.on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    /* Mini Podio Semanal (3 columnas con avatares Steam) */
+    .mini-podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      align-items: end;
+    }
+    .mp-slot {
+      background: var(--inner);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 9px 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .mp-slot:active { transform: scale(0.97); }
+    .mp-slot.p1 {
+      order: 2;
+      padding: 11px 6px 9px;
+      background: linear-gradient(180deg, rgba(255, 204, 0, 0.14), rgba(255, 255, 255, 0.03));
+      border-color: rgba(255, 204, 0, 0.36);
+    }
+    .mp-slot.p2 { order: 1; }
+    .mp-slot.p3 { order: 3; }
+    .mp-av-wrap {
+      position: relative;
+      width: 42px;
+      height: 42px;
+    }
+    .mp-slot.p1 .mp-av-wrap { width: 50px; height: 50px; }
+    .mp-av {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: #0f172a;
+    }
+    .mp-slot.p1 .mp-av { border-color: var(--gold); }
+    .mp-slot.p2 .mp-av { border-color: var(--silver); }
+    .mp-slot.p3 .mp-av { border-color: var(--bronze); }
+    .mp-pos-tag {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 0.62rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #070b14;
+      background: var(--silver);
+    }
+    .mp-slot.p1 .mp-pos-tag { background: var(--gold); }
+    .mp-slot.p3 .mp-pos-tag { background: var(--bronze); }
+    .mp-name {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #fff;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mp-slot.p1 .mp-name { color: var(--gold); }
+    .mp-pts {
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: var(--cyan);
+    }
+    .mp-sub {
+      font-size: 0.62rem;
+      color: var(--dim);
+    }
+
+    /* Accesos rápidos (3 botones compactos) */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .q-btn {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 6px;
+      color: #f8fafc;
+      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .q-btn:active { transform: scale(0.97); }
+    .q-btn.gold { border-color: rgba(255, 204, 0, 0.35); background: linear-gradient(180deg, rgba(255, 204, 0, 0.10), var(--card)); }
+    .q-ico { font-size: 1.15rem; line-height: 1; }
+    .q-lbl { font-size: 0.72rem; font-weight: 800; }
+    .q-sub { font-size: 0.61rem; color: var(--dim); font-weight: 700; }
+
+    /* Tira compacta de normas */
+    .rules-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      padding: 10px 12px;
+    }
+    .rules-strip-txt {
+      font-size: 0.73rem;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    /* Controles de filtro */
+    .filters {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .f-select, .f-input {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 16px; /* Evita zoom iOS */
+      padding: 8px 10px;
+      outline: none;
+      min-width: 0;
+    }
+    .f-select { flex: 1 1 46%; font-weight: 700; font-size: 0.85rem; }
+    .f-input { flex: 1 1 100%; font-size: 0.9rem; }
+    .f-select option { background: #0f172a; color: #fff; }
+    .f-input::placeholder { color: #8b9bb4; }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    /* Filas de lista móvil (sin scroll horizontal) */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .row-item {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .row-item:active { transform: scale(0.99); }
+    .pos-col {
+      width: 26px;
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--dim);
+      flex-shrink: 0;
+    }
+    .pos-1 { color: var(--gold); }
+    .pos-2 { color: var(--silver); }
+    .pos-3 { color: var(--bronze); }
+
+    .av-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .row-mid { min-width: 0; flex: 1; }
+    .row-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-sub {
+      font-size: 0.7rem;
+      color: var(--dim);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .pts-pill {
+      display: inline-block;
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      color: #e9d5ff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .lap-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    .sr-mini {
+      font-size: 0.65rem;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+    .sr-hi { color: #4ade80; }
+    .sr-md { color: #fbbf24; }
+    .sr-lo { color: #f87171; }
+
+    /* Acordeón de carreras */
+    .race-card { padding: 0; }
+    .race-head {
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .race-main { min-width: 0; flex: 1; }
+    .race-track {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .race-meta {
+      font-size: 0.7rem;
+      color: var(--dim);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .race-win-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--gold);
+      background: rgba(255, 204, 0, 0.12);
+      border: 1px solid rgba(255, 204, 0, 0.3);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      max-width: 118px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+    .race-body {
+      display: none;
+      border-top: 1px solid var(--border-soft);
+      padding: 8px 10px 10px;
+      background: rgba(2, 6, 23, 0.24);
+    }
+    .race-card.open .race-body { display: block; }
+    .res-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+    .res-line:last-child { border-bottom: none; }
+
+    /* Tarjeta de combo */
+    .combo-card-m {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .combo-top-m {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .combo-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .b-pill {
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--inner);
+      color: #cbd5e1;
+    }
+    .b-pend { color: #34d399; border-color: rgba(16,185,129,0.38); background: rgba(16,185,129,0.12); }
+    .b-used { color: #fbbf24; border-color: rgba(245,158,11,0.38); background: rgba(245,158,11,0.12); }
+    .b-lock { color: #fca5a5; border-color: rgba(239,68,68,0.38); background: rgba(239,68,68,0.12); }
+
+    /* Navegación inferior fija tipo app nativa */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .bnav-btn {
+      background: none;
+      border: none;
+      color: var(--dim);
+      font-family: inherit;
+      font-size: 0.64rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+    }
+    .bnav-btn svg { width: 20px; height: 20px; stroke-width: 2.1; }
+    .bnav-btn.active { color: #fff; }
+    .bnav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 28px;
+      height: 2.5px;
+      border-radius: 0 0 4px 4px;
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #0d1424;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px 20px 0 0;
+      padding: 12px 15px calc(18px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.7);
+      animation: slideSheet 0.2s ease-out;
+    }
+    @keyframes slideSheet { from { transform: translateY(24px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 10px;
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .sheet-title { font-size: 0.96rem; font-weight: 900; }
+    .sheet-close {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .kpi-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin: 10px 0 12px;
+    }
+    .kpi-box {
+      background: var(--inner);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .kpi-v { font-size: 1rem; font-weight: 900; display: block; }
+    .kpi-k { font-size: 0.62rem; color: var(--dim); font-weight: 800; text-transform: uppercase; }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-ghost {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      background: var(--inner);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+    .form-field label { font-size: 0.72rem; font-weight: 800; color: var(--dim); text-transform: uppercase; }
+    .form-field input, .form-field select, .form-field textarea {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      padding: 9px 11px;
+      outline: none;
+    }
+    .form-field textarea { min-height: 92px; resize: vertical; }
+    .form-status { font-size: 0.78rem; font-weight: 700; margin-bottom: 8px; }
+    .form-status.ok { color: #4ade80; }
+    .form-status.err { color: #f87171; }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--dim);
+      font-size: 0.82rem;
+      padding: 22px 12px;
+    }
+    .loader-bar {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--dim);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Barra superior compacta -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="UNES" onerror="this.style.display='none'">
+      <div class="brand-txt">
+        <div class="brand-title">UNES · <span>Adictos al Gas</span></div>
+        <div class="brand-sub" id="top-srv-sub"><span class="dot" id="top-srv-dot"></span><span id="top-srv-txt">Comprobando sala...</span></div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-reload" title="Actualizar datos">↻</button>
+      <a href="index.html" class="icon-btn" title="Abrir versión completa de escritorio">PC ↗</a>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div id="app-loader" class="loader-bar">Cargando datos en vivo de UNES...</div>
+
+    <!-- ============ VISTA 1: INICIO ============ -->
+    <section id="view-inicio" class="view active">
+      <!-- Estado del servidor -->
+      <div class="card accent-cyan">
+        <div class="srv-row">
+          <div class="srv-left">
+            <div class="srv-state" id="home-srv-state"><span class="dot" id="home-srv-dot"></span><span>Comprobando sala...</span></div>
+            <div class="srv-detail" id="home-srv-detail">Horario habitual: 17:00h – 20:00h · AMS2</div>
+          </div>
+          <span class="srv-badge" id="home-srv-badge">17–20h</span>
+        </div>
+      </div>
+
+      <!-- Podio semana actual -->
+      <div class="card accent-gold">
+        <div class="sec-head">
+          <div class="sec-title" id="home-podium-title">🏆 Podio Semanal</div>
+          <button type="button" class="sec-link" onclick="switchView('liguilla')">Ver tabla →</button>
+        </div>
+        <div class="mini-podium" id="home-podium">
+          <div class="empty-msg" style="grid-column:1/-1;padding:12px;">Cargando podio...</div>
+        </div>
+      </div>
+
+      <!-- Última carrera -->
+      <div class="card accent-purple">
+        <div class="sec-head">
+          <div class="sec-title">🏁 Última Carrera</div>
+          <button type="button" class="sec-link" onclick="switchView('carreras')">Todas →</button>
+        </div>
+        <div id="home-last-race" class="empty-msg" style="padding:10px;">Cargando...</div>
+      </div>
+
+      <!-- 3 Accesos rápidos -->
+      <div class="quick-grid">
+        <a href="podio3d.html" class="q-btn gold">
+          <span class="q-ico">🏆</span>
+          <span class="q-lbl">Podio 3D</span>
+          <span class="q-sub">Vista 360°</span>
+        </a>
+        <button type="button" class="q-btn" onclick="openDiscordSheet()">
+          <span class="q-ico">💬</span>
+          <span class="q-lbl">Discord</span>
+          <span class="q-sub" id="home-disc-count">En línea...</span>
+        </button>
+        <button type="button" class="q-btn" onclick="openContactSheet()">
+          <span class="q-ico">✉️</span>
+          <span class="q-lbl">Contacto</span>
+          <span class="q-sub">Dudas / Avisos</span>
+        </button>
+      </div>
+
+      <!-- Resumen normas / comandos (tap para desplegar hoja) -->
+      <div class="card rules-strip" onclick="openRulesSheet()">
+        <div class="rules-strip-txt">🛡️ Normas y Comandos · 1 vuelta limpia Q · SR ≥ 50%</div>
+        <span style="color:var(--cyan);font-size:0.74rem;font-weight:900;white-space:nowrap;">Ver →</span>
+      </div>
+    </section>
+
+    <!-- ============ VISTA 2: LIGUILLA ============ -->
+    <section id="view-liguilla" class="view">
+      <div class="filters">
+        <select id="lig-period" class="f-select" title="Periodo de la Liguilla"></select>
+        <input id="lig-search" class="f-input" type="search" placeholder="Buscar piloto...">
+      </div>
+      <div id="lig-meta" style="font-size:0.7rem;color:var(--dim);font-weight:700;margin:0 2px 8px;"></div>
+      <div id="lig-list" class="list-stack"></div>
+    </section>
+
+    <!-- ============ VISTA 3: CARRERAS ============ -->
+    <section id="view-carreras" class="view">
+      <div class="filters">
+        <select id="car-period" class="f-select" title="Filtrar carreras por periodo"></select>
+        <input id="car-search" class="f-input" type="search" placeholder="Buscar circuito, coche o piloto...">
+      </div>
+      <div id="car-list" class="list-stack"></div>
+    </section>
+
+    <!-- ============ VISTA 4: RÉCORDS ============ -->
+    <section id="view-records" class="view">
+      <div class="filters">
+        <select id="rec-track" class="f-select"><option value="all">🏁 Todos los circuitos</option></select>
+        <select id="rec-class" class="f-select"><option value="all">🚗 Todas las clases</option></select>
+        <input id="rec-search" class="f-input" type="search" placeholder="Filtrar por piloto o coche...">
+      </div>
+      <div id="rec-list" class="list-stack"></div>
+    </section>
+
+    <!-- ============ VISTA 5: COMBOS ============ -->
+    <section id="view-combos" class="view">
+      <div class="filters">
+        <input id="cmb-search" class="f-input" type="search" placeholder="Buscar circuito, coche o autor...">
+      </div>
+      <div class="chip-row" id="cmb-chips">
+        <button type="button" class="chip active" data-cf="all" id="cmb-c-all">Todos</button>
+        <button type="button" class="chip" data-cf="pending" id="cmb-c-pend">Pendientes</button>
+        <button type="button" class="chip" data-cf="used" id="cmb-c-used">Celebrados</button>
+        <a href="index.html" class="chip" style="text-decoration:none;border-color:rgba(255,204,0,0.38);color:var(--gold);">🔧 Configurar en PC</a>
+      </div>
+      <div id="cmb-list" class="list-stack"></div>
+    </section>
+  </main>
+
+  <!-- Barra de navegación inferior -->
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button type="button" class="bnav-btn active" data-v="inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button type="button" class="bnav-btn" data-v="liguilla">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>
+      <span>Liguilla</span>
+    </button>
+    <button type="button" class="bnav-btn" data-v="carreras">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+      <span>Carreras</span>
+    </button>
+    <button type="button" class="bnav-btn" data-v="records">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+      <span>Récords</span>
+    </button>
+    <button type="button" class="bnav-btn" data-v="combos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg>
+      <span>Combos</span>
+    </button>
+  </nav>
+
+  <!-- Bottom Sheet reutilizable -->
+  <div class="sheet-backdrop" id="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title" id="sheet-title">Detalle</div>
+        <button type="button" class="sheet-close" onclick="closeSheet()" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN PÚBLICA (SOLO LECTURA)
+    // =========================================================================
+    const SUPABASE_URL = 'https://pkcynuzqpihkoarqzigk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_7-pft0Dot8M7LL51HU6QhQ_LG7Q1WPz';
+    const COMBOS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ3cHE1Ew3bBKZ1P-MlVcL5h08tQiGM7kNQORORfpLclUMVDCU7LfQ37G0fGIYrY1Ma8KbEQGlZeqcj/pub?output=csv';
+    const DISCORD_WIDGET_URL = 'https://discord.com/api/guilds/245527038083989505/widget.json';
+    const WEB3FORMS_KEY = '7fbbc76e-8cd0-4439-a629-cfdc732b4bc8';
+
+    const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e293b'/%3E%3Ccircle cx='50' cy='38' r='17' fill='%2364748b'/%3E%3Cpath d='M22 84c0-15.5 12.5-28 28-28s28 12.5 28 28' fill='%2364748b'/%3E%3C/svg%3E";
+
+    const EXPERIENCE_RANKS = [
+      { min: 0, name: 'Dominguero', icon: '🐣' },
+      { min: 25, name: 'Quitaconos', icon: '🚧' },
+      { min: 75, name: 'Quemagomas', icon: '🛞' },
+      { min: 150, name: 'Gasolinero', icon: '⛽' },
+      { min: 300, name: 'Pisapianos', icon: '🏁' },
+      { min: 500, name: 'Rebufero', icon: '💨' },
+      { min: 800, name: 'Pie de Plomo', icon: '🌶️' },
+      { min: 1200, name: 'Frenada Tardía', icon: '🔥' },
+      { min: 1800, name: 'Perro Viejo', icon: '⚡' },
+      { min: 2500, name: 'Lobo de Pista', icon: '🐺' },
+      { min: 3500, name: 'As del Volante', icon: '🏎️' },
+      { min: 4800, name: 'Cirujano', icon: '💎' },
+      { min: 6500, name: 'Bestia del Asfalto', icon: '🚀' },
+      { min: 8500, name: 'Alien', icon: '👽' },
+      { min: 12000, name: 'Adicto al Gas', icon: '🏆' }
+    ];
+
+    const SHORT_MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const FULL_MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+    const DB = {
+      pilots: [],
+      pilotsBySid: {},
+      races: [],
+      resultsByRace: {},
+      blacklistSet: new Set(),
+      penaltiesBySid: {},
+      serverStatus: null,
+      discord: null,
+      combos: [],
+      combosLoaded: false
+    };
+
+    let currentView = 'inicio';
+    let comboFilter = 'all';
+    let comboShowCount = 30;
+    let contactOpenedAt = 0;
+
+    // =========================================================================
+    // UTILIDADES
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function fmtTrack(t) { return String(t || 'Circuito').replace(/_/g, ' '); }
+    function fmtLap(ms) {
+      const n = Number(ms || 0);
+      if (!n || n <= 0 || n >= 90000000) return '--:--.---';
+      const m = Math.floor(n / 60000);
+      const s = Math.floor((n % 60000) / 1000);
+      const r = Math.floor(n % 1000);
+      return `${m}:${String(s).padStart(2,'0')}.${String(r).padStart(3,'0')}`;
+    }
+    function fmtDate(ts) {
+      const n = Number(ts || 0);
+      if (!n) return '--';
+      return new Date(n * 1000).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    }
+    function getExpRank(vt) {
+      let idx = 0;
+      const laps = Math.max(0, Number(vt || 0));
+      for (let i = 0; i < EXPERIENCE_RANKS.length; i++) if (laps >= EXPERIENCE_RANKS[i].min) idx = i;
+      return { cur: EXPERIENCE_RANKS[idx], next: EXPERIENCE_RANKS[idx + 1] || null, level: idx + 1, total: EXPERIENCE_RANKS.length };
+    }
+    function roleIcon(p) {
+      if (!p) return '';
+      if (p.es_admin) return ' 👑';
+      if (p.es_socio) return ' ⭐';
+      if (p.es_confianza) return ' 🤝';
+      if (p.puede_banear) return ' 🛡️';
+      return '';
+    }
+    function getStageResults(uid, stageKey) {
+      return (DB.resultsByRace[uid] || [])
+        .filter(r => String(r.stage || 'race1').toLowerCase() === stageKey)
+        .sort((a, b) => (a.position || 999) - (b.position || 999));
+    }
+    function getIsoWeek(tsSec) {
+      const d = new Date(Number(tsSec || 0) * 1000);
+      const mid = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dn = mid.getUTCDay() || 7;
+      const mon = new Date(mid); mon.setUTCDate(mid.getUTCDate() - (dn - 1));
+      const sun = new Date(mon); sun.setUTCDate(mon.getUTCDate() + 6);
+      const thu = new Date(mid); thu.setUTCDate(mid.getUTCDate() + 4 - dn);
+      const isoYear = thu.getUTCFullYear();
+      const yStart = new Date(Date.UTC(isoYear, 0, 1));
+      const weekNum = Math.ceil((((thu - yStart) / 86400000) + 1) / 7);
+      return {
+        isoYear,
+        weekNum,
+        key: `W:${isoYear}-${String(weekNum).padStart(2,'0')}`,
+        range: `${mon.getUTCDate()} ${SHORT_MONTHS[mon.getUTCMonth()]} – ${sun.getUTCDate()} ${SHORT_MONTHS[sun.getUTCMonth()]}`
+      };
+    }
+
+    // =========================================================================
+    // AVATARES REALES DE STEAM (PlayerDB + XML fallback + caché 24h compartida)
+    // =========================================================================
+    const AV_CACHE_KEY = 'unes_steam_avatars_v1';
+    const AV_TTL_MS = 24 * 60 * 60 * 1000;
+    const avMem = new Map();
+    const avInflight = new Map();
+
+    function readAvStore() {
+      try { return JSON.parse(localStorage.getItem(AV_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function writeAvStore(sid, url) {
+      try {
+        const s = readAvStore();
+        s[sid] = { url, ts: Date.now() };
+        localStorage.setItem(AV_CACHE_KEY, JSON.stringify(s));
+      } catch {}
+    }
+    function getCachedAv(sid) {
+      const k = String(sid || '').trim();
+      if (!k) return null;
+      if (avMem.has(k)) return avMem.get(k);
+      const e = readAvStore()[k];
+      if (e && e.url && (Date.now() - Number(e.ts || 0)) < AV_TTL_MS) {
+        avMem.set(k, e.url);
+        return e.url;
+      }
+      return null;
+    }
+    async function resolveSteamAvatar(sid) {
+      const k = String(sid || '').trim();
+      if (!/^\d{15,20}$/.test(k)) return null;
+      const c = getCachedAv(k);
+      if (c) return c;
+      if (avInflight.has(k)) return avInflight.get(k);
+      const job = (async () => {
+        try {
+          const r = await fetch(`https://playerdb.co/api/player/steam/${encodeURIComponent(k)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const u = j && j.data && j.data.player && j.data.player.avatar;
+            if (u && /^https?:\/\//i.test(u)) { avMem.set(k, u); writeAvStore(k, u); return u; }
+          }
+        } catch {}
+        try {
+          const xmlUrl = `https://steamcommunity.com/profiles/${encodeURIComponent(k)}/?xml=1`;
+          const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(xmlUrl)}`);
+          if (r.ok) {
+            const j = await r.json();
+            const xml = String((j && j.contents) || '');
+            const m = xml.match(/<avatarFull><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarFull>/i)
+                   || xml.match(/<avatarMedium><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarMedium>/i);
+            if (m && m[1]) { avMem.set(k, m[1]); writeAvStore(k, m[1]); return m[1]; }
+          }
+        } catch {}
+        return null;
+      })().finally(() => avInflight.delete(k));
+      avInflight.set(k, job);
+      return job;
+    }
+
+    function hydrateAvatarsIn(rootEl) {
+      if (!rootEl) return;
+      rootEl.querySelectorAll('img[data-av-sid]').forEach(img => {
+        const sid = img.getAttribute('data-av-sid');
+        if (!sid) return;
+        const cached = getCachedAv(sid);
+        if (cached) { img.src = cached; return; }
+        resolveSteamAvatar(sid).then(url => {
+          if (url && img.getAttribute('data-av-sid') === sid) img.src = url;
+        });
+      });
+    }
+
+    // =========================================================================
+    // SUPABASE REST (SOLO LECTURA)
+    // =========================================================================
+    function sbHeaders() {
+      const h = { 'apikey': SUPABASE_ANON_KEY, 'Accept': 'application/json' };
+      if (SUPABASE_ANON_KEY.split('.').length === 3) h['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
+      return h;
+    }
+    async function sbFetchAll(q) {
+      const sep = q.includes('?') ? '&' : '?';
+      const out = [];
+      let offset = 0;
+      while (true) {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}${sep}limit=1000&offset=${offset}`, { headers: sbHeaders() });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const chunk = await r.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        out.push(...chunk);
+        if (chunk.length < 1000) break;
+        offset += 1000;
+      }
+      return out;
+    }
+
+    async function pollServerStatus() {
+      try {
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/sd_server_status?select=*&id=eq.1`, { headers: sbHeaders() });
+        if (r.ok) {
+          const rows = await r.json();
+          if (Array.isArray(rows) && rows.length > 0) DB.serverStatus = rows[0];
+        }
+      } catch {}
+      renderServerStatus();
+    }
+
+    function renderServerStatus() {
+      const hb = DB.serverStatus;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const isLive = hb && hb.online && (nowSec - Number(hb.updated_at || 0)) <= 125;
+
+      const topDot = document.getElementById('top-srv-dot');
+      const topTxt = document.getElementById('top-srv-txt');
+      const hState = document.getElementById('home-srv-state');
+      const hDetail = document.getElementById('home-srv-detail');
+      const hBadge = document.getElementById('home-srv-badge');
+
+      if (isLive) {
+        const pCnt = Number(hb.players_count || 0);
+        const pMax = Number(hb.max_players || 24);
+        const trk = hb.track_name ? fmtTrack(hb.track_name) : (hb.server_name || 'Sala activa');
+        const info = [hb.vehicle_class, hb.stage].filter(Boolean).join(' · ');
+        if (topDot) topDot.className = 'dot on';
+        if (topTxt) topTxt.textContent = `Sala abierta · ${pCnt}/${pMax}`;
+        if (hState) {
+          hState.className = 'srv-state on';
+          hState.innerHTML = `<span class="dot on"></span><span>Sala abierta en vivo</span>`;
+        }
+        if (hDetail) hDetail.textContent = `${trk}${info ? ' · ' + info : ''}`;
+        if (hBadge) { hBadge.className = 'srv-badge on'; hBadge.textContent = `${pCnt}/${pMax}`; }
+      } else {
+        const h = new Date().getHours();
+        const msg = h < 17 ? 'Próxima sesión: hoy 17:00h'
+                  : (h < 20 ? 'En pausa · Franja de tardes' : 'Fuera de horario (17:00h - 20:00h)');
+        if (topDot) topDot.className = 'dot';
+        if (topTxt) topTxt.textContent = h < 17 ? 'Hoy 17:00h – 20:00h' : 'Horario 17:00h – 20:00h';
+        if (hState) {
+          hState.className = 'srv-state';
+          hState.innerHTML = `<span class="dot"></span><span>${msg}</span>`;
+        }
+        if (hDetail) hDetail.textContent = 'Pachangas limpias en Automobilista 2';
+        if (hBadge) { hBadge.className = 'srv-badge'; hBadge.textContent = '17–20h'; }
+      }
+    }
+
+    async function loadDiscord() {
+      const sub = document.getElementById('home-disc-count');
+      try {
+        const r = await fetch(DISCORD_WIDGET_URL);
+        if (!r.ok) throw new Error();
+        DB.discord = await r.json();
+        const n = Number(DB.discord.presence_count || 0);
+        if (sub) sub.textContent = `${n} en línea`;
+      } catch {
+        if (sub) sub.textContent = 'Invitación';
+      }
+    }
+
+    async function loadAllData() {
+      const loader = document.getElementById('app-loader');
+      if (loader) loader.style.display = 'block';
+      try {
+        const [pilots, races, results, bl, pen] = await Promise.all([
+          sbFetchAll('sd_pilots?select=*&order=puntos_totales.desc,sr.desc'),
+          sbFetchAll('sd_races?select=*&order=end_time.desc'),
+          sbFetchAll('sd_race_results?select=*&order=position.asc'),
+          sbFetchAll('sd_blacklist?select=steamid,activo&activo=eq.true'),
+          sbFetchAll('sd_penalties?select=steamid,restantes,motivo,activo&activo=eq.true')
+        ]);
+        DB.pilots = pilots;
+        DB.pilotsBySid = {};
+        pilots.forEach(p => { DB.pilotsBySid[String(p.steamid)] = p; });
+
+        DB.races = races;
+        DB.resultsByRace = {};
+        results.forEach(r => {
+          if (!DB.resultsByRace[r.race_uid]) DB.resultsByRace[r.race_uid] = [];
+          DB.resultsByRace[r.race_uid].push(r);
+        });
+        Object.values(DB.resultsByRace).forEach(arr => arr.sort((a,b) => (a.position || 999) - (b.position || 999)));
+
+        DB.blacklistSet = new Set(bl.map(x => String(x.steamid)));
+        DB.penaltiesBySid = {};
+        pen.forEach(x => { if (Number(x.restantes || 0) > 0) DB.penaltiesBySid[String(x.steamid)] = x; });
+
+        populatePeriods();
+        rebuildRecordFilters('init');
+        renderHome();
+        renderLiguilla();
+        renderCarreras();
+        renderRecords();
+        if (DB.combosLoaded) { recomputeCombosUsage(); renderCombos(); }
+      } catch (e) {
+        if (loader) loader.textContent = 'Error cargando datos de Supabase. Pulsa ↻ para reintentar.';
+        return;
+      }
+      if (loader) loader.style.display = 'none';
+    }
+
+    // =========================================================================
+    // PERIODOS (SEMANA ACTUAL POR DEFECTO) Y CLASIFICACIÓN
+    // =========================================================================
+    function populatePeriods() {
+      const curW = getIsoWeek(Math.floor(Date.now() / 1000));
+      const weeks = new Map();
+      const months = new Map();
+      const years = new Set([curW.isoYear]);
+      weeks.set(curW.key, { label: `Semana ${curW.weekNum} · Actual (${curW.range})`, sort: curW.isoYear * 100 + curW.weekNum });
+
+      DB.races.forEach(r => {
+        const ts = Number(r.end_time || r.start_time || 0);
+        if (!ts) return;
+        const w = getIsoWeek(ts);
+        if (!weeks.has(w.key)) weeks.set(w.key, { label: `Semana ${w.weekNum} · ${w.isoYear} (${w.range})`, sort: w.isoYear * 100 + w.weekNum });
+        const d = new Date(ts * 1000);
+        const mk = `M:${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        if (!months.has(mk)) months.set(mk, { label: `${FULL_MONTHS[d.getMonth()]} ${d.getFullYear()}`, sort: d.getFullYear() * 100 + d.getMonth() });
+        years.add(d.getFullYear());
+      });
+
+      const opts = [
+        `<optgroup label="Semanas">` + [...weeks.entries()].sort((a,b) => b[1].sort - a[1].sort).map(([k,v]) => `<option value="${k}">${esc(v.label)}</option>`).join('') + `</optgroup>`,
+        `<optgroup label="Meses">` + [...months.entries()].sort((a,b) => b[1].sort - a[1].sort).map(([k,v]) => `<option value="${k}">${esc(v.label)}</option>`).join('') + `</optgroup>`,
+        `<optgroup label="Histórico">` + [...years].sort((a,b) => b - a).map(y => `<option value="Y:${y}">Año ${y}</option>`).join('') + `<option value="ALL">Todo el historial</option></optgroup>`
+      ].join('');
+
+      ['lig-period', 'car-period'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opts;
+        el.value = (prev && el.querySelector(`option[value="${CSS.escape(prev)}"]`)) ? prev : curW.key;
+      });
+    }
+
+    function raceInPeriod(race, pKey) {
+      if (!pKey || pKey === 'ALL') return true;
+      const ts = Number(race.end_time || race.start_time || 0);
+      if (!ts) return false;
+      if (pKey.startsWith('W:')) return getIsoWeek(ts).key === pKey;
+      const d = new Date(ts * 1000);
+      if (pKey.startsWith('M:')) return `M:${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` === pKey;
+      if (pKey.startsWith('Y:')) return `Y:${d.getFullYear()}` === pKey;
+      return true;
+    }
+
+    function buildStandings(racesList) {
+      const agg = {};
+      racesList.forEach(race => {
+        const res = getStageResults(race.race_uid, 'race1');
+        res.forEach(r => {
+          const sid = String(r.steamid || '');
+          if (!sid) return;
+          if (!agg[sid]) {
+            const p = DB.pilotsBySid[sid] || {};
+            agg[sid] = {
+              sid,
+              nombre: p.nombre || r.nombre || 'Piloto',
+              puntos: 0, carreras: 0, victorias: 0, podios: 0,
+              sr: Number(p.sr ?? 100)
+            };
+          }
+          agg[sid].puntos += Number(r.points_smippa || 0);
+          agg[sid].carreras += 1;
+          const pos = Number(r.position || 999);
+          if (pos === 1) agg[sid].victorias += 1;
+          if (pos >= 1 && pos <= 3) agg[sid].podios += 1;
+        });
+      });
+      return Object.values(agg).sort((a,b) => (b.puntos - a.puntos) || (b.victorias - a.victorias) || (b.podios - a.podios) || (b.sr - a.sr));
+    }
+
+    // =========================================================================
+    // RENDER: INICIO
+    // =========================================================================
+    function renderHome() {
+      const curW = getIsoWeek(Math.floor(Date.now() / 1000));
+      const weekRaces = DB.races.filter(r => raceInPeriod(r, curW.key));
+      const standings = buildStandings(weekRaces);
+
+      const pTitle = document.getElementById('home-podium-title');
+      if (pTitle) pTitle.textContent = `🏆 Podio Semana ${curW.weekNum} (${curW.range})`;
+
+      const podBox = document.getElementById('home-podium');
+      if (podBox) {
+        if (standings.length === 0) {
+          podBox.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;padding:10px;">Semana ${curW.weekNum} abierta desde cero. ¡A rodar!</div>`;
+        } else {
+          const top3 = standings.slice(0, 3);
+          podBox.innerHTML = top3.map((row, idx) => {
+            const pos = idx + 1;
+            const avUrl = getCachedAv(row.sid) || DEFAULT_AVATAR;
+            return `
+              <div class="mp-slot p${pos}" onclick="openPilotSheet('${esc(row.sid)}')">
+                <div class="mp-av-wrap">
+                  <img class="mp-av" src="${avUrl}" data-av-sid="${esc(row.sid)}" alt="" onerror="this.src='${DEFAULT_AVATAR}'">
+                  <span class="mp-pos-tag">${pos}</span>
+                </div>
+                <div class="mp-name">${esc(row.nombre)}</div>
+                <div class="mp-pts">${row.puntos} pts</div>
+                <div class="mp-sub">${row.victorias}v · ${row.carreras}c</div>
+              </div>`;
+          }).join('');
+          hydrateAvatarsIn(podBox);
+        }
+      }
+
+      const lastBox = document.getElementById('home-last-race');
+      if (lastBox) {
+        const last = DB.races[0];
+        if (!last) {
+          lastBox.innerHTML = '<div class="empty-msg" style="padding:8px;">Sin carreras registradas aún.</div>';
+        } else {
+          const r1 = getStageResults(last.race_uid, 'race1');
+          const top3 = r1.slice(0, 3);
+          lastBox.innerHTML = `
+            <div style="margin-bottom:8px;">
+              <div style="font-size:0.9rem;font-weight:900;color:#fff;">${esc(fmtTrack(last.track_name))}</div>
+              <div style="font-size:0.71rem;color:var(--dim);margin-top:1px;">${esc(last.vehicle_class || '')} · ${fmtDate(last.end_time || last.start_time)} · ${r1.length} pilotos</div>
+            </div>
+            ${top3.map((r, i) => `
+              <div class="res-line" onclick="openPilotSheet('${esc(r.steamid)}')">
+                <span class="pos-col pos-${i+1}">${i+1}º</span>
+                <div class="row-mid">
+                  <div class="row-name" style="font-size:0.82rem;">${esc(r.nombre || 'Piloto')}</div>
+                </div>
+                <span class="lap-mono">${fmtLap(r.best_lap_ms)}</span>
+              </div>`).join('')}`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // RENDER: LIGUILLA
+    // =========================================================================
+    function renderLiguilla() {
+      const pKey = document.getElementById('lig-period')?.value || 'ALL';
+      const q = (document.getElementById('lig-search')?.value || '').trim().toLowerCase();
+      const races = DB.races.filter(r => raceInPeriod(r, pKey));
+      const all = buildStandings(races);
+      const list = q ? all.filter(x => x.nombre.toLowerCase().includes(q)) : all;
+
+      const meta = document.getElementById('lig-meta');
+      if (meta) meta.textContent = `${races.length} carreras · ${all.length} pilotos`;
+
+      const box = document.getElementById('lig-list');
+      if (!box) return;
+      if (list.length === 0) {
+        box.innerHTML = '<div class="card empty-msg">Sin resultados en este periodo.</div>';
+        return;
+      }
+
+      box.innerHTML = list.map((row, i) => {
+        const realPos = all.indexOf(row) + 1;
+        const p = DB.pilotsBySid[row.sid] || {};
+        const srCls = row.sr >= 70 ? 'sr-hi' : (row.sr >= 40 ? 'sr-md' : 'sr-lo');
+        const avUrl = getCachedAv(row.sid) || DEFAULT_AVATAR;
+        const posCls = realPos <= 3 ? `pos-${realPos}` : '';
+        const medal = realPos === 1 ? '🥇' : (realPos === 2 ? '🥈' : (realPos === 3 ? '🥉' : `${realPos}º`));
+        return `
+          <div class="row-item" onclick="openPilotSheet('${esc(row.sid)}')">
+            <div class="pos-col ${posCls}">${medal}</div>
+            <img class="av-sm" src="${avUrl}" data-av-sid="${esc(row.sid)}" alt="" loading="lazy" onerror="this.src='${DEFAULT_AVATAR}'">
+            <div class="row-mid">
+              <div class="row-name">${esc(row.nombre)}${roleIcon(p)}</div>
+              <div class="row-sub">${row.victorias} vic · ${row.podios} pod · ${row.carreras} car</div>
+            </div>
+            <div class="row-right">
+              <span class="pts-pill">${row.puntos} pts</span>
+              <span class="sr-mini ${srCls}">SR ${row.sr.toFixed(0)}%</span>
+            </div>
+          </div>`;
+      }).join('');
+      hydrateAvatarsIn(box);
+    }
+
+    // =========================================================================
+    // RENDER: CARRERAS
+    // =========================================================================
+    function renderCarreras() {
+      const pKey = document.getElementById('car-period')?.value || 'ALL';
+      const q = (document.getElementById('car-search')?.value || '').trim().toLowerCase();
+      const filtered = DB.races.filter(race => {
+        if (!raceInPeriod(race, pKey)) return false;
+        if (!q) return true;
+        const res = DB.resultsByRace[race.race_uid] || [];
+        return `${race.track_name} ${race.vehicle_class} ${res.map(x => x.nombre).join(' ')}`.toLowerCase().includes(q);
+      }).slice(0, 30);
+
+      const box = document.getElementById('car-list');
+      if (!box) return;
+      if (filtered.length === 0) {
+        box.innerHTML = '<div class="card empty-msg">No hay carreras en este periodo.</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map((race, idx) => {
+        const r1 = getStageResults(race.race_uid, 'race1');
+        const win = r1.find(x => x.position === 1) || r1[0];
+        const openCls = (idx === 0 && !q) ? 'open' : '';
+        return `
+          <div class="card race-card ${openCls}">
+            <div class="race-head" onclick="this.parentElement.classList.toggle('open')">
+              <div class="race-main">
+                <div class="race-track">${esc(fmtTrack(race.track_name))}</div>
+                <div class="race-meta">${esc(race.vehicle_class || '')} · ${fmtDate(race.end_time || race.start_time)} · ${r1.length} pil.</div>
+              </div>
+              ${win ? `<span class="race-win-tag">🏆 ${esc(win.nombre)}</span>` : ''}
+            </div>
+            <div class="race-body">
+              ${r1.length ? r1.map(r => {
+                const pos = Number(r.position || 0);
+                return `
+                  <div class="res-line" onclick="openPilotSheet('${esc(r.steamid)}')">
+                    <span class="pos-col ${pos <= 3 ? 'pos-' + pos : ''}">${pos || '-'}º</span>
+                    <div class="row-mid">
+                      <div class="row-name" style="font-size:0.82rem;">${esc(r.nombre || 'Piloto')}</div>
+                      <div class="row-sub">${esc(r.vehicle_name || '')}</div>
+                    </div>
+                    <div class="row-right">
+                      <div class="lap-mono">${fmtLap(r.best_lap_ms)}</div>
+                      <div style="font-size:0.66rem;color:#c084fc;font-weight:800;">+${Number(r.points_smippa || 0)} pts</div>
+                    </div>
+                  </div>`;
+              }).join('') : '<div class="empty-msg" style="padding:10px;">Sin resultados de carrera.</div>'}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER: RÉCORDS (FILTROS EN CASCADA SOLO COMBINACIONES VÁLIDAS)
+    // =========================================================================
+    function rebuildRecordFilters(changedBy) {
+      const selT = document.getElementById('rec-track');
+      const selC = document.getElementById('rec-class');
+      if (!selT || !selC) return;
+
+      const pairs = [];
+      const seen = new Set();
+      DB.races.forEach(race => {
+        const res = DB.resultsByRace[race.race_uid] || [];
+        if (!res.some(r => Number(r.best_lap_ms || 0) > 1000 && Number(r.best_lap_ms || 0) < 90000000)) return;
+        const t = String(race.track_name || '').trim();
+        const c = String(race.vehicle_class || '').trim();
+        if (!t || !c) return;
+        const k = `${t}|||${c}`;
+        if (!seen.has(k)) { seen.add(k); pairs.push({ t, c }); }
+      });
+
+      let nt = changedBy === 'init' ? 'all' : (selT.value || 'all');
+      let nc = changedBy === 'init' ? 'all' : (selC.value || 'all');
+
+      let tracks, classes;
+      if (changedBy === 'class') {
+        tracks = [...new Set(pairs.filter(p => nc === 'all' || p.c === nc).map(p => p.t))].sort((a,b) => fmtTrack(a).localeCompare(fmtTrack(b),'es'));
+        if (nt !== 'all' && !tracks.includes(nt)) nt = 'all';
+        classes = [...new Set(pairs.filter(p => nt === 'all' || p.t === nt).map(p => p.c))].sort((a,b) => a.localeCompare(b,'es'));
+        if (nc !== 'all' && !classes.includes(nc)) nc = 'all';
+      } else {
+        classes = [...new Set(pairs.filter(p => nt === 'all' || p.t === nt).map(p => p.c))].sort((a,b) => a.localeCompare(b,'es'));
+        if (nc !== 'all' && !classes.includes(nc)) nc = 'all';
+        tracks = [...new Set(pairs.filter(p => nc === 'all' || p.c === nc).map(p => p.t))].sort((a,b) => fmtTrack(a).localeCompare(fmtTrack(b),'es'));
+        if (nt !== 'all' && !tracks.includes(nt)) nt = 'all';
+      }
+
+      selT.innerHTML = '<option value="all">🏁 Todos los circuitos</option>' + tracks.map(t => `<option value="${esc(t)}">${esc(fmtTrack(t))}</option>`).join('');
+      selT.value = nt;
+      selC.innerHTML = '<option value="all">🚗 Todas las clases</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      selC.value = nc;
+    }
+
+    function renderRecords() {
+      const fT = document.getElementById('rec-track')?.value || 'all';
+      const fC = document.getElementById('rec-class')?.value || 'all';
+      const q = (document.getElementById('rec-search')?.value || '').trim().toLowerCase();
+
+      const groups = {};
+      DB.races.forEach(race => {
+        if (fT !== 'all' && race.track_name !== fT) return;
+        if (fC !== 'all' && race.vehicle_class !== fC) return;
+        const res = DB.resultsByRace[race.race_uid] || [];
+        res.forEach(r => {
+          const ms = Number(r.best_lap_ms || 0);
+          if (!ms || ms <= 1000 || ms >= 90000000) return;
+          if (q && !`${r.nombre} ${r.vehicle_name} ${race.track_name} ${race.vehicle_class}`.toLowerCase().includes(q)) return;
+          const gk = `${race.track_name}|||${race.vehicle_class}`;
+          if (!groups[gk]) groups[gk] = { track: race.track_name, cls: race.vehicle_class, bySid: {} };
+          const sid = String(r.steamid || r.nombre);
+          if (!groups[gk].bySid[sid] || ms < groups[gk].bySid[sid].ms) {
+            groups[gk].bySid[sid] = { sid: String(r.steamid || ''), nombre: r.nombre || 'Piloto', car: r.vehicle_name || '', ms };
+          }
+        });
+      });
+
+      const list = Object.values(groups)
+        .map(g => ({ ...g, rows: Object.values(g.bySid).sort((a,b) => a.ms - b.ms).slice(0, 5) }))
+        .filter(g => g.rows.length > 0)
+        .sort((a,b) => fmtTrack(a.track).localeCompare(fmtTrack(b.track), 'es'))
+        .slice(0, 25);
+
+      const box = document.getElementById('rec-list');
+      if (!box) return;
+      if (list.length === 0) {
+        box.innerHTML = '<div class="card empty-msg">Sin récords con ese filtro.</div>';
+        return;
+      }
+
+      box.innerHTML = list.map(g => `
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:6px;">
+            <div style="font-size:0.86rem;font-weight:900;color:#fff;">${esc(fmtTrack(g.track))}</div>
+            <span class="b-pill">${esc(g.cls)}</span>
+          </div>
+          ${g.rows.map((r, i) => `
+            <div class="res-line" onclick="${r.sid ? `openPilotSheet('${esc(r.sid)}')` : ''}">
+              <span class="pos-col ${i < 3 ? 'pos-' + (i+1) : ''}">${i+1}º</span>
+              <div class="row-mid">
+                <div class="row-name" style="font-size:0.82rem;">${esc(r.nombre)}</div>
+                <div class="row-sub">${esc(r.car)}</div>
+              </div>
+              <span class="lap-mono">${fmtLap(r.ms)}</span>
+            </div>`).join('')}
+        </div>`).join('');
+    }
+
+    // =========================================================================
+    // RENDER: COMBOS (GOOGLE SHEETS CSV + ESTADO EN SUPABASE)
+    // =========================================================================
+    function normToken(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+    }
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cur = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === ',') { row.push(cur.trim()); cur = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i+1] === '\n') i++;
+            row.push(cur.trim()); cur = '';
+            if (row.some(Boolean)) rows.push(row);
+            row = [];
+          } else cur += ch;
+        }
+      }
+      if (cur || row.length) { row.push(cur.trim()); rows.push(row); }
+      return rows;
+    }
+
+    function recomputeCombosUsage() {
+      const usedMap = new Map();
+      DB.races.forEach(race => {
+        const tn = normToken(race.track_name);
+        if (!tn) return;
+        const res = getStageResults(race.race_uid, 'race1');
+        const cars = new Set(res.map(r => normToken(r.vehicle_name)).filter(Boolean));
+        cars.forEach(cn => {
+          const k = `${tn}|${cn}`;
+          usedMap.set(k, (usedMap.get(k) || 0) + 1);
+        });
+      });
+      DB.combos.forEach(c => {
+        c.usedCount = usedMap.get(c.pairKey) || 0;
+        c.isUsed = c.usedCount > 0;
+      });
+    }
+
+    async function loadCombosOnce() {
+      if (DB.combosLoaded) { recomputeCombosUsage(); renderCombos(); return; }
+      const box = document.getElementById('cmb-list');
+      if (box) box.innerHTML = '<div class="card empty-msg">Cargando combos de la comunidad...</div>';
+      try {
+        const r = await fetch(`${COMBOS_CSV_URL}&cb=${Date.now()}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const rows = parseCsv(await r.text()).slice(1).filter(x => x.length > 5 && x[3]);
+        DB.combos = rows.reverse().map((row, idx) => ({
+          idx,
+          date: (row[0] || '').split(' ')[0] || '--',
+          author: row[2] || 'Piloto',
+          track: row[3] || 'Circuito',
+          rivalClass: row[4] || 'Idéntico',
+          car: row[5] || 'Vehículo',
+          pairKey: `${normToken(row[3])}|${normToken(row[5])}`,
+          setup: row[6] || 'Cerrada',
+          hour: row[7] || '14',
+          timeProg: row[8] || 'Real',
+          weatherProg: row[9] || 'Real',
+          w: [row[10], row[11], row[12], row[13]].filter(Boolean),
+          lockRem: idx < 20 ? (20 - idx) : 0,
+          usedCount: 0,
+          isUsed: false
+        }));
+        DB.combosLoaded = true;
+        recomputeCombosUsage();
+        renderCombos();
+      } catch {
+        if (box) box.innerHTML = '<div class="card empty-msg">Combos disponibles desde la web publicada (CORS en archivo local).</div>';
+      }
+    }
+
+    function renderCombos() {
+      const box = document.getElementById('cmb-list');
+      if (!box) return;
+      const q = (document.getElementById('cmb-search')?.value || '').trim().toLowerCase();
+      const total = DB.combos.length;
+      const used = DB.combos.filter(c => c.isUsed).length;
+      document.getElementById('cmb-c-all').textContent = `Todos (${total})`;
+      document.getElementById('cmb-c-pend').textContent = `Pendientes (${total - used})`;
+      document.getElementById('cmb-c-used').textContent = `Celebrados (${used})`;
+
+      const filtered = DB.combos.filter(c => {
+        if (comboFilter === 'pending' && c.isUsed) return false;
+        if (comboFilter === 'used' && !c.isUsed) return false;
+        if (!q) return true;
+        return `${c.track} ${fmtTrack(c.track)} ${c.car} ${c.author}`.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<div class="card empty-msg">No se encontraron combos.</div>';
+        return;
+      }
+
+      const slice = filtered.slice(0, comboShowCount);
+      box.innerHTML = slice.map(c => `
+        <div class="combo-card-m" onclick="openComboSheet(${c.idx})">
+          <div class="combo-top-m">
+            <div class="row-mid">
+              <div class="row-name">${esc(fmtTrack(c.track))}</div>
+              <div style="font-size:0.78rem;font-weight:800;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.car)}</div>
+            </div>
+            <span style="font-size:0.68rem;color:var(--dim);white-space:nowrap;">${esc(c.date)}</span>
+          </div>
+          <div class="combo-badges">
+            ${c.isUsed ? `<span class="b-pill b-used">🏆 Usado ${c.usedCount}x</span>` : `<span class="b-pill b-pend">Pendiente</span>`}
+            <span class="b-pill">de ${esc(c.author)}</span>
+            ${c.lockRem > 0 ? `<span class="b-pill b-lock">🔒 ${c.lockRem}</span>` : ''}
+          </div>
+        </div>`).join('') + (filtered.length > comboShowCount
+          ? `<button type="button" class="btn-ghost" onclick="comboShowCount+=30;renderCombos()">Mostrar más (${filtered.length - comboShowCount} restantes)</button>`
+          : '');
+    }
+
+    // =========================================================================
+    // BOTTOM SHEETS (PERFIL, COMBO, DISCORD, CONTACTO, NORMAS)
+    // =========================================================================
+    function openSheet(title, html) {
+      document.getElementById('sheet-title').textContent = title;
+      const body = document.getElementById('sheet-body');
+      body.innerHTML = html;
+      document.getElementById('sheet-backdrop').classList.add('open');
+      hydrateAvatarsIn(body);
+    }
+    window.closeSheet = function() {
+      document.getElementById('sheet-backdrop').classList.remove('open');
+    };
+
+    window.openPilotSheet = function(sid) {
+      const p = DB.pilotsBySid[sid] || { steamid: sid, nombre: 'Piloto', sr: 100, total_limpias: 0, total_sucias: 0, puntos_totales: 0, carreras: 0, victorias: 0, podios: 0, poles: 0, vueltas_rapidas: 0 };
+      const vl = Number(p.total_limpias || 0);
+      const vs = Number(p.total_sucias || 0);
+      const vt = vl + vs;
+      const sr = Number(p.sr ?? 100);
+      const srCls = sr >= 70 ? 'sr-hi' : (sr >= 40 ? 'sr-md' : 'sr-lo');
+      const exp = getExpRank(vt);
+      const avUrl = getCachedAv(sid) || DEFAULT_AVATAR;
+      const pen = DB.penaltiesBySid[sid];
+
+      const myRaces = [];
+      DB.races.forEach(race => {
+        const r = getStageResults(race.race_uid, 'race1').find(x => String(x.steamid) === String(sid));
+        if (r) myRaces.push({ race, res: r });
+      });
+
+      openSheet('Perfil de Piloto', `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <img class="av-sm" style="width:58px;height:58px;border:2px solid var(--purple);" src="${avUrl}" data-av-sid="${esc(sid)}" alt="" onerror="this.src='${DEFAULT_AVATAR}'">
+          <div class="row-mid">
+            <div style="font-size:1.05rem;font-weight:900;">${esc(p.nombre || 'Piloto')}${roleIcon(p)}</div>
+            <div style="font-size:0.74rem;color:var(--dim);margin-top:2px;">${exp.cur.icon} ${esc(exp.cur.name)} · Nv.${exp.level}/${exp.total}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+              <span class="b-pill ${srCls}">SR ${vt > 0 ? sr.toFixed(1) + '%' : '--'}</span>
+              <span class="b-pill">${vl} VL / ${vt} VT</span>
+              ${pen ? `<span class="b-pill b-lock">🚩 ${pen.restantes}c</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="kpi-mini-grid">
+          <div class="kpi-box"><span class="kpi-v" style="color:#c084fc;">${p.puntos_totales || 0}</span><span class="kpi-k">Puntos</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="color:var(--gold);">${p.victorias || 0}</span><span class="kpi-k">Victorias</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="color:var(--silver);">${p.podios || 0}</span><span class="kpi-k">Podios</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="color:var(--purple);">${p.poles || 0}</span><span class="kpi-k">Poles</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="color:var(--cyan);">${p.vueltas_rapidas || 0}</span><span class="kpi-k">V. Rápidas</span></div>
+          <div class="kpi-box"><span class="kpi-v">${p.carreras || myRaces.length}</span><span class="kpi-k">Carreras</span></div>
+        </div>
+        <div class="sec-title" style="margin:6px 0;">Últimas carreras</div>
+        <div style="margin-bottom:12px;">
+          ${myRaces.slice(0, 8).map(({ race, res }) => `
+            <div class="res-line" style="cursor:default;">
+              <span class="pos-col ${res.position <= 3 ? 'pos-' + res.position : ''}">${res.position || '-'}º</span>
+              <div class="row-mid">
+                <div class="row-name" style="font-size:0.8rem;">${esc(fmtTrack(race.track_name))}</div>
+                <div class="row-sub">${esc(res.vehicle_name || race.vehicle_class || '')}</div>
+              </div>
+              <span class="lap-mono">${fmtLap(res.best_lap_ms)}</span>
+            </div>`).join('') || '<div class="empty-msg" style="padding:10px;">Sin carreras registradas.</div>'}
+        </div>
+        <a class="btn-ghost" href="https://steamcommunity.com/profiles/${encodeURIComponent(sid)}" target="_blank" rel="noopener noreferrer">Ver perfil en Steam ↗</a>
+      `);
+    };
+
+    window.openComboSheet = function(idx) {
+      const c = DB.combos.find(x => x.idx === idx);
+      if (!c) return;
+      openSheet(fmtTrack(c.track), `
+        <div style="font-size:0.95rem;font-weight:900;color:var(--gold);margin-bottom:8px;">${esc(c.car)}</div>
+        <div class="combo-badges" style="margin-bottom:10px;">
+          ${c.isUsed ? `<span class="b-pill b-used">🏆 Celebrado ${c.usedCount}x</span>` : `<span class="b-pill b-pend">Pendiente</span>`}
+          <span class="b-pill">Autor: ${esc(c.author)}</span>
+          <span class="b-pill">${esc(c.date)}</span>
+        </div>
+        <div class="kpi-mini-grid" style="grid-template-columns:repeat(2,1fr);">
+          <div class="kpi-box"><span class="kpi-v" style="font-size:0.86rem;">${esc(c.setup)}</span><span class="kpi-k">Setup</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="font-size:0.86rem;">${esc(c.hour)}:00h</span><span class="kpi-k">Hora salida</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="font-size:0.86rem;">${esc(c.timeProg)}</span><span class="kpi-k">Prog. tiempo</span></div>
+          <div class="kpi-box"><span class="kpi-v" style="font-size:0.86rem;">${esc(c.weatherProg)}</span><span class="kpi-k">Prog. clima</span></div>
+        </div>
+        ${c.w.length ? `
+          <div class="sec-title" style="margin:8px 0 6px;">Previsión meteorológica</div>
+          <div class="combo-badges" style="margin-bottom:12px;">
+            ${c.w.map((slot, i) => `<span class="b-pill">Slot ${i+1}: ${esc(slot)}</span>`).join('')}
+          </div>` : ''}
+        <a href="index.html" class="btn-ghost">Abrir Configurador en versión PC →</a>
+      `);
+    };
+
+    window.openDiscordSheet = function() {
+      const members = (DB.discord && Array.isArray(DB.discord.members)) ? DB.discord.members.slice(0, 16) : [];
+      const count = DB.discord ? Number(DB.discord.presence_count || 0) : 0;
+      openSheet(`UNES · Discord (${count} en línea)`, `
+        <div style="font-size:0.78rem;color:var(--dim);margin-bottom:10px;">Comunidad privada por invitación. Pilotos conectados ahora mismo:</div>
+        <div style="max-height:42dvh;overflow-y:auto;margin-bottom:12px;">
+          ${members.length ? members.map(m => `
+            <div class="res-line" style="cursor:default;">
+              <img class="av-sm" style="width:30px;height:30px;" src="${esc(m.avatar_url || '')}" alt="" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+              <div class="row-mid"><div class="row-name" style="font-size:0.82rem;">${esc(m.username || 'Piloto')}</div></div>
+              <span class="dot ${m.status === 'online' ? 'on' : ''}"></span>
+            </div>`).join('') : '<div class="empty-msg" style="padding:12px;">Paddock tranquilo ahora mismo.</div>'}
+        </div>
+        <button type="button" class="btn-primary" onclick="openContactSheet('Solicitud de acceso al Discord')">📩 Solicitar invitación al Discord</button>
+      `);
+    };
+
+    window.openRulesSheet = function() {
+      openSheet('Normas y Comandos Rápidos', `
+        <div class="list-stack" style="margin-bottom:12px;">
+          <div class="kpi-box" style="text-align:left;padding:9px 11px;">
+            <strong style="font-size:0.82rem;">✅ 1 Vuelta Limpia en Qualy</strong>
+            <div style="font-size:0.74rem;color:var(--dim);margin-top:2px;">Obligatoria (sin cortes ni muros) para validar tu salida en parrilla.</div>
+          </div>
+          <div class="kpi-box" style="text-align:left;padding:9px 11px;">
+            <strong style="font-size:0.82rem;">📊 Safety Rating mínimo 50%</strong>
+            <div style="font-size:0.74rem;color:var(--dim);margin-top:2px;">Sube rodando limpio en P, Q y R. Admins (👑), Socios (⭐) y Confianza (🤝) exentos.</div>
+          </div>
+          <div class="kpi-box" style="text-align:left;padding:9px 11px;">
+            <strong style="font-size:0.82rem;">⛔ Fair Play y Sanciones</strong>
+            <div style="font-size:0.74rem;color:var(--dim);margin-top:2px;">Respeta frenadas y reincorporaciones. Infracciones graves suspenden carreras o conllevan expulsión.</div>
+          </div>
+        </div>
+        <div class="sec-title" style="margin-bottom:6px;">Comandos en el chat del juego</div>
+        <div class="kpi-mini-grid" style="grid-template-columns:repeat(2,1fr);">
+          <div class="kpi-box"><span class="lap-mono">/sr</span><span class="kpi-k">Tu Safety Rating</span></div>
+          <div class="kpi-box"><span class="lap-mono">/puntos</span><span class="kpi-k">Tus puntos</span></div>
+          <div class="kpi-box"><span class="lap-mono">/top</span><span class="kpi-k">Ranking en chat</span></div>
+          <div class="kpi-box"><span class="lap-mono">/info</span><span class="kpi-k">Normas rápidas</span></div>
+          <div class="kpi-box"><span class="lap-mono">/lang es|en</span><span class="kpi-k">Traducción chat</span></div>
+          <div class="kpi-box"><span class="lap-mono">/ayuda</span><span class="kpi-k">Lista comandos</span></div>
+        </div>
+      `);
+    };
+
+    window.openContactSheet = function(presetTopic) {
+      contactOpenedAt = Date.now();
+      openSheet('✉️ Contacto · UNES', `
+        <form id="m-contact-form">
+          <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off">
+          <div class="form-field">
+            <label>Tu nombre / alias</label>
+            <input type="text" id="mc-name" required maxlength="80" placeholder="Tu nick en AMS2 o Discord">
+          </div>
+          <div class="form-field">
+            <label>Tu correo (para responderte)</label>
+            <input type="email" id="mc-email" required maxlength="120" placeholder="tu@correo.com">
+          </div>
+          <div class="form-field">
+            <label>Motivo</label>
+            <select id="mc-topic">
+              <option value="Solicitud de acceso al Discord">Solicitud de acceso al Discord</option>
+              <option value="Reclamación de carrera">Reclamación de carrera</option>
+              <option value="Duda o consulta">Duda o consulta</option>
+              <option value="Sugerencia">Sugerencia</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Mensaje</label>
+            <textarea id="mc-msg" required minlength="10" maxlength="2000" placeholder="Si es una reclamación, indica circuito, fecha, pilotos e incluye URL de vídeo..."></textarea>
+          </div>
+          <div id="mc-status" class="form-status"></div>
+          <button type="submit" id="mc-submit" class="btn-primary">📨 Enviar Mensaje</button>
+        </form>
+      `);
+      const sel = document.getElementById('mc-topic');
+      if (sel && presetTopic && sel.querySelector(`option[value="${CSS.escape(presetTopic)}"]`)) sel.value = presetTopic;
+      document.getElementById('m-contact-form')?.addEventListener('submit', handleContactSubmit);
+    };
+
+    async function handleContactSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const st = document.getElementById('mc-status');
+      const btn = document.getElementById('mc-submit');
+      if (form.querySelector('input[name="botcheck"]')?.checked) return;
+      if (Date.now() - contactOpenedAt < 3000) {
+        st.className = 'form-status err'; st.textContent = 'Espera un instante antes de enviar.'; return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      let rate = { day: today, count: 0, lastTs: 0 };
+      try {
+        const raw = JSON.parse(localStorage.getItem('unes_contact_rate') || '{}');
+        if (raw.day === today) rate = { day: today, count: Number(raw.count || 0), lastTs: Number(raw.lastTs || 0) };
+      } catch {}
+      if (rate.count >= 3) { st.className = 'form-status err'; st.textContent = 'Límite diario de 3 mensajes alcanzado.'; return; }
+      if (rate.lastTs && Date.now() - rate.lastTs < 5 * 60 * 1000) {
+        st.className = 'form-status err'; st.textContent = 'Espera unos minutos antes de enviar otro mensaje.'; return;
+      }
+      const nombre = document.getElementById('mc-name').value.trim();
+      const email = document.getElementById('mc-email').value.trim();
+      const motivo = document.getElementById('mc-topic').value.trim();
+      const mensaje = document.getElementById('mc-msg').value.trim();
+      if (mensaje.length < 10) { st.className = 'form-status err'; st.textContent = 'Escribe al menos 10 caracteres.'; return; }
+
+      btn.disabled = true; btn.textContent = '⏳ Enviando...';
+      try {
+        const fd = new FormData();
+        fd.append('access_key', WEB3FORMS_KEY);
+        fd.append('botcheck', '');
+        fd.append('from_name', 'UNES Adictos al Gas (Móvil)');
+        fd.append('subject', `[UNES Móvil] ${motivo} — ${nombre}`);
+        fd.append('name', nombre);
+        fd.append('email', email);
+        fd.append('replyto', email);
+        fd.append('Motivo', motivo);
+        fd.append('message', mensaje);
+        const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.success) throw new Error(d.message || `HTTP ${r.status}`);
+        try { localStorage.setItem('unes_contact_rate', JSON.stringify({ day: today, count: rate.count + 1, lastTs: Date.now() })); } catch {}
+        st.className = 'form-status ok';
+        st.textContent = '✅ ¡Mensaje enviado! Te responderemos a tu correo.';
+        form.reset();
+      } catch (err) {
+        st.className = 'form-status err';
+        st.textContent = `No se pudo enviar (${err.message}).`;
+      } finally {
+        btn.disabled = false; btn.textContent = '📨 Enviar Mensaje';
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN Y EVENTOS
+    // =========================================================================
+    window.switchView = function(v) {
+      currentView = v;
+      document.querySelectorAll('.view').forEach(sec => sec.classList.toggle('active', sec.id === `view-${v}`));
+      document.querySelectorAll('.bnav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-v') === v));
+      if (v === 'combos') loadCombosOnce();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.querySelectorAll('.bnav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-v')));
+    });
+    document.getElementById('btn-reload')?.addEventListener('click', () => {
+      loadAllData(); pollServerStatus(); loadDiscord();
+    });
+    document.getElementById('lig-period')?.addEventListener('change', renderLiguilla);
+    document.getElementById('lig-search')?.addEventListener('input', renderLiguilla);
+    document.getElementById('car-period')?.addEventListener('change', renderCarreras);
+    document.getElementById('car-search')?.addEventListener('input', renderCarreras);
+    document.getElementById('rec-track')?.addEventListener('change', () => { rebuildRecordFilters('track'); renderRecords(); });
+    document.getElementById('rec-class')?.addEventListener('change', () => { rebuildRecordFilters('class'); renderRecords(); });
+    document.getElementById('rec-search')?.addEventListener('input', renderRecords);
+    document.getElementById('cmb-search')?.addEventListener('input', () => { comboShowCount = 30; renderCombos(); });
+    document.querySelectorAll('#cmb-chips .chip[data-cf]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        comboFilter = btn.getAttribute('data-cf') || 'all';
+        comboShowCount = 30;
+        document.querySelectorAll('#cmb-chips .chip[data-cf]').forEach(b => b.classList.toggle('active', b === btn));
+        renderCombos();
+      });
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+    // Arranque
+    renderServerStatus();
+    loadAllData();
+    pollServerStatus();
+    loadDiscord();
+    setInterval(pollServerStatus, 30000);
+    setInterval(loadDiscord, 45000);
+  </script>
+</body>
+</html>
