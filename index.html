@@ -1481,6 +1481,18 @@
     .sr-high { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.38); }
     .sr-mid { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
     .sr-low { background: rgba(248, 81, 73, 0.18); color: #f87171; border: 1px solid rgba(248, 81, 73, 0.4); }
+    .sr-psico-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: var(--cyan);
+      background: rgba(0, 255, 204, 0.12);
+      border: 1px solid rgba(0, 255, 204, 0.36);
+      vertical-align: middle;
+    }
 
     .pos-num { font-weight: 900; font-size: 0.95rem; }
     .pos-1 { color: var(--gold); }
@@ -3010,6 +3022,9 @@
       </nav>
       <div class="header-meta-right">
         <span class="live-pill" id="cloud-status-pill"><span class="live-dot"></span> Conectando...</span>
+        <a href="psicotecnico.html" class="btn-refresh-data" style="text-decoration:none;border-color:rgba(0,255,204,0.35);color:#00ffcc;" title="Minijuego Psicotécnico: gana hasta +5 puntos comodín de SR">
+          🪪 Psicotécnico
+        </a>
         <a href="movil.html" class="btn-refresh-data" style="text-decoration:none;" onclick="try{localStorage.removeItem('unes_view_pref')}catch(e){}" title="Cambiar a versión móvil compacta">
           📱 Móvil
         </a>
@@ -3907,10 +3922,18 @@
       return { cls: '', icon: '', label: 'Piloto', pen };
     }
 
-    function renderSrBadge(srVal) {
+    function fmtPsicoVal(v) {
+      const n = Math.round(Math.max(0, Math.min(5, Number(v || 0))) * 10) / 10;
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function renderSrBadge(srVal, psicoVal = 0) {
       const n = Number(srVal ?? 100);
       const cls = n >= 70 ? 'sr-high' : (n >= 40 ? 'sr-mid' : 'sr-low');
-      return `<span class="sr-pill ${cls}">${n.toFixed(1)}%</span>`;
+      const ps = Math.round(Math.max(0, Math.min(5, Number(psicoVal || 0))) * 10) / 10;
+      const psStr = fmtPsicoVal(ps);
+      const psHtml = ps > 0 ? `<span class="sr-psico-tag" title="Comodín SR del Psicotécnico (+${psStr} disponibles)">+${psStr}</span>` : '';
+      return `<span class="sr-pill ${cls}">${n.toFixed(1)}%</span>${psHtml}`;
     }
 
     // Semana ISO-8601 (Lunes 00:00 a Domingo 23:59 — cada lunes empieza desde cero)
@@ -4625,7 +4648,7 @@
             <td style="color:#d8b4fe;">${x.poles}</td>
             <td style="color:var(--cyan);">${x.vrs}</td>
             <td style="color:#94a3b8;">${avg}</td>
-            <td>${renderSrBadge(x.sr)}</td>
+            <td>${renderSrBadge(x.sr, DB.pilotsBySid[x.steamid]?.sr_psico || 0)}</td>
           </tr>`;
       }).join('');
     }
@@ -5045,7 +5068,7 @@
             </td>
             <td><div class="rank-cell-wrap">${expPill}${stateExtras.join('')}</div></td>
             <td>${Number(p.puntos_totales || 0) > 0 ? `<span class="pts-val">${p.puntos_totales}</span>` : '<span style="color:#64748b;">0</span>'}</td>
-            <td>${vt > 0 ? renderSrBadge(p.sr) : '<span style="color:#64748b;">--</span>'}</td>
+            <td>${vt > 0 ? renderSrBadge(p.sr, p.sr_psico || 0) : '<span style="color:#64748b;">--</span>'}</td>
             <td style="font-size:0.8rem;"><span style="color:#4ade80;font-weight:800;">${vl}</span> <span style="color:#64748b;">/ ${vt}</span></td>
             <td>${p.carreras || 0}</td>
             <td style="color:var(--gold);">${p.victorias || 0}</td>
@@ -5863,10 +5886,12 @@
 
       document.getElementById('mp-pts').textContent = p.puntos_totales || 0;
       const srN = Number(p.sr ?? 100);
+      const psN = Math.round(Math.max(0, Math.min(5, Number(p.sr_psico || 0))) * 10) / 10;
       const srEl = document.getElementById('mp-sr');
-      srEl.textContent = vt > 0 ? `${srN.toFixed(1)}%` : '--';
+      const psHtml = psN > 0 ? ` <span class="sr-psico-tag" style="font-size:0.82rem;" title="Puntos comodín del Psicotécnico">+${fmtPsicoVal(psN)}</span>` : '';
+      srEl.innerHTML = (vt > 0 ? `${srN.toFixed(1)}%` : '--') + psHtml;
       srEl.style.color = srN >= 70 ? '#4ade80' : (srN >= 40 ? '#fbbf24' : '#f87171');
-      document.getElementById('mp-vlvt').textContent = `${vl} limpias / ${vt} totales`;
+      document.getElementById('mp-vlvt').innerHTML = `${vl} limpias / ${vt} totales · <a href="psicotecnico.html?steamid=${encodeURIComponent(sid)}" style="color:#00ffcc;text-decoration:none;font-weight:800;">🪪 Psicotécnico</a>`;
 
       const xpBox = document.getElementById('mp-xp-progress');
       if (xpBox) {

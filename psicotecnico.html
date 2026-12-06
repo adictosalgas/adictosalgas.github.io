@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>UNES · Psicotécnico AMS2 (Recupera hasta +5 SR)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.66);
+      --inner: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.11);
+      --glass: blur(12px) saturate(135%);
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --purple: #a855f7;
+      --magenta: #e024c3;
+      --gold: #ffcc00;
+      --cyan: #00ffcc;
+      --green: #22c55e;
+      --red: #f87171;
+      --text: #f8fafc;
+      --dim: #a8b7cc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100dvh;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(0, 255, 204, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 16%, rgba(168, 85, 247, 0.18), transparent 44%),
+        radial-gradient(circle at 50% 92%, rgba(224, 36, 195, 0.10), transparent 45%),
+        #070b14;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      padding: 3px;
+      object-fit: contain;
+    }
+    .brand-h1 {
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+    }
+    .brand-h1 span {
+      background: linear-gradient(90deg, var(--cyan), #c084fc, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--dim);
+      font-weight: 700;
+    }
+    .top-btns {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .pill-btn:hover { border-color: rgba(255, 255, 255, 0.28); color: #fff; }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.active { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Tarjetas glass */
+    .glass {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Barra piloto + saldo SR + niveles */
+    .pilot-strip {
+      position: relative;
+      z-index: 80;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pilot-picker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+    .pilot-av {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(168, 85, 247, 0.55);
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .pilot-input-box {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .pilot-input {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 8px 11px;
+      outline: none;
+    }
+    .pilot-input:focus { border-color: var(--cyan); }
+    .pilot-dd {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 5px);
+      max-height: 220px;
+      overflow-y: auto;
+      background: #0d1527;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+    }
+    .pilot-dd.open { display: block; }
+    .pilot-dd-row {
+      padding: 8px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .pilot-dd-row:hover { background: rgba(168, 85, 247, 0.2); }
+
+    .sr-readout {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sr-badge-big {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 11px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+    .sr-bonus-tag {
+      background: linear-gradient(135deg, rgba(0, 255, 204, 0.2), rgba(168, 85, 247, 0.25));
+      border: 1px solid rgba(0, 255, 204, 0.5);
+      color: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+    .sim-tag {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.13);
+      border: 1px solid rgba(34, 197, 94, 0.38);
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .sim-tag.warn {
+      color: var(--gold);
+      background: rgba(255, 204, 0, 0.12);
+      border-color: rgba(255, 204, 0, 0.34);
+    }
+    .ov-sync-msg {
+      margin-bottom: 12px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(0, 255, 204, 0.08);
+      border: 1px solid rgba(0, 255, 204, 0.28);
+      color: var(--cyan);
+    }
+    .ov-sync-msg.warn {
+      background: rgba(255, 204, 0, 0.10);
+      border-color: rgba(255, 204, 0, 0.32);
+      color: var(--gold);
+    }
+    .ov-sync-msg.err {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    /* Selector de los 10 niveles reales (cuadrícula 5x2) */
+    .levels-bar {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .lvl-card {
+      background: var(--card);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.14s, border-color 0.15s, background 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .lvl-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.26); }
+    .lvl-card.selected {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 255, 204, 0.13), var(--card));
+      box-shadow: 0 0 18px rgba(0, 255, 204, 0.16);
+    }
+    .lvl-card.passed {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.14), var(--card));
+    }
+    .lvl-card.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .lvl-num {
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--dim);
+    }
+    .lvl-name {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #fff;
+      margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lvl-meta {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .lvl-card.passed .lvl-meta { color: #4ade80; }
+
+    /* Escenario principal del videojuego */
+    .stage-wrap {
+      position: relative;
+      z-index: 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+      background: #060911;
+    }
+    body.playing-lock {
+      overflow: hidden;
+    }
+    .stage-wrap.in-game {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      background: #050810;
+    }
+    .stage-wrap.in-game .game-hud {
+      flex-shrink: 0;
+      padding: 8px 14px;
+    }
+    .stage-wrap.in-game #game-canvas {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      aspect-ratio: auto;
+      object-fit: contain;
+      background: #060911;
+    }
+    .stage-wrap.in-game .touch-deck {
+      flex-shrink: 0;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .stage-wrap.in-game .touch-pad {
+        height: 46px;
+      }
+      .stage-wrap.in-game .touch-knob {
+        width: 34px;
+        height: 34px;
+        font-size: 0.7rem;
+      }
+    }
+    .hud-exit-btn {
+      display: none;
+      margin-left: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .hud-exit-btn:hover { background: rgba(239, 68, 68, 0.22); border-color: rgba(248, 113, 113, 0.5); color: #fff; }
+    .stage-wrap.in-game .hud-exit-btn { display: inline-flex; align-items: center; gap: 4px; }
+
+    /* HUD superior del juego */
+    .game-hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(9, 14, 26, 0.92);
+      border-bottom: 1px solid var(--border);
+    }
+    .hud-side {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hud-side.right { align-items: flex-end; text-align: right; }
+    .hud-hand-lbl {
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-pct {
+      font-size: 1.05rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-pct.left { color: var(--cyan); }
+    .hud-pct.right { color: #f472b6; }
+    .hud-pct.bad { color: var(--red) !important; }
+    .hud-center {
+      text-align: center;
+      min-width: 155px;
+    }
+    .hud-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.38rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+    }
+    .integrity-wrap {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: center;
+    }
+    .integrity-track {
+      width: 120px;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .integrity-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #00ffcc);
+      transition: width 0.08s linear;
+    }
+    .integrity-fill.warn { background: linear-gradient(90deg, #f59e0b, #facc15); }
+    .integrity-fill.crit { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+    /* Canvas */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9.4;
+      touch-action: none;
+    }
+
+    /* Controles táctiles multitouch para móvil/tablet (y clickeables en PC si quieren) */
+    .touch-deck {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 12px 12px;
+      background: rgba(9, 14, 26, 0.94);
+      border-top: 1px solid var(--border);
+      touch-action: none;
+    }
+    .touch-pad {
+      position: relative;
+      height: 62px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      overflow: hidden;
+    }
+    .touch-pad.left { border-color: rgba(0, 255, 204, 0.34); }
+    .touch-pad.right { border-color: rgba(244, 114, 182, 0.34); }
+    .touch-rail {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+    .touch-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #070b14;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .touch-pad.left .touch-knob { background: linear-gradient(135deg, #00ffcc, #38bdf8); }
+    .touch-pad.right .touch-knob { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }
+    .touch-hint {
+      position: absolute;
+      bottom: 4px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: rgba(203, 213, 225, 0.6);
+      pointer-events: none;
+    }
+
+    /* Overlay inicio / resultado dentro del escenario */
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(6, 10, 20, 0.80);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .stage-overlay.hidden { display: none; }
+    .ov-card {
+      width: 100%;
+      max-width: 470px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 20px 22px;
+      text-align: center;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.8);
+    }
+    .ov-kicker {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(0, 255, 204, 0.12);
+      border: 1px solid rgba(0, 255, 204, 0.35);
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .ov-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+    .ov-desc {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.48;
+      margin-bottom: 14px;
+    }
+    .ov-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ov-stat {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 6px;
+    }
+    .ov-stat-v { font-size: 1.05rem; font-weight: 900; display: block; }
+    .ov-stat-k { font-size: 0.62rem; color: var(--dim); font-weight: 800; text-transform: uppercase; }
+    .ov-controls-box {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      text-align: left;
+    }
+    .kbd {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, monospace;
+      font-weight: 900;
+      font-size: 0.74rem;
+      color: #fff;
+    }
+    .ov-actions {
+      display: flex;
+      gap: 9px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-go {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.38);
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .btn-go:hover { filter: brightness(1.1); }
+    .btn-go:active { transform: scale(0.97); }
+    .btn-sec {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      background: var(--inner);
+      cursor: pointer;
+    }
+
+    .stamp-verdict {
+      display: inline-block;
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      padding: 5px 16px;
+      border-radius: 10px;
+      border: 2.5px solid #22c55e;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.12);
+      transform: rotate(-3deg);
+      margin-bottom: 10px;
+    }
+    .stamp-verdict.fail {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .foot-note {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--dim);
+    }
+
+    @media (max-width: 720px) {
+      .shell { padding: 8px 8px 20px; }
+      .levels-bar { gap: 5px; }
+      .lvl-card { padding: 7px 4px; border-radius: 10px; }
+      .lvl-name { font-size: 0.66rem; }
+      .lvl-num { font-size: 0.58rem; }
+      .lvl-meta { font-size: 0.6rem; }
+      .game-hud { padding: 7px 10px; gap: 6px; }
+      .hud-timer { font-size: 1.08rem; }
+      .hud-pct { font-size: 0.88rem; }
+      .integrity-track { width: 84px; }
+      #game-canvas { aspect-ratio: 4 / 3.1; max-height: 48dvh; }
+      .touch-deck { padding: 8px 10px 10px; gap: 8px; }
+      .touch-pad { height: 76px; }
+      .ov-card { padding: 14px 13px; }
+      .ov-title { font-size: 1.18rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" alt="UNES" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-h1">UNES · <span>PSICOTÉCNICO DGT</span></div>
+          <div class="brand-sub">Coordinación bimanual · 10 niveles progresivos (+0.5 SR c/u · Máx. +5)</div>
+        </div>
+      </div>
+      <div class="top-btns">
+        <span class="pill-btn" id="gamepad-pill" style="display:none;border-color:rgba(0,255,204,0.45);color:var(--cyan);">🎮 Mando OK</span>
+        <button type="button" class="pill-btn active" id="btn-sound" title="Activar o silenciar sonido">🔊 Sonido</button>
+        <a href="index.html" class="pill-btn">← Web</a>
+      </div>
+    </header>
+
+    <!-- Selector de Piloto y Saldo SR + Comodín -->
+    <section class="glass pilot-strip">
+      <div class="pilot-picker">
+        <img id="p-av" class="pilot-av" src="" alt="Avatar">
+        <div class="pilot-input-box">
+          <input type="text" id="pilot-search" class="pilot-input" autocomplete="off" placeholder="Elige tu piloto de la comunidad UNES...">
+          <div class="pilot-dd" id="pilot-dd"></div>
+        </div>
+      </div>
+      <div class="sr-readout">
+        <div class="sr-badge-big">
+          <span id="p-sr-txt" style="color:#cbd5e1;">SR: --%</span>
+          <span class="sr-bonus-tag" id="p-bonus-txt">+0 / 5</span>
+        </div>
+        <span class="sim-tag warn" id="sync-pill" title="Elige tu piloto arriba para sumar puntos reales de comodín SR en el servidor">Elige piloto</span>
+      </div>
+    </section>
+
+    <!-- Los 5 Niveles Reales -->
+    <section class="levels-bar" id="levels-bar"></section>
+
+    <!-- Escenario Arcade -->
+    <section class="stage-wrap" id="stage-wrap">
+      <div class="game-hud">
+        <div class="hud-side">
+          <div class="hud-hand-lbl">
+            <span style="color:var(--cyan);">●</span> MANO IZQ <span style="opacity:0.65;">(A / D)</span>
+          </div>
+          <div class="hud-pct left" id="hud-left-pct">100.0%</div>
+        </div>
+        <div class="hud-center">
+          <div class="hud-timer" id="hud-timer">00:35.0</div>
+          <div class="integrity-wrap">
+            <div class="integrity-track"><div class="integrity-fill" id="hud-integrity"></div></div>
+            <span id="hud-integrity-txt" style="font-size:0.65rem;font-weight:900;color:#cbd5e1;">100%</span>
+          </div>
+        </div>
+        <div class="hud-side right">
+          <div class="hud-hand-lbl">
+            <span style="opacity:0.65;">(← / →)</span> MANO DER <span style="color:#f472b6;">●</span>
+            <button type="button" class="hud-exit-btn" id="btn-exit-stage" onclick="exitImmersiveMode()" title="Salir a selección de niveles (Esc)">✕ Salir</button>
+          </div>
+          <div class="hud-pct right" id="hud-right-pct">100.0%</div>
+        </div>
+      </div>
+
+      <canvas id="game-canvas" width="900" height="530"></canvas>
+
+      <!-- Controles táctiles multitouch independientes -->
+      <div class="touch-deck">
+        <div class="touch-pad left" id="pad-left">
+          <div class="touch-rail"></div>
+          <div class="touch-knob" id="knob-left">L</div>
+          <span class="touch-hint">Desliza pulgar izquierdo</span>
+        </div>
+        <div class="touch-pad right" id="pad-right">
+          <div class="touch-rail"></div>
+          <div class="touch-knob" id="knob-right">R</div>
+          <span class="touch-hint">Desliza pulgar derecho</span>
+        </div>
+      </div>
+
+      <!-- Overlay Briefing / Veredicto -->
+      <div class="stage-overlay" id="stage-overlay">
+        <div class="ov-card" id="ov-card"></div>
+      </div>
+    </section>
+
+    <div class="foot-note">
+      Regla del comodín SR: cada nivel superado suma <strong>+0.5</strong> (10 niveles · máximo <strong>+5</strong> en bolsillo). En carrera se descuenta en tramos de 0.5 solo si te hace falta para no ser expulsado.
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN SUPABASE (SOLO LECTURA DE PILOTOS) + AVATARES STEAM
+    // =========================================================================
+    const SUPABASE_URL = 'https://pkcynuzqpihkoarqzigk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_7-pft0Dot8M7LL51HU6QhQ_LG7Q1WPz';
+    const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%231e293b'/%3E%3Ccircle cx='50' cy='38' r='17' fill='%2364748b'/%3E%3Cpath d='M22 84c0-15.5 12.5-28 28-28s28 12.5 28 28' fill='%2364748b'/%3E%3C/svg%3E";
+    const AV_CACHE_KEY = 'unes_steam_avatars_v1';
+    const PROGRESS_KEY = 'unes_psico_progress_v1';
+
+    let PILOTS = [];
+    let selectedPilot = null;
+    let soundOn = true;
+    let schemaReady = true;
+
+    function getCurrentIsoWeekKey() {
+      const now = new Date();
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `W:${d.getUTCFullYear()}-${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function getCurrentWeekLabel() {
+      const wk = getCurrentIsoWeekKey();
+      return `Sem ${wk.slice(-2)}`;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function readAvStore() {
+      try { return JSON.parse(localStorage.getItem(AV_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function writeAvStore(sid, url) {
+      try { const s = readAvStore(); s[sid] = { url, ts: Date.now() }; localStorage.setItem(AV_CACHE_KEY, JSON.stringify(s)); } catch {}
+    }
+    async function loadSteamAvatarInto(imgEl, sid) {
+      if (!imgEl) return;
+      imgEl.src = DEFAULT_AVATAR;
+      const k = String(sid || '').trim();
+      if (!/^\d{15,20}$/.test(k)) return;
+      const cached = readAvStore()[k];
+      if (cached && cached.url && (Date.now() - Number(cached.ts || 0)) < 86400000) {
+        imgEl.src = cached.url;
+        return;
+      }
+      try {
+        const r = await fetch(`https://playerdb.co/api/player/steam/${encodeURIComponent(k)}`);
+        if (r.ok) {
+          const j = await r.json();
+          const u = j && j.data && j.data.player && j.data.player.avatar;
+          if (u) { writeAvStore(k, u); imgEl.src = u; return; }
+        }
+      } catch {}
+      try {
+        const xmlUrl = `https://steamcommunity.com/profiles/${encodeURIComponent(k)}/?xml=1`;
+        const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(xmlUrl)}`);
+        if (r.ok) {
+          const j = await r.json();
+          const m = String((j && j.contents) || '').match(/<avatarFull><!\[CDATA\[(https?:\/\/[^\]]+)\]\]><\/avatarFull>/i);
+          if (m && m[1]) { writeAvStore(k, m[1]); imgEl.src = m[1]; }
+        }
+      } catch {}
+    }
+
+    function fmtPsico(v) {
+      const n = Math.round(Math.max(0, Math.min(5, Number(v || 0))) * 10) / 10;
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function getProgressStore() {
+      try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function getPilotPassedSet() {
+      if (selectedPilot) {
+        const curWk = getCurrentIsoWeekKey();
+        if (String(selectedPilot.sr_psico_week || '') !== curWk) return new Set();
+        const arr = Array.isArray(selectedPilot.sr_psico_levels) ? selectedPilot.sr_psico_levels : [];
+        return new Set(arr.map(Number).filter(n => n >= 1 && n <= 10));
+      }
+      const arr = getProgressStore()['guest_' + getCurrentIsoWeekKey()] || [];
+      return new Set(arr.map(Number).filter(n => n >= 1 && n <= 10));
+    }
+    function getPilotBonus() {
+      if (selectedPilot) {
+        return Math.round(Math.max(0, Math.min(5, Number(selectedPilot.sr_psico || 0))) * 10) / 10;
+      }
+      return Math.round(Math.min(5, getPilotPassedSet().size * 0.5) * 10) / 10;
+    }
+    function saveGuestPassedLevel(lvlId) {
+      const key = 'guest_' + getCurrentIsoWeekKey();
+      const store = getProgressStore();
+      const set = new Set((store[key] || []).map(Number));
+      set.add(lvlId);
+      store[key] = [...set].sort((a,b) => a - b);
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(store)); } catch {}
+    }
+
+    async function claimLevelInSupabase(lvlId) {
+      if (!selectedPilot) {
+        return { ok: false, guest: true };
+      }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/sd_rpc_psico_claim`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            p_steamid: String(selectedPilot.steamid),
+            p_level: Number(lvlId),
+            p_week_key: getCurrentIsoWeekKey()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { ok: false, error: data.message || data.hint || `Error HTTP ${res.status}` };
+        }
+        if (data && data.ok) {
+          selectedPilot.sr_psico = Number(data.sr_psico ?? selectedPilot.sr_psico ?? 0);
+          selectedPilot.sr_psico_week = data.sr_psico_week || getCurrentIsoWeekKey();
+          selectedPilot.sr_psico_levels = Array.isArray(data.sr_psico_levels) ? data.sr_psico_levels : [];
+          updatePilotBanner();
+          renderLevelCards();
+          return data;
+        }
+        return { ok: false, error: (data && data.error) || 'No se pudo registrar el punto' };
+      } catch (e) {
+        return { ok: false, error: 'Sin conexión con Supabase' };
+      }
+    }
+
+    async function fetchPilots() {
+      try {
+        const headers = { 'apikey': SUPABASE_ANON_KEY, 'Accept': 'application/json' };
+        let r = await fetch(`${SUPABASE_URL}/rest/v1/sd_pilots?select=steamid,nombre,sr,sr_psico,sr_psico_week,sr_psico_levels,total_limpias,total_sucias,carreras&order=puntos_totales.desc&limit=1000`, { headers });
+        if (!r.ok) {
+          schemaReady = false;
+          r = await fetch(`${SUPABASE_URL}/rest/v1/sd_pilots?select=steamid,nombre,sr,total_limpias,total_sucias,carreras&order=puntos_totales.desc&limit=1000`, { headers });
+        }
+        if (r.ok) {
+          PILOTS = await r.json();
+          const params = new URLSearchParams(window.location.search);
+          const urlSid = params.get('steamid') || params.get('sid');
+          const lastSid = urlSid || localStorage.getItem('unes_psico_last_sid');
+          if (lastSid) {
+            const found = PILOTS.find(p => String(p.steamid) === String(lastSid));
+            if (found) selectPilot(found);
+          }
+        }
+      } catch {}
+      updatePilotBanner();
+      renderLevelCards();
+      if (gameState === 'idle') showBriefing();
+    }
+
+    function selectPilot(p) {
+      selectedPilot = p;
+      const inp = document.getElementById('pilot-search');
+      if (inp) inp.value = p.nombre || 'Piloto';
+      try { localStorage.setItem('unes_psico_last_sid', String(p.steamid)); } catch {}
+      document.getElementById('pilot-dd')?.classList.remove('open');
+      loadSteamAvatarInto(document.getElementById('p-av'), p.steamid);
+      // Ajustar al primer nivel pendiente si el actual está bloqueado
+      if (!isLevelUnlocked(currentLevelIdx)) currentLevelIdx = 0;
+      updatePilotBanner();
+      renderLevelCards();
+      if (gameState === 'idle') showBriefing();
+    }
+
+    function updatePilotBanner() {
+      const bonus = getPilotBonus();
+      const srEl = document.getElementById('p-sr-txt');
+      const bnEl = document.getElementById('p-bonus-txt');
+      const pill = document.getElementById('sync-pill');
+      if (selectedPilot) {
+        const sr = Number(selectedPilot.sr ?? 100);
+        srEl.textContent = `SR: ${sr.toFixed(1)}%`;
+        srEl.style.color = sr >= 70 ? '#4ade80' : (sr >= 40 ? '#fbbf24' : '#f87171');
+        if (pill) {
+          if (schemaReady) {
+            pill.textContent = `● En vivo · ${getCurrentWeekLabel()}`;
+            pill.className = 'sim-tag';
+            pill.title = 'Conectado a Supabase: los niveles superados guardan +1 SR real en tu piloto';
+          } else {
+            pill.textContent = 'Pendiente SQL';
+            pill.className = 'sim-tag warn';
+            pill.title = 'Falta ejecutar la actualización SQL de sr_psico en Supabase';
+          }
+        }
+      } else {
+        srEl.textContent = 'Piloto: Invitado';
+        srEl.style.color = '#cbd5e1';
+        if (pill) {
+          pill.textContent = 'Elige piloto';
+          pill.className = 'sim-tag warn';
+          pill.title = 'Selecciona tu piloto arriba para guardar el +1 SR en Supabase';
+        }
+      }
+      bnEl.textContent = `+${fmtPsico(bonus)} / 5`;
+    }
+
+    // Buscador piloto
+    (function initPilotPicker() {
+      const inp = document.getElementById('pilot-search');
+      const dd = document.getElementById('pilot-dd');
+      const av = document.getElementById('p-av');
+      if (av) av.src = DEFAULT_AVATAR;
+      if (!inp || !dd) return;
+
+      function showMatches() {
+        const q = inp.value.trim().toLowerCase();
+        const matches = PILOTS.filter(p => !q || `${p.nombre} ${p.steamid}`.toLowerCase().includes(q)).slice(0, 14);
+        if (!matches.length) {
+          dd.innerHTML = '<div class="pilot-dd-row" style="color:#94a3b8;cursor:default;">Sin coincidencias</div>';
+        } else {
+          dd.innerHTML = matches.map(p => {
+            const ps = Math.round(Math.max(0, Math.min(5, Number(p.sr_psico || 0))) * 10) / 10;
+            const psBadge = ps > 0 ? `<span style="margin-left:5px;color:var(--cyan);font-size:0.7rem;">+${fmtPsico(ps)}</span>` : '';
+            return `
+            <div class="pilot-dd-row" data-sid="${esc(p.steamid)}">
+              <strong>${esc(p.nombre)}</strong>
+              <span style="font-size:0.74rem;color:${Number(p.sr ?? 100) >= 40 ? '#4ade80' : '#f87171'};font-weight:800;">SR ${Number(p.sr ?? 100).toFixed(1)}%${psBadge}</span>
+            </div>`;
+          }).join('');
+          dd.querySelectorAll('.pilot-dd-row[data-sid]').forEach(row => {
+            row.addEventListener('mousedown', e => {
+              e.preventDefault();
+              const found = PILOTS.find(x => String(x.steamid) === row.getAttribute('data-sid'));
+              if (found) selectPilot(found);
+            });
+          });
+        }
+        dd.classList.add('open');
+      }
+      inp.addEventListener('focus', showMatches);
+      inp.addEventListener('input', showMatches);
+      inp.addEventListener('blur', () => setTimeout(() => dd.classList.remove('open'), 150));
+    })();
+
+    // =========================================================================
+    // DEFINICIÓN DE LOS 10 NIVELES PROGRESIVOS (+0.5 SR POR NIVEL · MÁX. +5 SR)
+    // Niveles 1-3: accesibles · Niveles 4-6: zona media (+2 a +3 SR) · 7-10: reto élite
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 1,
+        name: 'Autoescuela',
+        subtitle: 'Primer contacto bimanual',
+        desc: 'Carreteras anchas y curvas lentas para cogerle el punto a las dos manos. Ideal para sumar tu primer +0.5 sin agobios.',
+        duration: 24,
+        speed: 172,
+        roadHalf: 66,
+        minAcc: 82,
+        drainRate: 10,
+        healRate: 3.4,
+        steerSpeed: 310,
+        friction: 0.25,
+        rain: false,
+        night: false,
+        wind: 0,
+        narrowPulse: 0,
+        curveL: (t) => 66 * Math.sin(t * 0.65) + 18 * Math.sin(t * 1.2 + 0.4),
+        curveR: (t) => 66 * Math.sin(t * 0.72 + 1.4) + 20 * Math.cos(t * 1.1)
+      },
+      {
+        id: 2,
+        name: 'Curvas Suaves',
+        subtitle: 'Cogiendo ritmo',
+        desc: 'Un poquito más de velocidad y calzada algo menos ancha, pero todavía muy noble para acostumbrar el cerebro.',
+        duration: 26,
+        speed: 192,
+        roadHalf: 61,
+        minAcc: 84,
+        drainRate: 12,
+        healRate: 3.0,
+        steerSpeed: 325,
+        friction: 0.24,
+        rain: false,
+        night: false,
+        wind: 0,
+        narrowPulse: 0,
+        curveL: (t) => 76 * Math.sin(t * 0.78) + 24 * Math.sin(t * 1.45 + 0.8),
+        curveR: (t) => 76 * Math.sin(t * 0.86 + 2.0) + 26 * Math.cos(t * 1.32)
+      },
+      {
+        id: 3,
+        name: 'Desfase',
+        subtitle: 'Manos a distinto compás',
+        desc: 'Las dos pistas dejan de parecerse: una abre mientras la otra gira. Aún con buen margen de asfalto.',
+        duration: 28,
+        speed: 212,
+        roadHalf: 56,
+        minAcc: 85,
+        drainRate: 14,
+        healRate: 2.6,
+        steerSpeed: 340,
+        friction: 0.24,
+        rain: false,
+        night: false,
+        wind: 0,
+        narrowPulse: 0,
+        curveL: (t) => 82 * Math.sin(t * 0.90) + 32 * Math.sin(t * 1.75 + 0.5),
+        curveR: (t) => -82 * Math.sin(t * 0.96 + 1.1) + 34 * Math.cos(t * 1.65)
+      },
+      {
+        id: 4,
+        name: 'Ritmo Urbano',
+        subtitle: 'Curvas enlazadas',
+        desc: 'Aquí empieza el examen de verdad: cambios de apoyo seguidos y algo menos de margen para dudar.',
+        duration: 30,
+        speed: 234,
+        roadHalf: 52,
+        minAcc: 86,
+        drainRate: 16,
+        healRate: 2.3,
+        steerSpeed: 355,
+        friction: 0.23,
+        rain: false,
+        night: false,
+        wind: 0,
+        narrowPulse: 2,
+        curveL: (t) => 88 * Math.sin(t * 1.04) + 40 * Math.sin(t * 2.15 + 0.3),
+        curveR: (t) => -88 * Math.sin(t * 1.12 + 0.9) + 42 * Math.sin(t * 2.3 + 1.8)
+      },
+      {
+        id: 5,
+        name: 'Doble Chicane',
+        subtitle: 'Ecuador del examen (+2.5 SR)',
+        desc: 'Mitad de tabla: chicanes contrarias donde cada mano tira hacia un lado. Si llegas hasta aquí ya tienes +2.5 de colchón.',
+        duration: 32,
+        speed: 256,
+        roadHalf: 48,
+        minAcc: 88,
+        drainRate: 18,
+        healRate: 2.0,
+        steerSpeed: 370,
+        friction: 0.22,
+        rain: false,
+        night: false,
+        wind: 0,
+        narrowPulse: 3,
+        curveL: (t) => 92 * Math.sin(t * 1.16) + 46 * Math.sin(t * 2.5 + 0.4),
+        curveR: (t) => -94 * Math.sin(t * 1.28 + 0.8) + 48 * Math.sin(t * 2.75 + 2.0)
+      },
+      {
+        id: 6,
+        name: 'Llovizna',
+        subtitle: 'Asfalto húmedo',
+        desc: 'Empiezan a caer gotas y la dirección adquiere un punto suave de inercia. Anticipa un poco cada giro.',
+        duration: 35,
+        speed: 278,
+        roadHalf: 44,
+        minAcc: 89,
+        drainRate: 19,
+        healRate: 1.8,
+        steerSpeed: 385,
+        friction: 0.16,
+        rain: true,
+        night: false,
+        wind: 0,
+        narrowPulse: 3,
+        curveL: (t) => 94 * Math.sin(t * 1.24) + 48 * Math.cos(t * 2.65),
+        curveR: (t) => 92 * Math.cos(t * 1.36 + 1.1) - 50 * Math.sin(t * 2.95)
+      },
+      {
+        id: 7,
+        name: 'Tormenta',
+        subtitle: 'Lluvia fuerte y pista fina',
+        desc: 'Asfalto empapado con derrape real y curvas más vivas. Corregir tarde te manda directo a la grava.',
+        duration: 38,
+        speed: 306,
+        roadHalf: 40,
+        minAcc: 90,
+        drainRate: 22,
+        healRate: 1.5,
+        steerSpeed: 405,
+        friction: 0.12,
+        rain: true,
+        night: false,
+        wind: 0,
+        narrowPulse: 4,
+        curveL: (t) => 96 * Math.sin(t * 1.34) + 52 * Math.cos(t * 2.85) + 20 * Math.sin(t * 4.1),
+        curveR: (t) => 94 * Math.cos(t * 1.48 + 1.2) - 54 * Math.sin(t * 3.15) + 22 * Math.cos(t * 3.9)
+      },
+      {
+        id: 8,
+        name: 'Nocturna',
+        subtitle: 'Solo faros y brisa lateral',
+        desc: 'Cae la noche: solo ves lo que iluminan tus faros y una brisa lateral te empuja suavemente los dos ejes.',
+        duration: 42,
+        speed: 336,
+        roadHalf: 37,
+        minAcc: 91,
+        drainRate: 23,
+        healRate: 1.3,
+        steerSpeed: 425,
+        friction: 0.18,
+        rain: false,
+        night: true,
+        wind: 48,
+        narrowPulse: 4,
+        curveL: (t) => 98 * Math.sin(t * 1.42) + 54 * Math.sin(t * 3.05 + 0.5) + 22 * Math.cos(t * 4.6),
+        curveR: (t) => -98 * Math.cos(t * 1.58 + 0.4) + 56 * Math.sin(t * 3.3 + 1.6) - 22 * Math.sin(t * 4.8)
+      },
+      {
+        id: 9,
+        name: 'Vendaval',
+        subtitle: 'Noche + ráfagas fuertes',
+        desc: 'Zona de pilotos Alien: calzada estrecha a oscuras con ráfagas laterales intensas. Prohibido pestañear.',
+        duration: 46,
+        speed: 372,
+        roadHalf: 33,
+        minAcc: 92,
+        drainRate: 25,
+        healRate: 1.1,
+        steerSpeed: 448,
+        friction: 0.16,
+        rain: false,
+        night: true,
+        wind: 78,
+        narrowPulse: 4,
+        curveL: (t) => 100 * Math.sin(t * 1.52) + 56 * Math.sin(t * 3.25 + 0.6) + 26 * Math.cos(t * 5.0),
+        curveR: (t) => -102 * Math.cos(t * 1.70 + 0.4) + 58 * Math.sin(t * 3.55 + 1.7) - 26 * Math.sin(t * 5.3)
+      },
+      {
+        id: 10,
+        name: 'Infierno DGT',
+        subtitle: 'Examen final · +5 SR',
+        desc: 'Velocidad brutal, calzada mínima, lluvia nocturna, viento y chicanes opuestas. Si pasas esto te convalidan la Superlicencia.',
+        duration: 52,
+        speed: 418,
+        roadHalf: 30,
+        minAcc: 93,
+        drainRate: 28,
+        healRate: 1.0,
+        steerSpeed: 475,
+        friction: 0.13,
+        rain: true,
+        night: true,
+        wind: 92,
+        narrowPulse: 5,
+        curveL: (t) => 104 * Math.sin(t * 1.65) + 58 * Math.sin(t * 3.55 + 1.1) + 30 * Math.cos(t * 5.6),
+        curveR: (t) => -104 * Math.sin(t * 1.82 + 2.3) + 60 * Math.cos(t * 3.85) + 32 * Math.sin(t * 5.9)
+      }
+    ];
+
+    let currentLevelIdx = 0;
+
+    function isLevelUnlocked(idx) {
+      if (idx === 0) return true;
+      const passed = getPilotPassedSet();
+      return passed.has(LEVELS[idx - 1].id);
+    }
+
+    function renderLevelCards() {
+      const bar = document.getElementById('levels-bar');
+      if (!bar) return;
+      const passed = getPilotPassedSet();
+      bar.innerHTML = LEVELS.map((lv, idx) => {
+        const isPassed = passed.has(lv.id);
+        const unlocked = isLevelUnlocked(idx);
+        const cls = [
+          'lvl-card',
+          idx === currentLevelIdx ? 'selected' : '',
+          isPassed ? 'passed' : '',
+          !unlocked ? 'locked' : ''
+        ].join(' ');
+        const tag = isPassed ? '✅ +0.5' : (!unlocked ? '🔒 Bloq.' : `🎯 +0.5`);
+        return `
+          <div class="${cls}" data-lidx="${idx}">
+            <div class="lvl-num">Nv. ${lv.id}</div>
+            <div class="lvl-name">${esc(lv.name)}</div>
+            <div class="lvl-meta">${tag}</div>
+          </div>`;
+      }).join('');
+
+      bar.querySelectorAll('.lvl-card').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = parseInt(el.getAttribute('data-lidx'), 10);
+          if (!isLevelUnlocked(idx)) return;
+          if (gameState === 'running' || gameState === 'countdown') stopRunToIdle();
+          currentLevelIdx = idx;
+          renderLevelCards();
+          showBriefing();
+        });
+      });
+    }
+
+    // =========================================================================
+    // AUDIO WEB AUDIO API (SEMÁFORO F1 + PITIDO BIMANUAL PSICOTÉCNICO + FANFARRIA)
+    // =========================================================================
+    let actx = null;
+    let buzzL = null, buzzLGain = null;
+    let buzzR = null, buzzRGain = null;
+
+    function ensureAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+
+    function ensureBuzzers() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      if (!buzzL) {
+        buzzL = ctx.createOscillator();
+        buzzL.type = 'sawtooth';
+        buzzL.frequency.value = 315;
+        const fltL = ctx.createBiquadFilter();
+        fltL.type = 'lowpass'; fltL.frequency.value = 1100;
+        buzzLGain = ctx.createGain();
+        buzzLGain.gain.value = 0.0001;
+        buzzL.connect(fltL).connect(buzzLGain).connect(ctx.destination);
+        buzzL.start();
+      }
+      if (!buzzR) {
+        buzzR = ctx.createOscillator();
+        buzzR.type = 'square';
+        buzzR.frequency.value = 510;
+        const fltR = ctx.createBiquadFilter();
+        fltR.type = 'lowpass'; fltR.frequency.value = 1400;
+        buzzRGain = ctx.createGain();
+        buzzRGain.gain.value = 0.0001;
+        buzzR.connect(fltR).connect(buzzRGain).connect(ctx.destination);
+        buzzR.start();
+      }
+    }
+
+    function setBuzzState(offL, offR) {
+      if (!actx || !buzzLGain || !buzzRGain) return;
+      const now = actx.currentTime;
+      const vL = (soundOn && offL) ? 0.09 : 0.0001;
+      const vR = (soundOn && offR) ? 0.075 : 0.0001;
+      buzzLGain.gain.setTargetAtTime(vL, now, 0.025);
+      buzzRGain.gain.setTargetAtTime(vR, now, 0.025);
+    }
+
+    function playBeep(freq, dur = 0.14, vol = 0.15, type = 'sine') {
+      if (!soundOn) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function playResultJingle(win) {
+      if (!soundOn) return;
+      const notes = win
+        ? [[523.25, 0, 0.14], [659.25, 0.14, 0.14], [783.99, 0.28, 0.14], [1046.5, 0.42, 0.36]]
+        : [[330, 0, 0.18], [293.66, 0.18, 0.18], [246.94, 0.36, 0.38]];
+      notes.forEach(([f, delay, d]) => setTimeout(() => playBeep(f, d, 0.14, win ? 'triangle' : 'sawtooth'), delay * 1000));
+    }
+
+    document.getElementById('btn-sound')?.addEventListener('click', (e) => {
+      soundOn = !soundOn;
+      e.currentTarget.classList.toggle('active', soundOn);
+      e.currentTarget.textContent = soundOn ? '🔊 Sonido' : '🔇 Silencio';
+      if (!soundOn) setBuzzState(false, false);
+    });
+
+    // =========================================================================
+    // MOTOR DEL VIDEOJUEGO (60 FPS · DOBLE CARRETERA · FÍSICA · PARTÍCULAS)
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;   // 900
+    const H = canvas.height;  // 530
+    const HALF_W = W / 2;     // 450
+    const CAR_Y = H - 108;
+    const BASE_L = HALF_W * 0.5;       // 225
+    const BASE_R = HALF_W + HALF_W * 0.5; // 675
+
+    let gameState = 'idle'; // idle | countdown | running | ended
+    let countdownVal = 3;
+    let countdownTimer = 0;
+
+    let level = LEVELS[0];
+    let runElapsed = 0;
+    let roadDist = 0;
+    let seedPhaseL = 0;
+    let seedPhaseR = 0;
+
+    // Estado de los 2 coches
+    const carL = { x: BASE_L, vx: 0, angle: 0, off: false };
+    const carR = { x: BASE_R, vx: 0, angle: 0, off: false };
+
+    // Estadísticas de la tanda
+    let inTimeL = 0, inTimeR = 0, totalTime = 0;
+    let exitsL = 0, exitsR = 0;
+    let prevOffL = false, prevOffR = false;
+    let integrity = 100;
+    let cleanStreak = 0;
+    let bestStreak = 0;
+    let shakeAmt = 0;
+    let windForce = 0;
+
+    // Partículas (chispas y lluvia)
+    const sparks = [];
+    const raindrops = Array.from({ length: 75 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, vy: 520 + Math.random() * 260, len: 12 + Math.random() * 14
+    }));
+
+    // Inputs: Teclado + Gamepad + Multitouch
+    const keys = { a: false, d: false, left: false, right: false };
+    const touchTarget = { left: null, right: null }; // coordenadas X objetivo en canvas si usan pads táctiles
+    const activeTouchIds = { left: null, right: null };
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') { keys.a = true; touchTarget.left = null; }
+      if (k === 'd') { keys.d = true; touchTarget.left = null; }
+      if (e.key === 'ArrowLeft')  { keys.left = true;  touchTarget.right = null; e.preventDefault(); }
+      if (e.key === 'ArrowRight') { keys.right = true; touchTarget.right = null; e.preventDefault(); }
+      if (e.key === 'Escape') {
+        if (document.getElementById('stage-wrap')?.classList.contains('in-game')) {
+          e.preventDefault();
+          exitImmersiveMode();
+        }
+      }
+      if (e.key === ' ' && (gameState === 'idle' || gameState === 'ended')) {
+        e.preventDefault();
+        startCurrentLevel();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'a') keys.a = false;
+      if (k === 'd') keys.d = false;
+      if (e.key === 'ArrowLeft')  keys.left = false;
+      if (e.key === 'ArrowRight') keys.right = false;
+    });
+
+    // Multitouch + ratón independiente para cada pad
+    function bindPad(padEl, knobEl, side) {
+      const minX = side === 'left' ? 48 : HALF_W + 48;
+      const maxX = side === 'left' ? HALF_W - 48 : W - 48;
+
+      function applyClientX(clientX) {
+        const rect = padEl.getBoundingClientRect();
+        const norm = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        knobEl.style.left = `${(10 + norm * 80).toFixed(1)}%`;
+        touchTarget[side] = minX + norm * (maxX - minX);
+      }
+
+      padEl.addEventListener('pointerdown', e => {
+        padEl.setPointerCapture(e.pointerId);
+        activeTouchIds[side] = e.pointerId;
+        applyClientX(e.clientX);
+      });
+      padEl.addEventListener('pointermove', e => {
+        if (activeTouchIds[side] === e.pointerId) applyClientX(e.clientX);
+      });
+      const release = e => {
+        if (activeTouchIds[side] === e.pointerId) {
+          activeTouchIds[side] = null;
+          touchTarget[side] = null;
+        }
+      };
+      padEl.addEventListener('pointerup', release);
+      padEl.addEventListener('pointercancel', release);
+    }
+    bindPad(document.getElementById('pad-left'), document.getElementById('knob-left'), 'left');
+    bindPad(document.getElementById('pad-right'), document.getElementById('knob-right'), 'right');
+
+    // Gamepad detection
+    function pollGamepad() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      let found = null;
+      for (const p of pads) { if (p && p.connected) { found = p; break; } }
+      const pill = document.getElementById('gamepad-pill');
+      if (pill) pill.style.display = found ? 'inline-flex' : 'none';
+      if (!found) return { axL: 0, axR: 0 };
+      const dz = v => Math.abs(v) < 0.14 ? 0 : v;
+      return { axL: dz(found.axes[0] || 0), axR: dz(found.axes[2] || 0) };
+    }
+
+    // Funciones de geometría de las dos carreteras
+    function getRoadCenterX(side, distPx) {
+      const t = distPx / 260;
+      const raw = side === 'left'
+        ? level.curveL(t + seedPhaseL)
+        : level.curveR(t + seedPhaseR);
+      const base = side === 'left' ? BASE_L : BASE_R;
+      const clampLim = HALF_W * 0.5 - level.roadHalf - 28;
+      return base + Math.max(-clampLim, Math.min(clampLim, raw));
+    }
+
+    function getRoadHalfWidth(distPx) {
+      if (!level.narrowPulse) return level.roadHalf;
+      return level.roadHalf - Math.sin(distPx / 420) * level.narrowPulse;
+    }
+
+    function spawnSparks(x, y, color) {
+      for (let i = 0; i < 4; i++) {
+        sparks.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 180,
+          vy: 40 + Math.random() * 160,
+          life: 0.25 + Math.random() * 0.22,
+          col: color
+        });
+      }
+    }
+
+    // =========================================================================
+    // FLUJO DE PARTIDA (BRIEFING -> COUNTDOWN -> RUNNING -> VEREDICTO)
+    // =========================================================================
+    function showBriefing() {
+      gameState = 'idle';
+      setBuzzState(false, false);
+      level = LEVELS[currentLevelIdx];
+      const passed = getPilotPassedSet().has(level.id);
+      const ov = document.getElementById('stage-overlay');
+      const card = document.getElementById('ov-card');
+      const tags = [
+        `${level.duration} s`,
+        `Mín. ${level.minAcc}% ambas manos`,
+        level.rain ? '🌧️ Lluvia' : null,
+        level.night ? '🌙 Noche' : null,
+        level.wind ? '💨 Viento' : null
+      ].filter(Boolean);
+
+      card.innerHTML = `
+        <div class="ov-kicker">Nivel ${level.id} de ${LEVELS.length} · ${esc(level.subtitle)}</div>
+        <div class="ov-title">${esc(level.name)} ${passed ? '✅' : ''}</div>
+        <div class="ov-desc">${esc(level.desc)}</div>
+        <div class="ov-stats">
+          <div class="ov-stat"><span class="ov-stat-v" style="color:var(--cyan);">${level.duration}s</span><span class="ov-stat-k">Duración</span></div>
+          <div class="ov-stat"><span class="ov-stat-v" style="color:var(--gold);">≥ ${level.minAcc}%</span><span class="ov-stat-k">Cada mano</span></div>
+          <div class="ov-stat"><span class="ov-stat-v" style="color:#4ade80;">+0.5 SR</span><span class="ov-stat-k">Comodín</span></div>
+        </div>
+        <div class="ov-controls-box">
+          <div><strong style="color:var(--cyan);">Izquierda:</strong> <span class="kbd">A</span> / <span class="kbd">D</span> · Stick Izq · Pulgar Izq</div>
+          <div><strong style="color:#f472b6;">Derecha:</strong> <span class="kbd">←</span> / <span class="kbd">→</span> · Stick Der · Pulgar Der</div>
+          <div style="color:#94a3b8;font-size:0.71rem;margin-top:4px;">Condiciones: ${esc(tags.join(' · '))}</div>
+        </div>
+        ${!selectedPilot ? `<div class="ov-sync-msg warn">⚠️ Estás como invitado: elige tu piloto arriba para guardar el +0.5 SR real en el servidor.</div>` : ''}
+        <div class="ov-actions">
+          <button type="button" class="btn-go" onclick="startCurrentLevel()">🏁 Empezar Nivel ${level.id}</button>
+        </div>
+      `;
+      ov.classList.remove('hidden');
+
+      // Reset visual HUD
+      document.getElementById('hud-timer').textContent = `00:${String(level.duration).padStart(2,'0')}.0`;
+      document.getElementById('hud-left-pct').textContent = '100.0%';
+      document.getElementById('hud-right-pct').textContent = '100.0%';
+      document.getElementById('hud-integrity').style.width = '100%';
+      document.getElementById('hud-integrity').className = 'integrity-fill';
+      document.getElementById('hud-integrity-txt').textContent = '100%';
+    }
+
+    function setImmersiveMode(on) {
+      const wrap = document.getElementById('stage-wrap');
+      if (wrap) wrap.classList.toggle('in-game', !!on);
+      document.body.classList.toggle('playing-lock', !!on);
+    }
+
+    window.exitImmersiveMode = function() {
+      stopRunToIdle();
+      setImmersiveMode(false);
+      showBriefing();
+    };
+
+    function stopRunToIdle() {
+      gameState = 'idle';
+      setBuzzState(false, false);
+    }
+
+    window.startCurrentLevel = function() {
+      ensureBuzzers();
+      setImmersiveMode(true);
+      level = LEVELS[currentLevelIdx];
+      runElapsed = 0;
+      roadDist = 0;
+      seedPhaseL = Math.random() * 6.28;
+      seedPhaseR = Math.random() * 6.28;
+
+      carL.x = getRoadCenterX('left', 0);
+      carL.vx = 0; carL.angle = 0; carL.off = false;
+      carR.x = getRoadCenterX('right', 0);
+      carR.vx = 0; carR.angle = 0; carR.off = false;
+
+      inTimeL = 0; inTimeR = 0; totalTime = 0;
+      exitsL = 0; exitsR = 0;
+      prevOffL = false; prevOffR = false;
+      integrity = 100;
+      cleanStreak = 0; bestStreak = 0;
+      shakeAmt = 0; windForce = 0;
+      sparks.length = 0;
+
+      document.getElementById('stage-overlay').classList.add('hidden');
+      if (window.innerWidth <= 780) {
+        document.getElementById('stage-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      gameState = 'countdown';
+      countdownVal = 3;
+      countdownTimer = 0.85;
+      playBeep(440, 0.14, 0.14, 'triangle');
+    };
+
+    async function finishRun(koReason) {
+      gameState = 'ended';
+      setBuzzState(false, false);
+
+      const accL = totalTime > 0 ? (inTimeL / totalTime) * 100 : 0;
+      const accR = totalTime > 0 ? (inTimeR / totalTime) * 100 : 0;
+      const passedNow = !koReason && accL >= level.minAcc && accR >= level.minAcc;
+
+      if (passedNow && !selectedPilot) {
+        saveGuestPassedLevel(level.id);
+        updatePilotBanner();
+        renderLevelCards();
+      }
+      playResultJingle(passedNow);
+
+      const nextExists = currentLevelIdx < LEVELS.length - 1;
+      const bonusTotal = getPilotBonus();
+
+      const funnyWin = [
+        '¡Buen comienzo! La DGT ya te mira con mejores ojos.',
+        '¡Reflejos finos! Ya controlas las dos manos con soltura.',
+        '¡Brutal! Ni con lluvia ni con chicanes te sacan del asfalto.',
+        '¡Nivel Alien desbloqueado! Tu comodín de SR sube como la espuma.'
+      ][Math.min(3, Math.floor(currentLevelIdx / 2.6))];
+
+      const funnyFail = koReason
+        ? '¡Integridad a 0%! Te has comido más grava que asfalto — a practicar otra vez.'
+        : (accL < level.minAcc && accR < level.minAcc
+          ? 'Ambas manos por debajo del mínimo. ¡Respira hondo y coordina esos pulgares!'
+          : (accL < level.minAcc
+            ? `La mano derecha clavada (${accR.toFixed(1)}%), pero la izquierda te vendió (${accL.toFixed(1)}%).`
+            : `La mano izquierda perfecta (${accL.toFixed(1)}%), pero la derecha se fue de paseo (${accR.toFixed(1)}%).`));
+
+      const syncInitial = passedNow
+        ? (selectedPilot
+          ? `<div class="ov-sync-msg" id="ov-sync-msg">⏳ Guardando +0.5 SR para ${esc(selectedPilot.nombre)} en Supabase...</div>`
+          : `<div class="ov-sync-msg warn" id="ov-sync-msg">⚠️ Modo invitado: elige tu piloto arriba si quieres sumar +0.5 SR real en el servidor.</div>`)
+        : '';
+
+      const card = document.getElementById('ov-card');
+      card.innerHTML = `
+        <div class="stamp-verdict ${passedNow ? '' : 'fail'}">${passedNow ? '✅ APTO · +0.5 SR' : '❌ NO APTO'}</div>
+        <div class="ov-title">Nivel ${level.id}: ${esc(level.name)}</div>
+        <div class="ov-desc">${esc(passedNow ? funnyWin : funnyFail)}</div>
+        ${syncInitial}
+        <div class="ov-stats">
+          <div class="ov-stat">
+            <span class="ov-stat-v" style="color:${accL >= level.minAcc ? '#4ade80' : '#f87171'};">${accL.toFixed(1)}%</span>
+            <span class="ov-stat-k">Mano Izq (${exitsL} sal.)</span>
+          </div>
+          <div class="ov-stat">
+            <span class="ov-stat-v" style="color:${accR >= level.minAcc ? '#4ade80' : '#f87171'};">${accR.toFixed(1)}%</span>
+            <span class="ov-stat-k">Mano Der (${exitsR} sal.)</span>
+          </div>
+          <div class="ov-stat">
+            <span class="ov-stat-v" id="ov-bonus-val" style="color:var(--cyan);">+${fmtPsico(bonusTotal)} / 5</span>
+            <span class="ov-stat-k">Comodín Total</span>
+          </div>
+        </div>
+        <div class="ov-actions">
+          <button type="button" class="btn-sec" onclick="exitImmersiveMode()">☰ Niveles</button>
+          <button type="button" class="btn-sec" onclick="startCurrentLevel()">↻ Repetir Nivel ${level.id}</button>
+          ${passedNow && nextExists
+            ? `<button type="button" class="btn-go" id="btn-next-lvl" onclick="goToNextLevel()">Siguiente: Nivel ${level.id + 1} →</button>`
+            : (passedNow ? `<button type="button" class="btn-go" onclick="exitImmersiveMode()">🏆 ¡10/10 Completado!</button>` : '')}
+        </div>
+      `;
+      document.getElementById('stage-overlay').classList.remove('hidden');
+
+      if (passedNow && selectedPilot) {
+        const res = await claimLevelInSupabase(level.id);
+        const msgEl = document.getElementById('ov-sync-msg');
+        const bvEl = document.getElementById('ov-bonus-val');
+        if (bvEl) bvEl.textContent = `+${fmtPsico(getPilotBonus())} / 5`;
+        if (msgEl) {
+          if (res && res.ok) {
+            if (Number(res.gained || 0) > 0) {
+              msgEl.className = 'ov-sync-msg';
+              msgEl.textContent = `☁️ ¡Guardado! +${fmtPsico(res.gained)} SR añadido a ${selectedPilot.nombre} (Saldo real: +${fmtPsico(res.sr_psico)}/5).`;
+            } else if (res.capped) {
+              msgEl.className = 'ov-sync-msg warn';
+              msgEl.textContent = `☁️ Nivel superado, pero ya tienes el máximo (+5/5) en tu bolsillo de SR.`;
+            } else if (res.already_claimed) {
+              msgEl.className = 'ov-sync-msg';
+              msgEl.textContent = `☁️ Ya habías cobrado este nivel esta semana (Saldo actual: +${fmtPsico(res.sr_psico)}/5).`;
+            } else {
+              msgEl.className = 'ov-sync-msg';
+              msgEl.textContent = `☁️ Sincronizado (Saldo actual: +${fmtPsico(res.sr_psico)}/5).`;
+            }
+          } else {
+            msgEl.className = 'ov-sync-msg err';
+            msgEl.textContent = `⚠️ No se pudo guardar en Supabase: ${(res && res.error) || 'revisa conexión o actualización SQL'}`;
+          }
+        }
+      }
+    }
+
+    window.goToNextLevel = function() {
+      if (currentLevelIdx < LEVELS.length - 1) {
+        currentLevelIdx++;
+        renderLevelCards();
+        showBriefing();
+      }
+    };
+
+    // =========================================================================
+    // UPDATE & RENDER LOOP (60 FPS)
+    // =========================================================================
+    let lastTs = performance.now();
+
+    function update(dt) {
+      const gp = pollGamepad();
+
+      if (gameState === 'countdown') {
+        countdownTimer -= dt;
+        if (countdownTimer <= 0) {
+          countdownVal--;
+          if (countdownVal > 0) {
+            countdownTimer = 0.85;
+            playBeep(440, 0.14, 0.14, 'triangle');
+          } else {
+            gameState = 'running';
+            playBeep(880, 0.28, 0.18, 'triangle');
+          }
+        }
+        return;
+      }
+
+      if (gameState !== 'running') {
+        // Suave desplazamiento decorativo en reposo
+        roadDist += 80 * dt;
+        return;
+      }
+
+      runElapsed += dt;
+      // Velocidad progresiva dentro del propio nivel (+16% hacia el final)
+      const prog = Math.min(1, runElapsed / level.duration);
+      const curSpeed = level.speed * (1 + prog * 0.16);
+      roadDist += curSpeed * dt;
+
+      // Viento lateral periódico en niveles 4 y 5
+      windForce = level.wind > 0 ? Math.sin(runElapsed * 1.15) * level.wind : 0;
+
+      // Control Coche Izquierdo
+      let dirL = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+      if (gp.axL !== 0) dirL = gp.axL;
+      if (touchTarget.left !== null) {
+        const diff = touchTarget.left - carL.x;
+        carL.vx += (diff * 11 - carL.vx) * Math.min(1, dt * (10 + level.friction * 40));
+      } else {
+        const targetVxL = dirL * level.steerSpeed + windForce;
+        carL.vx += (targetVxL - carL.vx) * Math.min(1, dt / Math.max(0.04, 0.28 - level.friction));
+      }
+      carL.x += carL.vx * dt;
+      carL.x = Math.max(24, Math.min(HALF_W - 24, carL.x));
+      carL.angle = Math.max(-0.36, Math.min(0.36, carL.vx / 620));
+
+      // Control Coche Derecho
+      let dirR = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (gp.axR !== 0) dirR = gp.axR;
+      if (touchTarget.right !== null) {
+        const diff = touchTarget.right - carR.x;
+        carR.vx += (diff * 11 - carR.vx) * Math.min(1, dt * (10 + level.friction * 40));
+      } else {
+        const targetVxR = dirR * level.steerSpeed + windForce;
+        carR.vx += (targetVxR - carR.vx) * Math.min(1, dt / Math.max(0.04, 0.28 - level.friction));
+      }
+      carR.x += carR.vx * dt;
+      carR.x = Math.max(HALF_W + 24, Math.min(W - 24, carR.x));
+      carR.angle = Math.max(-0.36, Math.min(0.36, carR.vx / 620));
+
+      // Sincronizar perillas táctiles cuando se usa teclado/mando
+      if (touchTarget.left === null) {
+        const nL = (carL.x - 24) / (HALF_W - 48);
+        document.getElementById('knob-left').style.left = `${(10 + nL * 80).toFixed(1)}%`;
+      }
+      if (touchTarget.right === null) {
+        const nR = (carR.x - (HALF_W + 24)) / (HALF_W - 48);
+        document.getElementById('knob-right').style.left = `${(10 + nR * 80).toFixed(1)}%`;
+      }
+
+      // Evaluar si ambos coches están dentro de su asfalto
+      const rw = getRoadHalfWidth(roadDist);
+      const cL = getRoadCenterX('left', roadDist);
+      const cR = getRoadCenterX('right', roadDist);
+      const margin = rw - 11; // el coche debe ir bien metido dentro de los pianos
+
+      carL.off = Math.abs(carL.x - cL) > margin;
+      carR.off = Math.abs(carR.x - cR) > margin;
+
+      totalTime += dt;
+      if (!carL.off) inTimeL += dt;
+      if (!carR.off) inTimeR += dt;
+
+      if (carL.off && !prevOffL) exitsL++;
+      if (carR.off && !prevOffR) exitsR++;
+      prevOffL = carL.off;
+      prevOffR = carR.off;
+
+      if (carL.off || carR.off) {
+        const mult = (carL.off && carR.off) ? 1.55 : 1.0;
+        integrity = Math.max(0, integrity - level.drainRate * mult * dt);
+        cleanStreak = 0;
+        shakeAmt = Math.min(7, shakeAmt + dt * 26);
+        if (carL.off) spawnSparks(carL.x, CAR_Y + 8, '#ff5555');
+        if (carR.off) spawnSparks(carR.x, CAR_Y + 8, '#ffaa00');
+      } else {
+        integrity = Math.min(100, integrity + level.healRate * dt);
+        cleanStreak += dt;
+        if (cleanStreak > bestStreak) bestStreak = cleanStreak;
+        shakeAmt = Math.max(0, shakeAmt - dt * 22);
+      }
+
+      setBuzzState(carL.off, carR.off);
+
+      // Actualizar partículas
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+      if (level.rain) {
+        for (const r of raindrops) {
+          r.y += r.vy * dt;
+          r.x += (windForce * 0.45 - 35) * dt;
+          if (r.y > H) { r.y = -20; r.x = Math.random() * W; }
+          if (r.x < 0) r.x += W;
+          if (r.x > W) r.x -= W;
+        }
+      }
+
+      // Actualizar HUD
+      const rem = Math.max(0, level.duration - runElapsed);
+      document.getElementById('hud-timer').textContent = `00:${rem.toFixed(1).padStart(4, '0')}`;
+      const pL = totalTime > 0 ? (inTimeL / totalTime) * 100 : 100;
+      const pR = totalTime > 0 ? (inTimeR / totalTime) * 100 : 100;
+      const elL = document.getElementById('hud-left-pct');
+      const elR = document.getElementById('hud-right-pct');
+      elL.textContent = `${pL.toFixed(1)}%`;
+      elR.textContent = `${pR.toFixed(1)}%`;
+      elL.classList.toggle('bad', carL.off || pL < level.minAcc);
+      elR.classList.toggle('bad', carR.off || pR < level.minAcc);
+
+      const intBar = document.getElementById('hud-integrity');
+      intBar.style.width = `${integrity.toFixed(1)}%`;
+      intBar.className = 'integrity-fill' + (integrity < 30 ? ' crit' : (integrity < 60 ? ' warn' : ''));
+      document.getElementById('hud-integrity-txt').textContent = `${Math.round(integrity)}%`;
+
+      // Fin por KO o por tiempo cumplido
+      if (integrity <= 0) {
+        finishRun('integrity_ko');
+      } else if (runElapsed >= level.duration) {
+        finishRun(null);
+      }
+    }
+
+    function drawRoadSide(side, accentHex) {
+      const step = 10;
+      const pts = [];
+      for (let y = -20; y <= H + 20; y += step) {
+        const d = roadDist + (CAR_Y - y);
+        const cx = getRoadCenterX(side, d);
+        const hw = getRoadHalfWidth(d);
+        pts.push({ y, cx, hw, d });
+      }
+
+      // 1. Pianos exteriores rojos/blancos
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const stripe = Math.floor(a.d / 28) % 2 === 0;
+        ctx.fillStyle = stripe ? '#dc2626' : '#f1f5f9';
+        // Piano izquierdo
+        ctx.beginPath();
+        ctx.moveTo(a.cx - a.hw - 7, a.y);
+        ctx.lineTo(a.cx - a.hw + 1, a.y);
+        ctx.lineTo(b.cx - b.hw + 1, b.y);
+        ctx.lineTo(b.cx - b.hw - 7, b.y);
+        ctx.closePath();
+        ctx.fill();
+        // Piano derecho
+        ctx.beginPath();
+        ctx.moveTo(a.cx + a.hw - 1, a.y);
+        ctx.lineTo(a.cx + a.hw + 7, a.y);
+        ctx.lineTo(b.cx + b.hw + 7, b.y);
+        ctx.lineTo(b.cx + b.hw - 1, b.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2. Cinta de asfalto oscuro
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.cx - p.hw, p.y) : ctx.lineTo(p.cx - p.hw, p.y));
+      for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i].cx + pts[i].hw, pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = level.rain ? '#131d30' : '#182235';
+      ctx.fill();
+
+      // 3. Línea central discontinua
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if (Math.floor(a.d / 34) % 2 === 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+          ctx.beginPath();
+          ctx.moveTo(a.cx, a.y);
+          ctx.lineTo(b.cx, b.y);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Líneas laterales neón finas
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.55;
+      [-1, 1].forEach(dir => {
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = p.cx + dir * (p.hw - 1);
+          i === 0 ? ctx.moveTo(x, p.y) : ctx.lineTo(x, p.y);
+        });
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function drawCar(car, bodyCol, glowCol, label) {
+      ctx.save();
+      ctx.translate(car.x, CAR_Y);
+      ctx.rotate(car.angle);
+
+      // Cono de faros hacia delante
+      const beamH = level.night ? 230 : 95;
+      const beam = ctx.createLinearGradient(0, -18, 0, -beamH);
+      beam.addColorStop(0, level.night ? 'rgba(254, 249, 195, 0.48)' : 'rgba(255, 255, 255, 0.16)');
+      beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(-9, -18);
+      ctx.lineTo(-42, -beamH);
+      ctx.lineTo(42, -beamH);
+      ctx.lineTo(9, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      // Halo de estado (verde/color normal vs rojo alerta)
+      ctx.shadowColor = car.off ? '#ef4444' : glowCol;
+      ctx.shadowBlur = car.off ? 24 : 14;
+
+      // Ruedas
+      ctx.fillStyle = '#090d16';
+      [[-12, -13], [8, -13], [-12, 7], [8, 7]].forEach(([rx, ry]) => {
+        ctx.fillRect(rx, ry, 4.5, 9);
+      });
+
+      // Carrocería GT vista cenital
+      ctx.fillStyle = car.off ? '#ef4444' : bodyCol;
+      ctx.beginPath();
+      ctx.roundRect(-10.5, -20, 21, 40, 6);
+      ctx.fill();
+
+      // Parabrisas / cabina
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0b1220';
+      ctx.beginPath();
+      ctx.roundRect(-7, -7, 14, 15, 3);
+      ctx.fill();
+
+      // Alerón trasero
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-12, 16, 24, 4);
+
+      // Faros delanteros y luces de freno
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-8, -20, 4, 2.5);
+      ctx.fillRect(4, -20, 4, 2.5);
+      ctx.fillStyle = car.off ? '#ff0000' : '#ef4444';
+      ctx.fillRect(-8, 18.5, 5, 2);
+      ctx.fillRect(3, 18.5, 5, 2);
+
+      // Letra L / R en el techo
+      ctx.fillStyle = '#fff';
+      ctx.font = '900 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 1);
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+      if (shakeAmt > 0.2) {
+        ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
+      }
+
+      // Fondo exterior (hierba/grava oscura)
+      ctx.fillStyle = '#09101d';
+      ctx.fillRect(0, 0, W, H);
+
+      // Bandas sutiles de velocidad en el exterior
+      const bgOff = roadDist % 48;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
+      for (let y = -48 + bgOff; y < H; y += 48) {
+        ctx.fillRect(0, y, W, 24);
+      }
+
+      // Dibujar las 2 carreteras
+      drawRoadSide('left', '#00ffcc');
+      drawRoadSide('right', '#f472b6');
+
+      // Muro divisor central entre pista izquierda y derecha
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(HALF_W - 4, 0, 8, H);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(HALF_W - 1, 0, 2, H);
+
+      // Coches
+      drawCar(carL, '#06b6d4', '#00ffcc', 'L');
+      drawCar(carR, '#c026d3', '#f472b6', 'R');
+
+      // Efecto noche (viñeta oscura perforada alrededor de los faros)
+      if (level.night) {
+        ctx.save();
+        const nightCanvas = render._nc || (render._nc = Object.assign(document.createElement('canvas'), { width: W, height: H }));
+        const nctx = nightCanvas.getContext('2d');
+        nctx.clearRect(0, 0, W, H);
+        nctx.fillStyle = 'rgba(2, 5, 14, 0.84)';
+        nctx.fillRect(0, 0, W, H);
+        nctx.globalCompositeOperation = 'destination-out';
+        [carL, carR].forEach(c => {
+          const g = nctx.createRadialGradient(c.x, CAR_Y - 70, 20, c.x, CAR_Y - 70, 210);
+          g.addColorStop(0, 'rgba(0,0,0,1)');
+          g.addColorStop(0.55, 'rgba(0,0,0,0.85)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          nctx.fillStyle = g;
+          nctx.beginPath();
+          nctx.arc(c.x, CAR_Y - 70, 210, 0, Math.PI * 2);
+          nctx.fill();
+        });
+        nctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(nightCanvas, 0, 0);
+        ctx.restore();
+      }
+
+      // Lluvia
+      if (level.rain) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (const r of raindrops) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x + (windForce * 0.04 - 3), r.y + r.len);
+        }
+        ctx.stroke();
+      }
+
+      // Chispas de salida de pista
+      for (const s of sparks) {
+        ctx.fillStyle = s.col;
+        ctx.globalAlpha = Math.max(0, s.life * 2.5);
+        ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      // Indicador de viento lateral en pantalla
+      if (gameState === 'running' && Math.abs(windForce) > 25) {
+        const arrow = windForce > 0 ? '💨 VIENTO →' : '← VIENTO 💨';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.beginPath(); ctx.roundRect(HALF_W - 62, 12, 124, 24, 12); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 12px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(arrow, HALF_W, 24);
+      }
+
+      // Racha perfecta
+      if (gameState === 'running' && cleanStreak >= 5) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath(); ctx.roundRect(HALF_W - 58, H - 36, 116, 24, 12); ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.font = '900 12px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🔥 ${cleanStreak.toFixed(0)}s limpio`, HALF_W, H - 24);
+      }
+
+      // Alerta roja en bordes si alguna mano está fuera
+      if (gameState === 'running' && carL.off) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+        ctx.fillRect(0, 0, HALF_W, H);
+      }
+      if (gameState === 'running' && carR.off) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+        ctx.fillRect(HALF_W, 0, HALF_W, H);
+      }
+
+      // Semáforo cuenta atrás
+      if (gameState === 'countdown') {
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.55)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = countdownVal === 1 ? '#facc15' : '#ef4444';
+        ctx.font = '900 96px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(countdownVal), HALF_W, H / 2);
+      }
+
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Arranque
+    renderLevelCards();
+    showBriefing();
+    fetchPilots();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
