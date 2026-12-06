@@ -1190,28 +1190,30 @@
       if (isLive) {
         const pCnt = Number(hb.players_count || 0);
         const pMax = Number(hb.max_players || 24);
-        const trk = hb.track_name ? fmtTrack(hb.track_name) : (hb.server_name || 'Sala activa');
-        const info = [hb.vehicle_class, hb.stage].filter(Boolean).join(' · ');
+        const srvName = String(hb.server_name || '').trim() || 'UNES (Adictos al Gas)';
+        const rawTrk = String(hb.track_name || '').trim();
+        const trk = (rawTrk && rawTrk !== '0' && rawTrk !== '-1') ? fmtTrack(rawTrk) : '';
+        const info = [trk, hb.vehicle_class, hb.stage].filter(Boolean).join(' · ');
         if (topDot) topDot.className = 'dot on';
-        if (topTxt) topTxt.textContent = `Sala abierta · ${pCnt}/${pMax}`;
+        if (topTxt) topTxt.textContent = `Activo · ${pCnt}/${pMax}`;
         if (hState) {
           hState.className = 'srv-state on';
-          hState.innerHTML = `<span class="dot on"></span><span>Sala abierta en vivo</span>`;
+          hState.innerHTML = `<span class="dot on"></span><span>${esc(srvName)}</span>`;
         }
-        if (hDetail) hDetail.textContent = `${trk}${info ? ' · ' + info : ''}`;
+        if (hDetail) hDetail.textContent = info || 'Lobby listo · Automobilista 2';
         if (hBadge) { hBadge.className = 'srv-badge on'; hBadge.textContent = `${pCnt}/${pMax}`; }
       } else {
         const h = new Date().getHours();
-        const msg = h < 17 ? 'Próxima sesión: hoy 17:00h'
-                  : (h < 20 ? 'En pausa · Franja de tardes' : 'Fuera de horario (17:00h - 20:00h)');
+        const nextTxt = h < 17 ? 'Próxima sesión: hoy 17:00h'
+                  : (h < 20 ? 'En pausa · Horario 17:00h – 20:00h' : 'Próxima sesión: mañana 17:00h');
         if (topDot) topDot.className = 'dot';
-        if (topTxt) topTxt.textContent = h < 17 ? 'Hoy 17:00h – 20:00h' : 'Horario 17:00h – 20:00h';
+        if (topTxt) topTxt.textContent = 'Sin servidor activo';
         if (hState) {
           hState.className = 'srv-state';
-          hState.innerHTML = `<span class="dot"></span><span>${msg}</span>`;
+          hState.innerHTML = `<span class="dot"></span><span>Sin servidor activo</span>`;
         }
-        if (hDetail) hDetail.textContent = 'Pachangas limpias en Automobilista 2';
-        if (hBadge) { hBadge.className = 'srv-badge'; hBadge.textContent = '17–20h'; }
+        if (hDetail) hDetail.textContent = nextTxt;
+        if (hBadge) { hBadge.className = 'srv-badge'; hBadge.textContent = 'OFF'; }
       }
     }
 

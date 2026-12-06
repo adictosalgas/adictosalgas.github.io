@@ -337,6 +337,50 @@
     .ams2-srv-foot.live-green .ams2-srv-foot-sub {
       color: #d1fae5;
     }
+    .ams2-srv-join {
+      display: none;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(16, 185, 129, 0.22);
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .ams2-srv-join.visible {
+      display: flex;
+    }
+    .ams2-join-btn {
+      flex: 1 1 0;
+      min-width: 72px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-decoration: none;
+      color: #ecfdf5;
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      transition: background 0.15s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .ams2-join-btn:hover {
+      background: rgba(16, 185, 129, 0.38);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .ams2-join-btn.vr {
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .ams2-join-btn.vr:hover {
+      background: rgba(56, 189, 248, 0.34);
+      color: #fff;
+    }
     .ams2-silver-btn {
       display: block;
       width: 100%;
@@ -3521,6 +3565,11 @@
         <div class="ams2-srv-foot" id="sb-srv-bar">
           <span class="ams2-srv-foot-main" id="sb-srv-foot-main">Horario habitual: 17:00h – 20:00h</span>
           <span class="ams2-srv-foot-sub" id="sb-srv-foot-sub">Sesiones diarias en AMS2</span>
+          <div class="ams2-srv-join" id="sb-srv-join">
+            <a href="steam://rungameid/1066890" class="ams2-join-btn" id="sb-join-normal" title="Abrir Automobilista 2 (Normal)">🖥️ Normal</a>
+            <a href="steam://launch/1066890/vr" class="ams2-join-btn vr" id="sb-join-steamvr" title="Abrir Automobilista 2 en SteamVR">🥽 SteamVR</a>
+            <a href="steam://launch/1066890/othervr" class="ams2-join-btn vr" id="sb-join-oculus" title="Abrir Automobilista 2 en Oculus / OpenXR">🥽 Oculus</a>
+          </div>
         </div>
       </div>
 
@@ -5426,6 +5475,8 @@
       const bar = document.getElementById('sb-srv-bar');
       const footMain = document.getElementById('sb-srv-foot-main');
       const footSub = document.getElementById('sb-srv-foot-sub');
+      const joinBox = document.getElementById('sb-srv-join');
+      const joinNormal = document.getElementById('sb-join-normal');
       if (!stWrap || !stTxt || !bar) return;
 
       const nowSec = Math.floor(Date.now() / 1000);
@@ -5435,34 +5486,47 @@
       if (hbFresh) {
         const pCnt = Number(hb.players_count || 0);
         const pMax = Number(hb.max_players || 24);
-        const trk = hb.track_name ? fmtTrackPretty(hb.track_name) : '';
+        const srvName = String(hb.server_name || '').trim() || 'UNES (Adictos al Gas)';
+        const rawTrk = String(hb.track_name || '').trim();
+        const trk = (rawTrk && rawTrk !== '0' && rawTrk !== '-1') ? fmtTrackPretty(rawTrk) : '';
         const cls = hb.vehicle_class ? String(hb.vehicle_class).trim() : '';
         const stg = hb.stage ? String(hb.stage).trim() : '';
+        const lid = String(hb.lobby_id || '').trim();
 
         stWrap.classList.add('online');
-        stTxt.textContent = `Sala abierta · ${pCnt}/${pMax}`;
+        stTxt.textContent = `Servidor activo · ${pCnt}/${pMax} pilotos`;
         bar.className = 'ams2-srv-foot live-green';
-        if (footMain) footMain.textContent = trk || hb.server_name || 'UNES · Sala activa';
+        if (footMain) footMain.textContent = srvName;
         if (footSub) {
-          const detail = [cls, stg].filter(Boolean).join(' · ');
-          footSub.textContent = detail || 'Automobilista 2 · En línea';
+          const detail = [trk, cls, stg].filter(Boolean).join(' · ');
+          footSub.textContent = detail || 'Lobby listo · Esperando pilotos';
         }
+        if (joinNormal) {
+          if (/^\d{5,}$/.test(lid)) {
+            joinNormal.href = `steam://joinlobby/1066890/${lid}`;
+            joinNormal.title = `Unirse directo a ${srvName} por Steam`;
+          } else {
+            joinNormal.href = 'steam://rungameid/1066890';
+            joinNormal.title = `Abrir Automobilista 2 (Normal) · Busca "${srvName}"`;
+          }
+        }
+        if (joinBox) joinBox.classList.add('visible');
       } else {
         const h = new Date().getHours();
+        const nowStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
         stWrap.classList.remove('online');
         bar.className = 'ams2-srv-foot';
+        if (joinBox) joinBox.classList.remove('visible');
+        stTxt.textContent = 'Sin servidor activo';
         if (h < 17) {
-          stTxt.textContent = 'Próxima sesión: hoy 17:00h';
-          if (footMain) footMain.textContent = 'Horario habitual: 17:00h – 20:00h';
-          if (footSub) footSub.textContent = 'Pachangas diarias en AMS2';
+          if (footMain) footMain.textContent = 'Próxima sesión: hoy 17:00h';
+          if (footSub) footSub.textContent = `Comprobado ${nowStr} · Horario 17:00h – 20:00h`;
         } else if (h < 20) {
-          stTxt.textContent = 'En pausa · Horario de tardes';
-          if (footMain) footMain.textContent = 'Franja habitual: 17:00h – 20:00h';
-          if (footSub) footSub.textContent = 'Comprobando apertura en vivo';
+          if (footMain) footMain.textContent = 'En pausa · Franja de tardes';
+          if (footSub) footSub.textContent = `Comprobado ${nowStr} · Esperando apertura`;
         } else {
-          stTxt.textContent = 'Fuera de horario (17:00h - 20:00h)';
           if (footMain) footMain.textContent = 'Próxima sesión: mañana 17:00h';
-          if (footSub) footSub.textContent = 'Pachangas diarias en AMS2';
+          if (footSub) footSub.textContent = `Comprobado ${nowStr} · Horario 17:00h – 20:00h`;
         }
       }
     }
