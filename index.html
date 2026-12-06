@@ -381,6 +381,84 @@
       background: rgba(56, 189, 248, 0.34);
       color: #fff;
     }
+    .join-srv-modal {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+    .join-srv-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #6ee7b7;
+      margin-bottom: 4px;
+    }
+    .join-srv-sub {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+    }
+    .join-srv-pwd {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 12px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .join-srv-pwd:focus { border-color: #34d399; }
+    .join-vr-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .join-vr-opt {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .join-vr-opt.active {
+      background: linear-gradient(135deg, var(--purple), var(--magenta));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+    }
+    .join-srv-go {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #042f2e;
+      background: linear-gradient(135deg, #34d399, #10b981);
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: filter 0.15s;
+    }
+    .join-srv-go:hover { filter: brightness(1.08); }
     .ams2-silver-btn {
       display: block;
       width: 100%;
@@ -3566,9 +3644,9 @@
           <span class="ams2-srv-foot-main" id="sb-srv-foot-main">Horario habitual: 17:00h – 20:00h</span>
           <span class="ams2-srv-foot-sub" id="sb-srv-foot-sub">Sesiones diarias en AMS2</span>
           <div class="ams2-srv-join" id="sb-srv-join">
-            <a href="steam://rungameid/1066890" class="ams2-join-btn" id="sb-join-normal" title="Abrir Automobilista 2 (Normal)">🖥️ Normal</a>
-            <a href="steam://launch/1066890/vr" class="ams2-join-btn vr" id="sb-join-steamvr" title="Abrir Automobilista 2 en SteamVR">🥽 SteamVR</a>
-            <a href="steam://launch/1066890/othervr" class="ams2-join-btn vr" id="sb-join-oculus" title="Abrir Automobilista 2 en Oculus / OpenXR">🥽 Oculus</a>
+            <button type="button" class="ams2-join-btn" id="sb-join-normal" onclick="openJoinServerModal('')" title="Entrar en modo pantalla normal">🖥️ Normal</button>
+            <button type="button" class="ams2-join-btn vr" id="sb-join-steamvr" onclick="openJoinServerModal('-openvr')" title="Entrar en SteamVR">🥽 SteamVR</button>
+            <button type="button" class="ams2-join-btn vr" id="sb-join-oculus" onclick="openJoinServerModal('-oculus')" title="Entrar en Oculus VR">🥽 Oculus</button>
           </div>
         </div>
       </div>
@@ -3718,6 +3796,22 @@
   <!-- ================= MODAL DETALLE DE COMBO ================= -->
   <div class="modal-overlay" id="combo-detail-modal">
     <div class="combo-detail-modal" id="combo-detail-content"></div>
+  </div>
+
+  <!-- ================= MODAL ENTRAR AL SERVIDOR (STEAM NORMAL / VR) ================= -->
+  <div class="modal-overlay" id="join-server-modal" onclick="if(event.target===this) closeJoinServerModal()">
+    <div class="join-srv-modal">
+      <button type="button" class="profile-close" onclick="closeJoinServerModal()" title="Cerrar">✕</button>
+      <div class="join-srv-title" id="jsm-room-name">UNES (Adictos al Gas)</div>
+      <div class="join-srv-sub" id="jsm-sub">Introduce la contraseña de la sala (si tiene)</div>
+      <input type="text" id="jsm-pwd" class="join-srv-pwd" autocomplete="off" placeholder="Contraseña (opcional)" onkeydown="if(event.key==='Enter') confirmJoinServer()">
+      <div class="join-vr-row" id="jsm-vr-row">
+        <button type="button" class="join-vr-opt active" data-vr="" onclick="selectJoinVrMode('')">🖥️ Normal</button>
+        <button type="button" class="join-vr-opt" data-vr="-openvr" onclick="selectJoinVrMode('-openvr')">🥽 SteamVR</button>
+        <button type="button" class="join-vr-opt" data-vr="-oculus" onclick="selectJoinVrMode('-oculus')">🥽 Oculus VR</button>
+      </div>
+      <button type="button" class="join-srv-go" onclick="confirmJoinServer()">🚀 ENTRAR AL SERVIDOR</button>
+    </div>
   </div>
 
   <script>
@@ -5476,7 +5570,6 @@
       const footMain = document.getElementById('sb-srv-foot-main');
       const footSub = document.getElementById('sb-srv-foot-sub');
       const joinBox = document.getElementById('sb-srv-join');
-      const joinNormal = document.getElementById('sb-join-normal');
       if (!stWrap || !stTxt || !bar) return;
 
       const nowSec = Math.floor(Date.now() / 1000);
@@ -5491,24 +5584,19 @@
         const trk = (rawTrk && rawTrk !== '0' && rawTrk !== '-1') ? fmtTrackPretty(rawTrk) : '';
         const cls = hb.vehicle_class ? String(hb.vehicle_class).trim() : '';
         const stg = hb.stage ? String(hb.stage).trim() : '';
-        const lid = String(hb.lobby_id || '').trim();
 
         stWrap.classList.add('online');
         stTxt.textContent = `Servidor activo · ${pCnt}/${pMax} pilotos`;
         bar.className = 'ams2-srv-foot live-green';
-        if (footMain) footMain.textContent = srvName;
+        if (footMain) {
+          footMain.textContent = srvName;
+          footMain.style.cursor = 'pointer';
+          footMain.title = 'Clic para entrar a la sala';
+          footMain.onclick = () => openJoinServerModal('');
+        }
         if (footSub) {
           const detail = [trk, cls, stg].filter(Boolean).join(' · ');
           footSub.textContent = detail || 'Lobby listo · Esperando pilotos';
-        }
-        if (joinNormal) {
-          if (/^\d{5,}$/.test(lid)) {
-            joinNormal.href = `steam://joinlobby/1066890/${lid}`;
-            joinNormal.title = `Unirse directo a ${srvName} por Steam`;
-          } else {
-            joinNormal.href = 'steam://rungameid/1066890';
-            joinNormal.title = `Abrir Automobilista 2 (Normal) · Busca "${srvName}"`;
-          }
         }
         if (joinBox) joinBox.classList.add('visible');
       } else {
@@ -5517,6 +5605,7 @@
         stWrap.classList.remove('online');
         bar.className = 'ams2-srv-foot';
         if (joinBox) joinBox.classList.remove('visible');
+        if (footMain) { footMain.style.cursor = ''; footMain.onclick = null; footMain.title = ''; }
         stTxt.textContent = 'Sin servidor activo';
         if (h < 17) {
           if (footMain) footMain.textContent = 'Próxima sesión: hoy 17:00h';
@@ -5530,6 +5619,69 @@
         }
       }
     }
+
+    let JOIN_VR_MODE = '';
+
+    window.selectJoinVrMode = function(mode) {
+      JOIN_VR_MODE = mode || '';
+      document.querySelectorAll('#jsm-vr-row .join-vr-opt').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-vr') === JOIN_VR_MODE);
+      });
+    };
+
+    window.openJoinServerModal = function(preselectMode) {
+      const hb = LIVE_SRV_STATUS || {};
+      const srvName = String(hb.server_name || '').trim() || 'UNES (Adictos al Gas)';
+      const ip = String(hb.server_ip || '').trim();
+      const port = Number(hb.server_port || 27015);
+      const hasPwd = Boolean(hb.has_password);
+
+      const titleEl = document.getElementById('jsm-room-name');
+      const subEl = document.getElementById('jsm-sub');
+      const pwdEl = document.getElementById('jsm-pwd');
+      if (titleEl) titleEl.textContent = srvName;
+      if (subEl) {
+        if (ip) {
+          subEl.textContent = hasPwd
+            ? `Conexión directa (${ip}:${port}) · Esta sala requiere contraseña`
+            : `Conexión directa (${ip}:${port}) · Contraseña opcional`;
+        } else {
+          subEl.textContent = 'Introduce la contraseña (si tiene) · Requiere SD_SERRA v1.2.80 para IP directa';
+        }
+      }
+      if (pwdEl) {
+        pwdEl.placeholder = hasPwd ? 'Introduce la contraseña de la sala' : 'Contraseña (opcional)';
+        try { pwdEl.value = sessionStorage.getItem('unes_last_room_pwd') || ''; } catch { pwdEl.value = ''; }
+      }
+      selectJoinVrMode(preselectMode || '');
+      document.getElementById('join-server-modal')?.classList.add('open');
+      setTimeout(() => pwdEl?.focus(), 60);
+    };
+
+    window.closeJoinServerModal = function() {
+      document.getElementById('join-server-modal')?.classList.remove('open');
+    };
+
+    window.confirmJoinServer = function() {
+      const hb = LIVE_SRV_STATUS || {};
+      const ip = String(hb.server_ip || '').trim();
+      const port = Number(hb.server_port || 27015);
+      const pwdEl = document.getElementById('jsm-pwd');
+      const pwd = pwdEl ? pwdEl.value.trim() : '';
+      try { if (pwd) sessionStorage.setItem('unes_last_room_pwd', pwd); } catch {}
+      closeJoinServerModal();
+
+      const args = [];
+      if (JOIN_VR_MODE) args.push(JOIN_VR_MODE);
+      if (ip) args.push(`-connect ${ip}:${port}`);
+      if (pwd) args.push(`-password "${pwd}"`);
+
+      if (args.length > 0) {
+        window.location.href = `steam://run/1066890//${args.join(' ')}`;
+      } else {
+        window.location.href = 'steam://rungameid/1066890';
+      }
+    };
 
     window.toggleSidebarCardMobile = function(cardId) {
       if (window.innerWidth > 780) return;
