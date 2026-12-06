@@ -1775,9 +1775,10 @@
       position: relative;
       display: grid;
       grid-template-columns: 235px 1fr;
-      width: 860px;
+      grid-template-rows: minmax(0, 1fr);
+      width: 900px;
       max-width: 96vw;
-      max-height: 88vh;
+      max-height: 90vh;
       background: #0d0e13;
       border-radius: 22px;
       border: 1px solid rgba(168, 85, 247, 0.3);
@@ -1852,11 +1853,16 @@
     .steam-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; }
 
     .profile-main {
-      padding: 22px;
+      padding: 20px 22px;
+      min-height: 0;
+      max-height: 90vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+    }
+    .profile-main > * {
+      flex-shrink: 0;
     }
     .p-stats-grid {
       display: grid;
@@ -1877,8 +1883,96 @@
       background: rgba(255, 255, 255, 0.025);
       border: 1px solid var(--border-dim);
       border-radius: 12px;
-      max-height: 210px;
+      max-height: 240px;
       overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .p-fun-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .p-dna-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #e9d5ff;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(0, 255, 204, 0.14));
+      border: 1px solid rgba(168, 85, 247, 0.42);
+    }
+    .p-fun-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .p-fun-card {
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid var(--border-dim);
+      border-radius: 11px;
+      padding: 9px 11px;
+      min-width: 0;
+    }
+    .p-fun-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .p-fun-lbl {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+    .p-fun-val {
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-fun-sub {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-fun-link {
+      color: #e9d5ff;
+      cursor: pointer;
+      text-decoration: underline dotted rgba(192, 132, 252, 0.55);
+      text-underline-offset: 2px;
+    }
+    .p-fun-link:hover { color: #00ffcc; }
+    .p-fun-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .p-fun-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .p-fun-chip strong { color: #fff; font-weight: 800; }
+    @media (max-width: 560px) {
+      .p-fun-grid { grid-template-columns: 1fr; }
     }
     .p-list-row {
       display: flex;
@@ -2878,8 +2972,9 @@
     @media (max-width: 820px) {
       .inicio-grid-2 { grid-template-columns: 1fr; }
       .charts-grid { grid-template-columns: 1fr !important; }
-      .profile-modal { grid-template-columns: 1fr; max-height: 92vh; }
-      .profile-sidebar { border-right: none; border-bottom: 1px solid var(--border-dim); padding: 16px; }
+      .profile-modal { grid-template-columns: 1fr; grid-template-rows: auto; max-height: 92vh; overflow-y: auto; }
+      .profile-sidebar { border-right: none; border-bottom: 1px solid var(--border-dim); padding: 16px; overflow-y: visible; }
+      .profile-main { max-height: none; overflow-y: visible; }
     }
 
     @media (max-width: 780px) {
@@ -3778,6 +3873,7 @@
         <div style="height:125px;background:rgba(255,255,255,0.025);border:1px solid var(--border-dim);border-radius:12px;padding:10px;">
           <canvas id="profilePosChart"></canvas>
         </div>
+        <div id="mp-fun-wrap" style="display:flex;flex-direction:column;gap:8px;"></div>
         <div class="section-heading" style="margin-bottom:0;font-size:0.78rem;"><span class="dot-accent"></span> Últimas Carreras</div>
         <div class="p-list-box" id="mp-races-list"></div>
       </div>
@@ -6098,6 +6194,260 @@
       return job;
     }
 
+    function computePilotFunStats(sid, p, myRaces) {
+      const sidStr = String(sid);
+      const totalR = myRaces.length;
+
+      // 1. Remontadas (Qualy vs Carrera)
+      let deltaSum = 0, deltaCnt = 0;
+      let bestComeback = null; // { gain, qPos, rPos, track }
+      let finishedCnt = 0, dnfCnt = 0;
+      let bestFinish = null; // { pos, track }
+      let totalTimeMs = 0;
+      const trackMap = {};
+      const carMap = {};
+      const h2h = {}; // otherSid -> { wins, losses, name }
+
+      myRaces.forEach(({ race, res }) => {
+        const rPos = Number(res.position || 0);
+        const stLow = String(res.state || '').toLowerCase();
+        const isDnf = stLow.includes('dnf') || stLow.includes('retir') || stLow.includes('disqual') || stLow.includes('dq');
+        if (isDnf) dnfCnt++;
+        else if (rPos > 0) finishedCnt++;
+
+        const tt = Number(res.total_time_ms || 0);
+        if (tt > 0 && tt < 7200000) totalTimeMs += tt;
+
+        const trkKey = String(race.track_name || '').trim();
+        if (trkKey && rPos > 0) {
+          if (!trackMap[trkKey]) trackMap[trkKey] = { sum: 0, cnt: 0, pts: 0, best: 999 };
+          trackMap[trkKey].sum += rPos;
+          trackMap[trkKey].cnt++;
+          trackMap[trkKey].pts += Number(res.points_smippa || 0);
+          if (rPos < trackMap[trkKey].best) trackMap[trkKey].best = rPos;
+        }
+
+        const carKey = String(res.vehicle_name || race.vehicle_class || '').trim();
+        if (carKey) {
+          if (!carMap[carKey]) carMap[carKey] = { cnt: 0, sumPos: 0, validPos: 0, pts: 0 };
+          carMap[carKey].cnt++;
+          carMap[carKey].pts += Number(res.points_smippa || 0);
+          if (rPos > 0) { carMap[carKey].sumPos += rPos; carMap[carKey].validPos++; }
+        }
+
+        if (rPos > 0 && (!bestFinish || rPos < bestFinish.pos)) {
+          bestFinish = { pos: rPos, track: fmtTrackPretty(trkKey) };
+        }
+
+        // Qualy vs Race
+        const qList = getStageResults(race.race_uid, 'qualifying1');
+        const qRow = qList.find(x => String(x.steamid) === sidStr);
+        const qPos = qRow ? Number(qRow.position || 0) : 0;
+        if (qPos > 0 && rPos > 0) {
+          const gain = qPos - rPos;
+          deltaSum += gain;
+          deltaCnt++;
+          if (!bestComeback || gain > bestComeback.gain) {
+            bestComeback = { gain, qPos, rPos, track: fmtTrackPretty(trkKey) };
+          }
+        }
+
+        // Cara a cara en race1
+        if (rPos > 0) {
+          const rList = getStageResults(race.race_uid, 'race1');
+          rList.forEach(o => {
+            const oSid = String(o.steamid || '');
+            const oPos = Number(o.position || 0);
+            if (!oSid || oSid === sidStr || oPos <= 0) return;
+            if (!h2h[oSid]) {
+              const op = DB.pilotsBySid[oSid];
+              h2h[oSid] = { sid: oSid, name: (op && op.nombre) || o.nombre || 'Piloto', wins: 0, losses: 0 };
+            }
+            if (rPos < oPos) h2h[oSid].wins++;
+            else if (rPos > oPos) h2h[oSid].losses++;
+          });
+        }
+      });
+
+      // Mejor racha de Top-5 (en orden cronológico)
+      let curTop5 = 0, bestTop5 = 0;
+      [...myRaces].reverse().forEach(({ res }) => {
+        const pos = Number(res.position || 0);
+        if (pos > 0 && pos <= 5) { curTop5++; if (curTop5 > bestTop5) bestTop5 = curTop5; }
+        else curTop5 = 0;
+      });
+
+      // Circuito Talismán y Maldito (si hay >= 2 circuitos distintos)
+      const trackArr = Object.entries(trackMap).map(([k, v]) => ({
+        name: fmtTrackPretty(k), avg: v.sum / v.cnt, cnt: v.cnt, best: v.best
+      }));
+      let bestTrack = null, worstTrack = null;
+      if (trackArr.length >= 2) {
+        const byBest = [...trackArr].sort((a, b) => (a.avg - b.avg) || (b.cnt - a.cnt));
+        bestTrack = byBest[0];
+        const byWorst = [...trackArr].sort((a, b) => (b.avg - a.avg) || (b.cnt - a.cnt));
+        if (byWorst[0].name !== bestTrack.name) worstTrack = byWorst[0];
+      }
+
+      // Coche favorito
+      const carArr = Object.entries(carMap).map(([k, v]) => ({
+        name: k, cnt: v.cnt, avg: v.validPos > 0 ? (v.sumPos / v.validPos) : null
+      })).sort((a, b) => (b.cnt - a.cnt) || (b.pts || 0) - (a.pts || 0));
+      const favCar = carArr[0] || null;
+
+      // Némesis y Víctima (mínimo 3 carreras juntos para que sea un duelo real)
+      const h2hArr = Object.values(h2h).filter(x => (x.wins + x.losses) >= 3);
+      const nemesis = [...h2hArr].filter(x => x.losses > x.wins)
+        .sort((a, b) => ((b.losses - b.wins) - (a.losses - a.wins)) || (b.losses - a.losses))[0] || null;
+      const victim = [...h2hArr].filter(x => x.wins > x.losses)
+        .sort((a, b) => ((b.wins - b.losses) - (a.wins - a.losses)) || (b.wins - a.wins))[0] || null;
+
+      // Récords absolutos actuales (circuito + clase) que posee este piloto
+      const recBest = {};
+      DB.races.forEach(race => {
+        const trk = String(race.track_name || '').trim();
+        const cls = String(race.vehicle_class || '').trim();
+        if (!trk || !cls) return;
+        const k = `${trk}|||${cls}`;
+        ['qualifying1', 'race1'].forEach(st => {
+          getStageResults(race.race_uid, st).forEach(r => {
+            const ms = Number(r.best_lap_ms || 0);
+            if (ms > 15000 && ms < 1200000 && (!recBest[k] || ms < recBest[k].ms)) {
+              recBest[k] = { ms, sid: String(r.steamid || '') };
+            }
+          });
+        });
+      });
+      const activeRecords = Object.values(recBest).filter(x => x.sid === sidStr).length;
+
+      // Arquetipo / ADN automático
+      const srN = Number(p.sr ?? 100);
+      const finishRate = (finishedCnt + dnfCnt) > 0 ? Math.round((finishedCnt / (finishedCnt + dnfCnt)) * 100) : 100;
+      const avgDelta = deltaCnt > 0 ? (deltaSum / deltaCnt) : null;
+      const podiumRate = totalR > 0 ? (Number(p.podios || 0) / totalR) * 100 : 0;
+
+      let dna = '🏁 Piloto de Pachanga';
+      if (totalR < 3) dna = '🆕 Piloto en Rodaje';
+      else if (Number(p.victorias || 0) >= 3 && podiumRate >= 45) dna = '👑 Dominador de Parrilla';
+      else if (avgDelta !== null && avgDelta >= 1.3) dna = '🚀 Remontador Nato';
+      else if (avgDelta !== null && avgDelta <= -1.2) dna = '⚡ Sniper de Qualy';
+      else if (srN >= 85 && finishRate >= 85) dna = '🕊️ Reloj Suizo';
+      else if (podiumRate >= 30) dna = '🏆 Imán de Podios';
+      else if (dnfCnt >= 4 && finishRate < 75) dna = '💥 Todo o Nada';
+      else if (totalR >= 15) dna = '🔥 Veterano de UNES';
+
+      return {
+        dna, totalR, avgDelta, deltaCnt, bestComeback,
+        finishedCnt, dnfCnt, finishRate, bestFinish,
+        bestTrack, worstTrack, favCar, nemesis, victim,
+        bestTop5, totalTimeMs, activeRecords
+      };
+    }
+
+    function fmtDurationCompact(ms) {
+      const mins = Math.round(Number(ms || 0) / 60000);
+      if (mins < 60) return `${mins} min`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    }
+
+    function renderPilotFunStatsHtml(sid, p, myRaces) {
+      const s = computePilotFunStats(sid, p, myRaces);
+      if (s.totalR === 0) {
+        return `<div class="p-fun-head"><span class="section-heading" style="margin-bottom:0;font-size:0.78rem;"><span class="dot-accent"></span> Curiosidades</span><span class="p-dna-pill">${esc(s.dna)}</span></div>`;
+      }
+
+      const cards = [];
+
+      // 1. Remontada Qualy -> Meta
+      if (s.avgDelta !== null) {
+        const sign = s.avgDelta >= 0 ? '+' : '';
+        const col = s.avgDelta >= 0.3 ? '#4ade80' : (s.avgDelta <= -0.5 ? '#fbbf24' : '#e2e8f0');
+        const sub = (s.bestComeback && s.bestComeback.gain > 0)
+          ? `Mejor: +${s.bestComeback.gain} en ${s.bestComeback.track} (${s.bestComeback.qPos}º→${s.bestComeback.rPos}º)`
+          : `Comparado en ${s.deltaCnt} carreras con Qualy`;
+        cards.push(`
+          <div class="p-fun-card">
+            <div class="p-fun-lbl">🚀 Qualy → Carrera</div>
+            <div class="p-fun-val" style="color:${col};">${sign}${s.avgDelta.toFixed(1)} puestos / car.</div>
+            <div class="p-fun-sub" title="${esc(sub)}">${esc(sub)}</div>
+          </div>`);
+      }
+
+      // 2. Fiabilidad & Mejor resultado
+      const relCol = s.finishRate >= 85 ? '#4ade80' : (s.finishRate >= 65 ? '#fbbf24' : '#f87171');
+      const relSub = s.bestFinish
+        ? `Mejor meta: ${s.bestFinish.pos}º en ${s.bestFinish.track}`
+        : `${s.finishedCnt} acabadas`;
+      cards.push(`
+        <div class="p-fun-card">
+          <div class="p-fun-lbl">🔧 Fiabilidad</div>
+          <div class="p-fun-val" style="color:${relCol};">${s.finishRate}% acabadas${s.dnfCnt > 0 ? ` · ${s.dnfCnt} DNF` : ' · 0 DNF'}</div>
+          <div class="p-fun-sub" title="${esc(relSub)}">${esc(relSub)}</div>
+        </div>`);
+
+      // 3. Circuito Talismán / Maldito
+      if (s.bestTrack) {
+        const badSub = s.worstTrack ? `💀 Maldito: ${s.worstTrack.name} (${s.worstTrack.avg.toFixed(1)}º)` : `Mejor: ${s.bestTrack.best}º (${s.bestTrack.cnt} car.)`;
+        cards.push(`
+          <div class="p-fun-card">
+            <div class="p-fun-lbl">🍀 Circuito Talismán</div>
+            <div class="p-fun-val" title="${esc(s.bestTrack.name)}">${esc(s.bestTrack.name)} <span style="color:#4ade80;font-size:0.74rem;">(${s.bestTrack.avg.toFixed(1)}º)</span></div>
+            <div class="p-fun-sub" title="${esc(badSub)}">${esc(badSub)}</div>
+          </div>`);
+      }
+
+      // 4. Coche Favorito
+      if (s.favCar) {
+        const carSub = s.favCar.avg ? `${s.favCar.cnt} carreras · media ${s.favCar.avg.toFixed(1)}º` : `${s.favCar.cnt} carreras`;
+        cards.push(`
+          <div class="p-fun-card">
+            <div class="p-fun-lbl">🏎️ Coche Fetiche</div>
+            <div class="p-fun-val" title="${esc(s.favCar.name)}">${esc(s.favCar.name)}</div>
+            <div class="p-fun-sub">${esc(carSub)}</div>
+          </div>`);
+      }
+
+      // 5. Némesis (clickable)
+      if (s.nemesis) {
+        cards.push(`
+          <div class="p-fun-card">
+            <div class="p-fun-lbl">⚔️ Tu Némesis</div>
+            <div class="p-fun-val"><span class="p-fun-link" onclick="openPilotProfile('${esc(s.nemesis.sid)}')">${esc(s.nemesis.name)}</span></div>
+            <div class="p-fun-sub" style="color:#fca5a5;">Cara a cara: ${s.nemesis.wins} – ${s.nemesis.losses} (${s.nemesis.wins + s.nemesis.losses} car.)</div>
+          </div>`);
+      }
+
+      // 6. Víctima (clickable)
+      if (s.victim) {
+        cards.push(`
+          <div class="p-fun-card">
+            <div class="p-fun-lbl">🎯 Tu Víctima</div>
+            <div class="p-fun-val"><span class="p-fun-link" onclick="openPilotProfile('${esc(s.victim.sid)}')">${esc(s.victim.name)}</span></div>
+            <div class="p-fun-sub" style="color:#86efac;">Cara a cara: ${s.victim.wins} – ${s.victim.losses} (${s.victim.wins + s.victim.losses} car.)</div>
+          </div>`);
+      }
+
+      // Micro-chips curiosos
+      const chips = [];
+      const avgPts = s.totalR > 0 ? (Number(p.puntos_totales || 0) / s.totalR).toFixed(1) : '0.0';
+      chips.push(`<span class="p-fun-chip">📊 <strong>${avgPts}</strong> pts/car</span>`);
+      if (s.bestTop5 >= 2) chips.push(`<span class="p-fun-chip">🔥 Racha Top-5: <strong>${s.bestTop5}</strong></span>`);
+      if (s.totalTimeMs >= 60000) chips.push(`<span class="p-fun-chip">⏱️ <strong>${fmtDurationCompact(s.totalTimeMs)}</strong> en carrera</span>`);
+      if (s.activeRecords > 0) chips.push(`<span class="p-fun-chip" style="border-color:rgba(255,204,0,0.35);color:#fde047;">👑 <strong>${s.activeRecords}</strong> récord${s.activeRecords > 1 ? 's' : ''}</span>`);
+      if (Number(p.veces_conectado || 0) > 0) chips.push(`<span class="p-fun-chip">🔌 <strong>${p.veces_conectado}</strong> sesiones</span>`);
+
+      return `
+        <div class="p-fun-head">
+          <div class="section-heading" style="margin-bottom:0;font-size:0.78rem;"><span class="dot-accent"></span> Curiosidades y Cara a Cara</div>
+          <span class="p-dna-pill">${esc(s.dna)}</span>
+        </div>
+        <div class="p-fun-grid">${cards.join('')}</div>
+        <div class="p-fun-chips">${chips.join('')}</div>
+      `;
+    }
+
     // =========================================================================
     // MODAL PERFIL DE PILOTO
     // =========================================================================
@@ -6177,6 +6527,9 @@
       document.getElementById('mp-vrs').textContent = p.vueltas_rapidas || 0;
       document.getElementById('mp-races').textContent = p.carreras || myRaces.length;
       document.getElementById('mp-avgpos').textContent = avgPos;
+
+      const funWrap = document.getElementById('mp-fun-wrap');
+      if (funWrap) funWrap.innerHTML = renderPilotFunStatsHtml(sid, p, myRaces);
 
       const listEl = document.getElementById('mp-races-list');
       listEl.innerHTML = myRaces.length > 0 ? myRaces.slice(0, 20).map(({ race, res }) => `
