@@ -349,6 +349,11 @@
     .ams2-srv-join.visible {
       display: flex;
     }
+    @media (max-width: 780px), (hover: none) and (pointer: coarse) {
+      .ams2-srv-join {
+        display: none !important;
+      }
+    }
     .ams2-join-btn {
       flex: 1 1 0;
       min-width: 72px;
@@ -5630,6 +5635,7 @@
     };
 
     window.openJoinServerModal = function(preselectMode) {
+      if (window.innerWidth <= 780) return;
       const hb = LIVE_SRV_STATUS || {};
       const srvName = String(hb.server_name || '').trim() || 'UNES (Adictos al Gas)';
       const ip = String(hb.server_ip || '').trim();
