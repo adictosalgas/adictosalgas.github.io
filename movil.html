@@ -1752,6 +1752,61 @@
         if (r) myRaces.push({ race, res: r });
       });
 
+      // Curiosidades & Cara a Cara
+      let deltaSum = 0, deltaCnt = 0, bestGain = null, finCnt = 0, dnfCnt = 0, bestMeta = null, totalMs = 0;
+      const trkM = {}, carM = {}, h2hM = {};
+      myRaces.forEach(({ race, res }) => {
+        const rPos = Number(res.position || 0);
+        const stL = String(res.state || '').toLowerCase();
+        if (stL.includes('dnf') || stL.includes('retir') || stL.includes('disqual') || stL.includes('dq')) dnfCnt++;
+        else if (rPos > 0) finCnt++;
+        const tt = Number(res.total_time_ms || 0);
+        if (tt > 0 && tt < 7200000) totalMs += tt;
+        const tk = String(race.track_name || '').trim();
+        if (tk && rPos > 0) {
+          if (!trkM[tk]) trkM[tk] = { sum: 0, cnt: 0 };
+          trkM[tk].sum += rPos; trkM[tk].cnt++;
+          if (!bestMeta || rPos < bestMeta.pos) bestMeta = { pos: rPos, track: fmtTrack(tk) };
+        }
+        const ck = String(res.vehicle_name || race.vehicle_class || '').trim();
+        if (ck) carM[ck] = (carM[ck] || 0) + 1;
+        const qRow = getStageResults(race.race_uid, 'qualifying1').find(x => String(x.steamid) === String(sid));
+        const qPos = qRow ? Number(qRow.position || 0) : 0;
+        if (qPos > 0 && rPos > 0) {
+          const g = qPos - rPos; deltaSum += g; deltaCnt++;
+          if (!bestGain || g > bestGain.g) bestGain = { g, qPos, rPos, track: fmtTrack(tk) };
+        }
+        if (rPos > 0) {
+          getStageResults(race.race_uid, 'race1').forEach(o => {
+            const os = String(o.steamid || ''), op = Number(o.position || 0);
+            if (!os || os === String(sid) || op <= 0) return;
+            if (!h2hM[os]) h2hM[os] = { sid: os, name: (DB.pilotsBySid[os]?.nombre) || o.nombre || 'Piloto', w: 0, l: 0 };
+            if (rPos < op) h2hM[os].w++; else if (rPos > op) h2hM[os].l++;
+          });
+        }
+      });
+      const finRate = (finCnt + dnfCnt) > 0 ? Math.round((finCnt / (finCnt + dnfCnt)) * 100) : 100;
+      const avgD = deltaCnt > 0 ? (deltaSum / deltaCnt) : null;
+      const trkList = Object.entries(trkM).map(([k, v]) => ({ name: fmtTrack(k), avg: v.sum / v.cnt, cnt: v.cnt }));
+      const bestTrk = trkList.length >= 2 ? [...trkList].sort((a, b) => (a.avg - b.avg) || (b.cnt - a.cnt))[0] : null;
+      const favCar = Object.entries(carM).sort((a, b) => b[1] - a[1])[0] || null;
+      const h2hList = Object.values(h2hM).filter(x => (x.w + x.l) >= 3);
+      const nem = [...h2hList].filter(x => x.l > x.w).sort((a, b) => ((b.l - b.w) - (a.l - a.w)) || (b.l - a.l))[0] || null;
+      const vic = [...h2hList].filter(x => x.w > x.l).sort((a, b) => ((b.w - b.l) - (a.w - a.l)) || (b.w - a.w))[0] || null;
+      const mins = Math.round(totalMs / 60000);
+      const durTxt = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : (mins > 0 ? `${mins} min` : '');
+      const funRows = [];
+      if (avgD !== null) funRows.push(`<div>🚀 <strong>Qualy→Meta:</strong> <span style="color:${avgD >= 0.3 ? '#4ade80' : (avgD <= -0.5 ? '#fbbf24' : '#fff')};">${avgD >= 0 ? '+' : ''}${avgD.toFixed(1)}</span> puestos${bestGain && bestGain.g > 0 ? ` (máx +${bestGain.g})` : ''}</div>`);
+      if (myRaces.length > 0) funRows.push(`<div>🔧 <strong>Fiabilidad:</strong> ${finRate}% acabadas (${dnfCnt} DNF)${bestMeta ? ` · Mejor: ${bestMeta.pos}º` : ''}</div>`);
+      if (bestTrk) funRows.push(`<div>🍀 <strong>Talismán:</strong> ${esc(bestTrk.name)} (${bestTrk.avg.toFixed(1)}º)</div>`);
+      if (favCar) funRows.push(`<div>🏎️ <strong>Fetiche:</strong> ${esc(favCar[0])} (${favCar[1]} car.)</div>`);
+      if (nem) funRows.push(`<div>⚔️ <strong>Némesis:</strong> <span onclick="openPilotSheet('${esc(nem.sid)}')" style="color:#fca5a5;text-decoration:underline dotted;cursor:pointer;">${esc(nem.name)}</span> (${nem.w}-${nem.l})</div>`);
+      if (vic) funRows.push(`<div>🎯 <strong>Víctima:</strong> <span onclick="openPilotSheet('${esc(vic.sid)}')" style="color:#86efac;text-decoration:underline dotted;cursor:pointer;">${esc(vic.name)}</span> (${vic.w}-${vic.l})</div>`);
+      if (durTxt) funRows.push(`<div>⏱️ <strong>Tiempo en carrera:</strong> ${durTxt}</div>`);
+      const funBoxHtml = funRows.length > 0
+        ? `<div class="sec-title" style="margin:6px 0;">Curiosidades</div><div style="background:rgba(255,255,255,0.035);border:1px solid var(--border);border-radius:12px;padding:9px 11px;font-size:0.75rem;line-height:1.65;color:#cbd5e1;margin-bottom:10px;">${funRows.join('')}</div>`
+        : '';
+
       openSheet('Perfil de Piloto', `
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <img class="av-sm" style="width:58px;height:58px;border:2px solid var(--purple);" src="${avUrl}" data-av-sid="${esc(sid)}" alt="" onerror="this.src='${DEFAULT_AVATAR}'">
@@ -1774,6 +1829,7 @@
           <div class="kpi-box"><span class="kpi-v" style="color:var(--cyan);">${p.vueltas_rapidas || 0}</span><span class="kpi-k">V. Rápidas</span></div>
           <div class="kpi-box"><span class="kpi-v">${p.carreras || myRaces.length}</span><span class="kpi-k">Carreras</span></div>
         </div>
+        ${funBoxHtml}
         <div class="sec-title" style="margin:6px 0;">Últimas carreras</div>
         <div style="margin-bottom:12px;">
           ${myRaces.slice(0, 8).map(({ race, res }) => `
@@ -1855,7 +1911,7 @@
         <div class="kpi-mini-grid" style="grid-template-columns:repeat(2,1fr);">
           <div class="kpi-box"><span class="lap-mono">/sr</span><span class="kpi-k">Tu Safety Rating</span></div>
           <div class="kpi-box"><span class="lap-mono">/puntos</span><span class="kpi-k">Tus puntos</span></div>
-          <div class="kpi-box"><span class="lap-mono">/top</span><span class="kpi-k">Ranking en chat</span></div>
+          <div class="kpi-box"><span class="lap-mono">/top · /topM · /topH</span><span class="kpi-k">Ranking sem/mes/hist</span></div>
           <div class="kpi-box"><span class="lap-mono">/info</span><span class="kpi-k">Normas rápidas</span></div>
           <div class="kpi-box"><span class="lap-mono">/lang es|en</span><span class="kpi-k">Traducción chat</span></div>
           <div class="kpi-box"><span class="lap-mono">/ayuda</span><span class="kpi-k">Lista comandos</span></div>
