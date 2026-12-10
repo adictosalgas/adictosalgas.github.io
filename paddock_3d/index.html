@@ -1,0 +1,4192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>UNES · Paddock 3D Interactivo (Prototipo)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #07090f; color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Splash de entrada cinematografico */
+    #splash {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(10,14,24,0.58) 0%, rgba(5,7,12,0.88) 100%);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.45s ease;
+      padding: 24px; text-align: center;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+    .splash-logo-wrap {
+      width: 138px; height: 138px; border-radius: 50%; margin-bottom: 14px;
+      padding: 4px; background: linear-gradient(135deg, #f97316, #facc15, #e11d48);
+      box-shadow: 0 0 38px rgba(249, 115, 22, 0.45), 0 12px 30px rgba(0,0,0,0.7);
+      display: none; overflow: hidden;
+    }
+    .splash-logo-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .hud-logo-mini {
+      width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
+      border: 1px solid rgba(249, 115, 22, 0.7); display: none;
+    }
+    .splash-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(225, 29, 72, 0.18); border: 1px solid rgba(225, 29, 72, 0.55);
+      color: #fda4af; font-size: 0.78rem; font-weight: 800; letter-spacing: 1.5px;
+      text-transform: uppercase; margin-bottom: 14px;
+    }
+    .splash-title {
+      font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 900; letter-spacing: 1.5px;
+      background: linear-gradient(135deg, #ffffff 0%, #fde047 55%, #f43f5e 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .splash-sub {
+      max-width: 580px; color: #cbd5e1; font-size: 0.98rem; line-height: 1.55; margin-bottom: 24px;
+    }
+    .splash-btn {
+      padding: 14px 34px; border-radius: 10px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #e11d48 0%, #b91c1c 100%);
+      color: #fff; font-size: 1rem; font-weight: 800; letter-spacing: 1px;
+      box-shadow: 0 10px 30px rgba(225, 29, 72, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .splash-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(225, 29, 72, 0.65); }
+    .splash-controls {
+      margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      font-size: 0.78rem; color: #94a3b8;
+    }
+    .key-pill {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      color: #e2e8f0;
+    }
+
+    /* HUD Superior */
+    #hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 10px;
+      background: rgba(12, 16, 26, 0.78); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.13);
+      font-size: 0.82rem; font-weight: 700; color: #f8fafc;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #64748b;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .live-dot.online { background: #10b981; color: #10b981; }
+
+    /* Crosshair & Prompt de Interaccion */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.6); z-index: 9; pointer-events: none;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    #crosshair.active {
+      transform: translate(-50%, -50%) scale(1.65);
+      border-color: #fde047; background: rgba(253, 224, 71, 0.35);
+    }
+    #interact-prompt {
+      position: fixed; bottom: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 10; pointer-events: none;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(9, 13, 24, 0.80); backdrop-filter: blur(8px);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      color: #fef08a; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.2px;
+      opacity: 0; transition: opacity 0.14s ease, bottom 0.2s ease; white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    #interact-prompt.show { opacity: 1; }
+    body.dock-hidden #interact-prompt { bottom: 18px; }
+
+    /* Dock Inferior Ultrafino (1 sola linea estilo Gran Turismo / F1) */
+    #hud-bottom {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 10; display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px;
+      padding: 4px 6px; border-radius: 999px;
+      background: rgba(8, 12, 22, 0.72); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.10);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.50);
+      max-width: 96vw; overflow-x: auto; scrollbar-width: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    #hud-bottom::-webkit-scrollbar { display: none; }
+    body.dock-hidden #hud-bottom {
+      opacity: 0; pointer-events: none; transform: translate(-50%, 24px);
+    }
+    #btn-dock-restore {
+      position: fixed; bottom: 12px; right: 14px; z-index: 11;
+      display: none; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+      background: rgba(8, 12, 22, 0.75); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.14); color: #cbd5e1;
+      font-size: 0.72rem; font-weight: 700;
+    }
+    body.dock-hidden #btn-dock-restore { display: inline-flex; }
+    .nav-btn {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid transparent;
+      background: transparent; color: #cbd5e1;
+      font-size: 0.73rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.09); color: #ffffff; }
+    .nav-btn.active {
+      background: rgba(249, 115, 22, 0.22); border-color: rgba(249, 115, 22, 0.55); color: #ffffff;
+    }
+    .nav-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.12); margin: 0 4px; flex-shrink: 0; }
+    #hud-showroom-tools { display: none; align-items: center; gap: 2px; }
+    #hud-showroom-tools.visible { display: inline-flex; }
+    .nav-btn.icon-only { padding: 5px 8px; color: #94a3b8; }
+    .nav-btn.icon-only:hover { color: #ffffff; }
+
+    /* Controles tactiles discretos en movil */
+    #mobile-pad {
+      position: fixed; bottom: 76px; left: 16px; z-index: 10;
+      display: none; grid-template-columns: repeat(3, 44px); gap: 6px;
+    }
+    .mpad-btn {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      #mobile-pad { display: grid; }
+    }
+
+    /* Modal de Informacion Detallada sobre el 3D */
+    #info-modal {
+      position: fixed; inset: 0; z-index: 40;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(4, 6, 12, 0.72); backdrop-filter: blur(8px);
+      padding: 18px;
+    }
+    #info-modal.open { display: flex; }
+    .modal-card {
+      width: min(860px, 95vw); max-height: 85vh;
+      background: #111622; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.85);
+    }
+    .modal-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: linear-gradient(90deg, rgba(225,29,72,0.25) 0%, rgba(17,22,34,0.95) 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-hdr h2 { font-size: 1.08rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+    .modal-close {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      color: #fff; width: 32px; height: 32px; border-radius: 8px;
+      font-size: 1.1rem; cursor: pointer;
+    }
+    .modal-body {
+      padding: 18px 20px; overflow-y: auto; font-size: 0.88rem; color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .data-table th {
+      text-align: left; padding: 8px 10px; font-size: 0.74rem; text-transform: uppercase;
+      color: #94a3b8; border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .data-table td {
+      padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #f1f5f9;
+    }
+    .data-table tr:hover td { background: rgba(255,255,255,0.04); }
+    .pill-gold { color: #fde047; font-weight: 800; }
+    .pill-cyan { color: #38bdf8; font-weight: 700; }
+    .pill-purple { color: #d8b4fe; font-weight: 700; }
+    .tab-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(234,179,8,0.22); border-color: #facc15; color: #fef08a; }
+    .track-hero-preview {
+      width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14); margin-bottom: 12px;
+    }
+    .pilot-search-input {
+      width: 100%; padding: 10px 14px; border-radius: 9px;
+      background: #0b0f1a; border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; font-size: 0.92rem; margin-bottom: 12px; outline: none;
+    }
+    .pilot-search-input:focus { border-color: #facc15; }
+    .pilot-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .pilot-pick-card {
+      padding: 10px 12px; border-radius: 9px; cursor: pointer; text-align: left;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+      color: #f1f5f9; transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .pilot-pick-card:hover {
+      background: rgba(250,204,21,0.14); border-color: rgba(250,204,21,0.55); transform: translateY(-1px);
+    }
+    .pilot-pick-name { font-weight: 800; font-size: 0.9rem; color: #fff; }
+    .pilot-pick-meta { font-size: 0.74rem; color: #94a3b8; margin-top: 3px; }
+    .nav-btn.pilot-btn { color: #fde047; }
+    .nav-btn.pilot-btn:hover { background: rgba(250, 204, 21, 0.16); color: #fef08a; }
+    .nav-btn.avatar-btn { color: #7dd3fc; }
+    .nav-btn.avatar-btn:hover { background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
+
+    /* Panel Lateral del Vestuario 3D (vista dividida en vivo con el piloto 3D a la izquierda) */
+    #wardrobe-drawer {
+      position: fixed; top: 14px; right: 14px; bottom: 14px; width: min(395px, 94vw);
+      z-index: 38; display: none; flex-direction: column;
+      background: rgba(12, 16, 28, 0.94); backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.42); border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.85); overflow: hidden;
+    }
+    #wardrobe-drawer.open { display: flex; }
+    .wd-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px;
+      background: linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(249,115,22,0.18) 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .wd-hdr h2 { font-size: 1rem; font-weight: 900; color: #fff; letter-spacing: 0.4px; }
+    .wd-body {
+      padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px;
+    }
+    .wd-group {
+      background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .wd-label {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
+      color: #94a3b8; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .wd-select, .wd-input {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: #090d16; border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc; font-size: 0.85rem; font-weight: 700; outline: none;
+    }
+    .wd-select:focus, .wd-input:focus { border-color: #38bdf8; }
+    .wd-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wd-pill {
+      padding: 5px 10px; border-radius: 7px; cursor: pointer;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      color: #cbd5e1; font-size: 0.75rem; font-weight: 700;
+    }
+    .wd-pill.active { background: rgba(56,189,248,0.26); border-color: #38bdf8; color: #fff; }
+    .wd-swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+    .wd-swatch {
+      width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.22); transition: transform 0.12s, border-color 0.12s;
+    }
+    .wd-swatch:hover { transform: scale(1.12); }
+    .wd-swatch.active { border-color: #fde047; box-shadow: 0 0 0 2px rgba(253,224,71,0.45); transform: scale(1.12); }
+    .wd-ftr {
+      padding: 11px 14px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex; gap: 8px; background: rgba(7,10,18,0.92);
+    }
+    .wd-btn {
+      flex: 1; padding: 9px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08); color: #f8fafc; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .wd-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8;
+    }
+    .wd-hint {
+      position: fixed; bottom: 22px; left: 22px; z-index: 37; display: none;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(10,14,24,0.88); border: 1px solid rgba(56,189,248,0.5);
+      color: #bae6fd; font-size: 0.8rem; font-weight: 700; pointer-events: none;
+    }
+    .wd-hint.open { display: block; }
+    .wd-driver-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .wd-driver-card {
+      background: linear-gradient(180deg, rgba(20,28,46,0.9), rgba(10,14,24,0.95));
+      border: 2px solid rgba(255,255,255,0.12); border-radius: 10px;
+      padding: 6px 4px 5px; cursor: pointer; text-align: center;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .wd-driver-card:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.65); }
+    .wd-driver-card.active {
+      border-color: #fde047; box-shadow: 0 0 14px rgba(250,204,21,0.35);
+    }
+    .wd-driver-card img {
+      width: 100%; height: 112px; object-fit: contain; display: block; margin-bottom: 4px;
+    }
+    .wd-driver-card span {
+      display: block; font-size: 0.68rem; font-weight: 800; color: #e2e8f0; line-height: 1.2;
+    }
+    .wd-upload-box {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; border-radius: 9px;
+      background: rgba(9, 13, 22, 0.72); border: 1px dashed rgba(56,189,248,0.45);
+      font-size: 0.78rem; color: #cbd5e1;
+    }
+    .wd-file-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer;
+      background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.55);
+      color: #e0f2fe; font-weight: 800; font-size: 0.78rem; text-align: center;
+    }
+    .wd-file-btn:hover { background: rgba(56,189,248,0.34); }
+
+    /* Reproductor de Musica del Paddock (HUD superior + desplegable playlist) */
+    .music-pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 11px; border-radius: 10px;
+      background: rgba(12, 16, 26, 0.84); backdrop-filter: blur(8px);
+      border: 1px solid rgba(249, 115, 22, 0.42);
+      font-size: 0.78rem; font-weight: 700; color: #f8fafc;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    }
+    .mus-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      color: #f8fafc; border-radius: 6px; padding: 3px 7px; cursor: pointer;
+      font-size: 0.78rem; font-weight: 800; line-height: 1.2;
+    }
+    .mus-btn:hover { background: rgba(249, 115, 22, 0.28); border-color: #f97316; }
+    .mus-btn.active { background: rgba(249, 115, 22, 0.34); border-color: #fb923c; color: #fed7aa; }
+    .mus-title {
+      max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: #fde047; font-size: 0.77rem; font-weight: 800; cursor: pointer;
+    }
+    .mus-vol {
+      width: 68px; accent-color: #f97316; cursor: pointer;
+    }
+    #music-popover {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      width: min(370px, 92vw); max-height: 62vh; z-index: 36;
+      display: none; flex-direction: column;
+      background: rgba(11, 15, 26, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid rgba(249, 115, 22, 0.5); border-radius: 12px;
+      box-shadow: 0 20px 55px rgba(0,0,0,0.82); overflow: hidden;
+    }
+    #music-popover.open { display: flex; }
+    .mp-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px;
+      background: linear-gradient(90deg, rgba(249,115,22,0.22), rgba(225,29,72,0.16));
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.84rem; font-weight: 900; color: #fff;
+    }
+    .mp-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.025);
+    }
+    .mp-list {
+      padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    }
+    .mp-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+      color: #e2e8f0; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .mp-item:hover { background: rgba(249,115,22,0.18); border-color: rgba(249,115,22,0.45); }
+    .mp-item.playing {
+      background: rgba(249,115,22,0.24); border-color: #fb923c; color: #fef08a;
+    }
+    .mp-ftr {
+      padding: 8px 12px; border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.72rem; color: #94a3b8;
+    }
+
+    /* Caja de Acceso Piloto en el Splash */
+    .login-card {
+      width: min(410px, 94vw);
+      background: rgba(11, 16, 28, 0.88); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.65); text-align: left;
+    }
+    .login-row { display: flex; flex-direction: column; gap: 4px; }
+    .login-row label { font-size: 0.72rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+    .login-inp {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      background: #070b14; border: 1px solid rgba(255,255,255,0.16);
+      color: #f8fafc; font-size: 0.88rem; font-weight: 700; outline: none;
+    }
+    .login-inp:focus { border-color: #f97316; }
+    .login-hint { font-size: 0.72rem; color: #94a3b8; line-height: 1.35; }
+    .login-err {
+      display: none; padding: 7px 10px; border-radius: 7px;
+      background: rgba(225,29,72,0.18); border: 1px solid rgba(244,63,94,0.5);
+      color: #fda4af; font-size: 0.76rem; font-weight: 700;
+    }
+    .login-err.show { display: block; }
+    .login-aux {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-top: 2px; font-size: 0.75rem;
+    }
+    .login-link {
+      background: none; border: none; color: #94a3b8; font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .login-link:hover { color: #fde047; }
+    .hud-user-chip {
+      margin-left: 4px; padding: 2px 8px; border-radius: 999px; cursor: pointer;
+      background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fef08a; font-size: 0.72rem; font-weight: 800;
+    }
+    .hud-user-chip:hover { background: rgba(250, 204, 21, 0.28); }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Splash Inicial con Acceso de Piloto -->
+  <div id="splash">
+    <div class="splash-logo-wrap" id="splash-logo-wrap" style="width:110px; height:110px; margin-bottom:10px;"><img id="splash-logo-img" alt="UNES Adictos al Gas"></div>
+    <div class="splash-badge">UNES SIMRACING · ADICTOS AL GAS · PADDOCK 3D</div>
+    <h1 class="splash-title" style="font-size:clamp(1.7rem,4vw,2.7rem); margin-bottom:6px;">PADDOCK 3D · UNES</h1>
+
+    <div class="login-card">
+      <div class="login-row">
+        <label for="login-pilot-inp">👤 Tu nombre de piloto</label>
+        <input type="text" id="login-pilot-inp" class="login-inp" placeholder="Escribe tu nombre exacto en el servidor" autocomplete="username">
+      </div>
+      <div class="login-row" id="login-pass-wrap">
+        <label for="login-pass-inp">🔒 Contraseña personal</label>
+        <input type="password" id="login-pass-inp" class="login-inp" placeholder="Tu clave (si es tu 1ª vez, créala aquí)" autocomplete="current-password">
+        <div class="login-hint" id="login-pass-hint">Si es tu primera vez, escribe la contraseña que quieras usar para proteger tu avatar.</div>
+      </div>
+      <label style="display:flex; align-items:center; gap:7px; font-size:0.76rem; color:#cbd5e1; cursor:pointer;">
+        <input type="checkbox" id="login-remember" checked> Recordar mi sesión en este navegador
+      </label>
+      <div class="login-err" id="login-err"></div>
+      <button type="button" class="splash-btn" id="btn-enter" style="width:100%; padding:12px 18px;">🏁 ENTRAR AL PADDOCK 3D</button>
+      <div class="login-aux">
+        <button type="button" class="login-link" id="btn-enter-guest">👀 Entrar como invitado</button>
+        <button type="button" class="login-link" id="btn-open-admin-reset">🔑 Reset Admin</button>
+        <a href="https://adictosalgas.github.io/" class="login-link">🌐 Web Clásica</a>
+      </div>
+    </div>
+
+    <div class="splash-controls" style="margin-top:14px;">
+      <span class="key-pill">W A S D · Caminar</span>
+      <span class="key-pill">Ratón · Mirar</span>
+      <span class="key-pill">E / Clic · Interactuar</span>
+      <span class="key-pill">M · Silenciar</span>
+      <span class="key-pill">H · Ocultar menú</span>
+    </div>
+  </div>
+
+  <!-- HUD Superior -->
+  <div id="hud-top">
+    <div class="hud-pill">
+      <img class="hud-logo-mini" id="hud-logo-mini" alt="UNES">
+      <span id="room-label">🏛️ Hall Central</span>
+      <button type="button" class="hud-user-chip" id="btn-hud-user" title="Cambiar piloto / Cerrar sesión">👀 Invitado</button>
+    </div>
+    <div class="music-pill" id="music-pill">
+      <button type="button" class="mus-btn" id="btn-mus-play" title="Reproducir / Pausar">▶</button>
+      <button type="button" class="mus-btn" id="btn-mus-next" title="Siguiente canción">⏭</button>
+      <span class="mus-title" id="mus-now-title" title="Abrir lista de reproducción">🎵 Radio Paddock</span>
+      <button type="button" class="mus-btn" id="btn-mus-mute" title="Silenciar (tecla M)">🔊</button>
+      <input type="range" class="mus-vol" id="mus-vol-range" min="0" max="100" value="35" title="Volumen">
+      <button type="button" class="mus-btn" id="btn-mus-list" title="Lista de reproducción">📋</button>
+    </div>
+    <div class="hud-pill" id="live-status-pill">
+      <span class="live-dot" id="live-dot"></span>
+      <span id="live-status-txt">Conectando con Supabase...</span>
+    </div>
+  </div>
+
+  <!-- Desplegable Lista de Reproduccion del Paddock -->
+  <div id="music-popover">
+    <div class="mp-hdr">
+      <span>🎵 Radio Paddock UNES</span>
+      <button type="button" class="mus-btn" id="btn-mp-close">✕</button>
+    </div>
+    <div class="mp-controls">
+      <div style="display:flex; gap:5px;">
+        <button type="button" class="mus-btn" id="btn-mp-prev" title="Anterior">⏮</button>
+        <button type="button" class="mus-btn" id="btn-mp-play" title="Play / Pausa">▶</button>
+        <button type="button" class="mus-btn" id="btn-mp-next" title="Siguiente">⏭</button>
+      </div>
+      <button type="button" class="mus-btn active" id="btn-mp-shuffle" title="Reproducción aleatoria">🔀 Aleatorio: SÍ</button>
+    </div>
+    <div class="mp-list" id="mp-track-list"></div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="interact-prompt">Pulsa E o Clic para ver detalles</div>
+
+  <!-- Controles Tactiles Movil -->
+  <div id="mobile-pad">
+    <div></div>
+    <button class="mpad-btn" data-key="KeyW">▲</button>
+    <div></div>
+    <button class="mpad-btn" data-key="KeyA">◀</button>
+    <button class="mpad-btn" data-key="KeyS">▼</button>
+    <button class="mpad-btn" data-key="KeyD">▶</button>
+  </div>
+
+  <!-- Dock Inferior Ultrafino -->
+  <div id="hud-bottom">
+    <button class="nav-btn active" data-tp="hall">Hall</button>
+    <button class="nav-btn" data-tp="showroom">Podio</button>
+    <button class="nav-btn" data-tp="gallery">Circuitos</button>
+    <button class="nav-btn" data-tp="pitwall">Boxes</button>
+    <div class="nav-sep"></div>
+    <button class="nav-btn pilot-btn" id="btn-open-pilot-room">🏆 Trofeos</button>
+    <button class="nav-btn avatar-btn" id="btn-open-wardrobe">👕 Vestuario</button>
+    <span id="hud-showroom-tools">
+      <div class="nav-sep"></div>
+      <button class="nav-btn icon-only" id="btn-next-car" title="Cambiar auto del expositor">🏎️</button>
+      <button class="nav-btn icon-only" id="btn-toggle-spin" title="Activar / pausar giro del expositor">🔄</button>
+    </span>
+    <div class="nav-sep"></div>
+    <a href="https://adictosalgas.github.io/" class="nav-btn" style="text-decoration:none;" title="Volver a la web clásica de Adictos al Gas">🌐 Web</a>
+    <button class="nav-btn icon-only" id="btn-dock-hide" title="Ocultar menú inferior (tecla H)">▾</button>
+  </div>
+  <button type="button" id="btn-dock-restore" title="Mostrar menú (tecla H)">☰ Menú</button>
+
+  <!-- Modal de Datos Detallados -->
+  <div id="info-modal">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h2 id="modal-title">Información</h2>
+        <button type="button" class="modal-close" id="btn-modal-close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Panel Lateral: Vestuario / Creador de Avatar 3D en Vivo -->
+  <div class="wd-hint" id="wd-hint">🔄 Arrastra en la pantalla para girar 360° al piloto</div>
+  <div id="wardrobe-drawer">
+    <div class="wd-hdr">
+      <h2>👕 Vestuario · Creador de Piloto 3D</h2>
+      <button type="button" class="modal-close" id="btn-wd-close">✕</button>
+    </div>
+    <div class="wd-body" id="wd-body"></div>
+    <div class="wd-ftr">
+      <button type="button" class="wd-btn" id="btn-wd-random">🎲 Aleatorio</button>
+      <button type="button" class="wd-btn primary" id="btn-wd-save">💾 Guardar Avatar</button>
+    </div>
+  </div>
+
+  <!-- Logos oficiales UNES, Pilotos HD y Playlist de Música (sin CORS en file:// ni https://) -->
+  <script src="assets/logos_data.js"></script>
+  <script src="assets/drivers_data.js"></script>
+  <script src="musica_playlist.js"></script>
+  <!-- Three.js UMD + GLTFLoader para avatares 3D .glb reales (compatible file:// y https://) -->
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script>
+  (function() {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONFIGURACION SOLO-LECTURA (SUPABASE + GITHUB ASSETS)
+    // =========================================================================
+    const SUPABASE_URL = 'https://pkcynuzqpihkoarqzigk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_7-pft0Dot8M7LL51HU6QhQ_LG7Q1WPz';
+    const GITHUB_IMG_BASE = 'https://raw.githubusercontent.com/serrano64/ams2-content-serrano/main/img';
+
+    const STATE = {
+      liveServer: null,
+      pilots: [],
+      races: [],
+      raceResults: [],
+      weeklyStandings: [],
+      trackRecords: [], // [{ trackName, bestMs, pilot, vehicleClass, count }]
+      carGallery: [],   // [{ carName, vehicleClass, count, winsByPilot, topPilot, bestTrack }]
+      loaded: false,
+      carIdx: 0,
+      carSpinning: true,
+      selectedPilot: null,
+      selectedPilotStats: null,
+      remoteAvatars: {},
+      remoteHasPass: {},
+      auth: { mode: 'guest', pilot: null, passHash: '', onlineRpc: false },
+    };
+
+    // SHA-256 puro en JS (identico a pgcrypto digest(..., 'sha256') y compatible 100% con file:// y https://)
+    function sha256Hex(str) {
+      const bytes = new TextEncoder().encode(String(str || ''));
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const l = bytes.length;
+      const bitLen = l * 8;
+      const padLen = ((l + 9 + 63) >> 6) << 6;
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[l] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(padLen - 4, bitLen >>> 0, false);
+      const w = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+          const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+          w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+        }
+        let [a,b,c,d,e,f,g,h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ ((~e) & g);
+          const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      return H.map(x => x.toString(16).padStart(8, '0')).join('');
+    }
+
+    async function sbRpc(fnName, payload) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload || {})
+      });
+      if (res.status === 404) return { _rpcMissing: true };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: data.message || `HTTP ${res.status}` };
+      return data;
+    }
+
+    const FALLBACK_CARS = [
+      { carName: 'Sauber Mercedes C9', vehicleClass: 'Group C', count: 0, topPilot: 'Club UNES', bestTrack: 'Mosport' },
+      { carName: 'Porsche 911 GT3 R', vehicleClass: 'GT3', count: 0, topPilot: 'Club UNES', bestTrack: 'Monza_2020' },
+      { carName: 'McLaren Senna', vehicleClass: 'Hypercar', count: 0, topPilot: 'Club UNES', bestTrack: 'Spa_Francorchamps_2020' },
+      { carName: 'Alpine A110 GT4 Evo', vehicleClass: 'GT4', count: 0, topPilot: 'Club UNES', bestTrack: 'Monza_2020' },
+      { carName: 'BMW M4 GT3', vehicleClass: 'GT3', count: 0, topPilot: 'Club UNES', bestTrack: 'Interlagos' },
+      { carName: 'Aston Martin Vantage GT4 Evo', vehicleClass: 'GT4', count: 0, topPilot: 'Club UNES', bestTrack: 'Road_Atlanta' },
+    ];
+
+    function fmtLap(ms) {
+      const m = Number(ms || 0);
+      if (m <= 0) return '-';
+      const mins = Math.floor(m / 60000);
+      const secs = ((m % 60000) / 1000).toFixed(3).padStart(6, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function getIsoWeekKey(tsSec) {
+      const d = new Date(Number(tsSec || 0) * 1000);
+      const localMid = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = localMid.getUTCDay() || 7;
+      const thu = new Date(localMid);
+      thu.setUTCDate(localMid.getUTCDate() + 4 - dayNum);
+      const isoYear = thu.getUTCFullYear();
+      const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+      const weekNum = Math.ceil((((thu - yearStart) / 86400000) + 1) / 7);
+      return `${isoYear}-W${String(weekNum).padStart(2, '0')}`;
+    }
+
+    async function sbFetch(query) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function loadLiveClubData() {
+      try {
+        const [srvRows, pilots, races, results, remoteAvs] = await Promise.all([
+          sbFetch('sd_server_status?select=*&limit=3').catch(() => []),
+          sbFetch('sd_pilots?select=steamid,nombre,sr,puntos_totales,carreras,victorias,podios,poles,vueltas_rapidas&order=puntos_totales.desc&limit=80').catch(() => []),
+          sbFetch('sd_races?select=*&order=start_time.desc&limit=40').catch(() => []),
+          sbFetch('sd_race_results?select=race_uid,stage,steamid,nombre,position,best_lap_ms,points_smippa,is_pole,is_fastest_lap,vehicle_name,state&stage=eq.race1&order=id.desc&limit=800').catch(() => []),
+          sbFetch('sd_pilot_avatars_public?select=steamid,pilot_name,avatar_json,has_password&limit=200').catch(() => null)
+        ]);
+
+        // Cargar avatares compartidos online desde Supabase (si la vista ya esta creada)
+        if (Array.isArray(remoteAvs)) {
+          STATE.auth.onlineRpc = true;
+          STATE.remoteAvatars = {};
+          STATE.remoteHasPass = {};
+          remoteAvs.forEach(row => {
+            const sid = String(row.steamid || '');
+            if (!sid) return;
+            if (row.avatar_json && Object.keys(row.avatar_json).length > 0) {
+              STATE.remoteAvatars[sid] = row.avatar_json;
+            }
+            STATE.remoteHasPass[sid] = Boolean(row.has_password);
+          });
+        }
+
+        // Servidor en vivo
+        const nowSec = Math.floor(Date.now() / 1000);
+        const activeSrv = (srvRows || []).find(s => s.is_online && (nowSec - Number(s.updated_ts || 0)) < 180) || (srvRows || [])[0] || null;
+        STATE.liveServer = activeSrv;
+        STATE.pilots = pilots || [];
+        STATE.races = races || [];
+        STATE.raceResults = results || [];
+
+        // Calcular clasificacion semanal (misma semana ISO que la web)
+        const curWeek = getIsoWeekKey(nowSec);
+        const raceByUid = {};
+        const weekUids = new Set();
+        STATE.races.forEach(r => {
+          raceByUid[r.race_uid] = r;
+          const ts = Number(r.end_time || r.start_time || 0);
+          if (ts > 0 && getIsoWeekKey(ts) === curWeek) weekUids.add(r.race_uid);
+        });
+
+        const weekAgg = {};
+        const trackRecMap = {};
+        const carAggMap = {};
+        STATE.raceResults.forEach(res => {
+          const race = raceByUid[res.race_uid];
+          if (weekUids.has(res.race_uid)) {
+            const sid = String(res.steamid);
+            if (!weekAgg[sid]) weekAgg[sid] = { steamid: sid, nombre: res.nombre || 'Piloto', puntos: 0, carreras: 0, victorias: 0 };
+            weekAgg[sid].puntos += Number(res.points_smippa || 0);
+            weekAgg[sid].carreras += 1;
+            if (Number(res.position) === 1) weekAgg[sid].victorias += 1;
+          }
+          if (race && race.track_name) {
+            const tKey = race.track_name;
+            const ms = Number(res.best_lap_ms || 0);
+            if (!trackRecMap[tKey]) {
+              trackRecMap[tKey] = { trackName: tKey, bestMs: 0, pilot: '-', vehicleClass: race.vehicle_class || 'AMS2', count: 0 };
+            }
+            if (ms > 15000 && (trackRecMap[tKey].bestMs === 0 || ms < trackRecMap[tKey].bestMs)) {
+              trackRecMap[tKey].bestMs = ms;
+              trackRecMap[tKey].pilot = res.nombre || 'Piloto';
+              trackRecMap[tKey].vehicleClass = res.vehicle_name || race.vehicle_class || 'AMS2';
+            }
+          }
+          const vName = String(res.vehicle_name || '').trim();
+          if (vName && vName.length > 2 && !vName.toLowerCase().startsWith('vehiculo')) {
+            if (!carAggMap[vName]) {
+              carAggMap[vName] = {
+                carName: vName,
+                vehicleClass: (race && race.vehicle_class) || 'AMS2',
+                count: 0,
+                wins: 0,
+                winners: {},
+                bestTrack: (race && race.track_name) || '',
+              };
+            }
+            carAggMap[vName].count += 1;
+            if (Number(res.position) === 1) {
+              carAggMap[vName].wins += 1;
+              const wn = res.nombre || 'Piloto';
+              carAggMap[vName].winners[wn] = (carAggMap[vName].winners[wn] || 0) + 1;
+            }
+          }
+        });
+        STATE.races.forEach(r => {
+          if (r.track_name && trackRecMap[r.track_name]) trackRecMap[r.track_name].count += 1;
+        });
+
+        const realCarsSorted = Object.values(carAggMap)
+          .sort((a, b) => b.count - a.count)
+          .map(c => {
+            const topW = Object.entries(c.winners).sort((a, b) => b[1] - a[1])[0];
+            return {
+              carName: c.carName,
+              vehicleClass: c.vehicleClass,
+              count: c.count,
+              wins: c.wins,
+              topPilot: topW ? `${topW[0]} (${topW[1]} vic.)` : 'Aún sin victoria',
+              bestTrack: c.bestTrack,
+            };
+          });
+        STATE.carGallery = realCarsSorted.length >= 6
+          ? realCarsSorted
+          : realCarsSorted.concat(FALLBACK_CARS.filter(f => !realCarsSorted.some(x => x.carName === f.carName)));
+
+        let wList = Object.values(weekAgg).filter(x => x.puntos > 0).sort((a, b) => b.puntos - a.puntos || b.victorias - a.victorias);
+        if (wList.length === 0) {
+          // Respaldo al Top historico si aun no hubo carreras esta semana
+          wList = STATE.pilots.slice(0, 10).map(p => ({
+            steamid: p.steamid, nombre: p.nombre, puntos: Number(p.puntos_totales || 0), carreras: Number(p.carreras || 0), isFallback: true
+          }));
+        }
+        STATE.weeklyStandings = wList;
+        STATE.trackRecords = Object.values(trackRecMap).sort((a, b) => b.count - a.count).slice(0, 6);
+        STATE.loaded = true;
+
+        // Pre-seleccionar al lider de la semana (o 1er piloto) para que la Sala de Piloto ya este viva al entrar
+        if (!STATE.selectedPilot && STATE.pilots.length > 0) {
+          const defaultSid = (STATE.weeklyStandings[0] && STATE.weeklyStandings[0].steamid) || STATE.pilots[0].steamid;
+          const found = STATE.pilots.find(p => String(p.steamid) === String(defaultSid)) || STATE.pilots[0];
+          selectPilotForMotorhome(found, false);
+        }
+
+        updateTopLiveHud();
+        populateLoginPilotSelect();
+        refreshAll3DScreens();
+      } catch (e) {
+        console.warn('Paddock 3D offline fallback:', e);
+        document.getElementById('live-status-txt').textContent = 'Modo offline (datos locales)';
+        refreshAll3DScreens();
+      }
+    }
+
+    function updateTopLiveHud() {
+      const dot = document.getElementById('live-dot');
+      const txt = document.getElementById('live-status-txt');
+      const s = STATE.liveServer;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const online = s && s.is_online && (nowSec - Number(s.updated_ts || 0)) < 180;
+      if (online) {
+        dot.classList.add('online');
+        txt.textContent = `EN LÍNEA · ${(s.track_name || 'AMS2').replace(/_/g, ' ')} · ${s.players_count || 0} pilotos`;
+      } else {
+        dot.classList.remove('online');
+        txt.textContent = `Servidor en reposo · ${STATE.pilots.length} pilotos registrados`;
+      }
+    }
+
+    // =========================================================================
+    // 2. ESCENA THREE.JS + ARQUITECTURA DEL PADDOCK (4 SALAS INTERCONECTADAS)
+    // =========================================================================
+    const container = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.017);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 1.72, 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // Iluminacion global + focos de salas
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
+    scene.add(hemiLight);
+
+    const mainDir = new THREE.DirectionalLight(0xffffff, 0.55);
+    mainDir.position.set(6, 18, 10);
+    mainDir.castShadow = true;
+    mainDir.shadow.mapSize.set(1024, 1024);
+    scene.add(mainDir);
+
+    function addPointLight(x, y, z, color, intensity, dist) {
+      const pl = new THREE.PointLight(color, intensity, dist, 1.5);
+      pl.position.set(x, y, z);
+      scene.add(pl);
+      return pl;
+    }
+
+    // Luces de ambiente por sala
+    addPointLight(0, 6.5, 4, 0xf8fafc, 1.35, 26);        // Hall Central
+    addPointLight(0, 7.2, -13, 0xfef3c7, 1.7, 28);       // Showroom Coche 3D
+    addPointLight(0, 6.2, -21, 0xfacc15, 1.5, 22);       // Podio 3D
+    addPointLight(-21, 5.5, 0, 0x7dd3fc, 1.4, 26);       // Galeria Circuitos (Oeste)
+    addPointLight(21, 5.5, 0, 0xfda4af, 1.4, 26);        // Muro Boxes (Este)
+    const pilotRoomLight = addPointLight(0, 6.0, 23.5, 0xfacc15, 1.65, 28); // Motorhome Piloto (Sur)
+    const pilotTrophyLight = addPointLight(0, 4.6, 29.2, 0xfef08a, 1.4, 16); // Foco Vitrina Trofeos
+
+    // Textura procedural para suelo pulido de boxes con cuadricula sutil
+    function makeFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#141923';
+      g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = 'rgba(255,255,255,0.05)';
+      g.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+      }
+      g.fillStyle = 'rgba(255,255,255,0.02)';
+      g.fillRect(4, 4, 248, 248);
+      g.fillRect(260, 260, 248, 248);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(22, 22);
+      return tex;
+    }
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: makeFloorTexture(),
+      roughness: 0.28,
+      metalness: 0.35
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x161c28, roughness: 0.72, metalness: 0.15 });
+    const trimRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.65 });
+    const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0xeab308, emissiveIntensity: 0.45 });
+    const trimCyanMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.55 });
+    const pilotAccentMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.65 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x0f131d, roughness: 0.4, metalness: 0.7 });
+
+    function addBox(w, h, d, x, y, z, mat) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || wallMat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      scene.add(m);
+      return m;
+    }
+
+    // Paredes perimetrales formando planta de 5 salas conectadas:
+    // Hall: x[-11,11], z[-3,14] | Showroom Norte: x[-12,12], z[-26,-3]
+    // Galeria Oeste: x[-31,-11], z[-7,7] | Boxes Este: x[11,31], z[-7,7]
+    // Motorhome Piloto Sur: x[-11,11], z[14,32] (con arco abierto en x[-4,4] z=14.2)
+    const WH = 7.4;
+    // Hall pared sur con arco abierto hacia el Motorhome Sur
+    addBox(7.2, WH, 0.5, -7.6, WH / 2, 14.2);
+    addBox(7.2, WH, 0.5,  7.6, WH / 2, 14.2);
+    addBox(8.4, 2.0, 0.5, 0, WH - 1.0, 14.2);
+    // Hall esquinas sur-oeste y sur-este
+    addBox(0.5, WH, 7.4, -11.2, WH / 2, 10.6);
+    addBox(0.5, WH, 7.4, 11.2, WH / 2, 10.6);
+    // Motorhome Sur (Sala Personal del Piloto) paredes
+    addBox(22.4, WH, 0.5, 0, WH / 2, 32.2);
+    addBox(0.5, WH, 18.4, -11.2, WH / 2, 23.2);
+    addBox(0.5, WH, 18.4,  11.2, WH / 2, 23.2);
+    // Showroom Norte paredes (de z=-26.2 hasta z=-7.2 para enlazar limpio con las alas laterales)
+    addBox(24.4, WH, 0.5, 0, WH / 2, -26.2);
+    addBox(0.5, WH, 19.2, -12.2, WH / 2, -16.7);
+    addBox(0.5, WH, 19.2,  12.2, WH / 2, -16.7);
+    // Galeria Oeste paredes (pared norte termina al ras en x=-12.2 sin sobresalir al Showroom)
+    addBox(0.5, WH, 14.4, -31.2, WH / 2, 0);
+    addBox(19.4, WH, 0.5, -21.7, WH / 2, -7.2);
+    addBox(20.4, WH, 0.5, -21.2, WH / 2, 7.2);
+    // Muro Boxes Este paredes (pared norte empieza al ras en x=+12.2 sin sobresalir al Showroom)
+    addBox(0.5, WH, 14.4, 31.2, WH / 2, 0);
+    addBox(19.4, WH, 0.5, 21.7, WH / 2, -7.2);
+    addBox(20.4, WH, 0.5, 21.2, WH / 2, 7.2);
+
+    // Techos y vigas luminosas LED
+    addBox(24.6, 0.35, 59.5, 0, WH + 0.15, 3.0, darkMetalMat);
+    addBox(63, 0.35, 14.8, 0, WH + 0.15, 0, darkMetalMat);
+    for (let z = 10; z >= -24; z -= 6.5) {
+      addBox(18, 0.14, 0.18, 0, WH - 0.12, z, z < -4 ? trimGoldMat : trimRedMat);
+    }
+    for (let z = 17.5; z <= 30.5; z += 4.3) {
+      addBox(18, 0.14, 0.18, 0, WH - 0.12, z, pilotAccentMat);
+    }
+    for (let x = -28; x <= 28; x += 6) {
+      if (Math.abs(x) < 12) continue;
+      addBox(0.18, 0.14, 10, x, WH - 0.12, 0, x < 0 ? trimCyanMat : trimRedMat);
+    }
+
+    // Arcos luminosos con carteles de direccion entre el Hall y las 3 alas
+    function makeSignMesh(text, accentHex, w, h) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0c101b';
+      g.fillRect(0, 0, 512, 128);
+      g.strokeStyle = accentHex;
+      g.lineWidth = 6;
+      g.strokeRect(4, 4, 504, 120);
+      g.fillStyle = '#f8fafc';
+      g.font = '900 40px Segoe UI, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 256, 66);
+      const tex = new THREE.CanvasTexture(c);
+      return new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+    }
+
+    // Cartel Norte (Showroom)
+    const signN = makeSignMesh('🏆 SHOWROOM & PODIO 3D', '#facc15', 6.4, 1.2);
+    signN.position.set(0, 5.6, -2.9);
+    scene.add(signN);
+    // Cartel Oeste (Galeria)
+    const signW = makeSignMesh('🖼️ GALERÍA CIRCUITOS', '#38bdf8', 5.6, 1.1);
+    signW.position.set(-10.9, 5.4, 0);
+    signW.rotation.y = Math.PI / 2;
+    scene.add(signW);
+    // Cartel Este (Muro Boxes)
+    const signE = makeSignMesh('📺 MURO DE BOXES', '#fb7185', 5.6, 1.1);
+    signE.position.set(10.9, 5.4, 0);
+    signE.rotation.y = -Math.PI / 2;
+    scene.add(signE);
+    // Cartel Sur (Motorhome del Piloto, dinamico)
+    const signSouthCanvas = document.createElement('canvas');
+    signSouthCanvas.width = 640; signSouthCanvas.height = 128;
+    const signSouthTex = new THREE.CanvasTexture(signSouthCanvas);
+    const signS = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 1.25),
+      new THREE.MeshBasicMaterial({ map: signSouthTex })
+    );
+    signS.position.set(0, 6.2, 13.9);
+    signS.rotation.y = Math.PI;
+    scene.add(signS);
+
+    // Lineas guia de neón en el suelo desde el Hall
+    addBox(0.16, 0.02, 15, 0, 0.02, -3, trimGoldMat);
+    addBox(0.16, 0.02, 16, 0, 0.02, 19, pilotAccentMat);
+    addBox(16, 0.02, 0.16, -12, 0.02, 0, trimCyanMat);
+    addBox(16, 0.02, 0.16, 12, 0.02, 0, trimRedMat);
+
+    // =========================================================================
+    // 3. OBJETOS INTERACTIVOS (RAYCAST) + PANTALLAS DINAMICAS EN CANVAS
+    // =========================================================================
+    const INTERACTABLES = [];
+    function registerInteractable(mesh, label, onActivate) {
+      mesh.userData.interactLabel = label;
+      mesh.userData.onActivate = onActivate;
+      INTERACTABLES.push(mesh);
+    }
+
+    function createDynamicScreen(w, h, x, y, z, rotY, label, onActivate) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 576;
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.28, h + 0.28, 0.18),
+        darkMetalMat
+      );
+      frame.position.set(x, y, z);
+      frame.rotation.y = rotY;
+      scene.add(frame);
+
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      const offset = new THREE.Vector3(0, 0, 0.105).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      screen.position.set(x + offset.x, y, z + offset.z);
+      screen.rotation.y = rotY;
+      scene.add(screen);
+
+      if (onActivate) registerInteractable(screen, label, onActivate);
+      return { canvas: c, tex, mesh: screen };
+    }
+
+    // 3A. Jumbotron colgante del Hall Central (Estado en Vivo, por encima de la cabeza para caminar por debajo)
+    const screenHallLive = createDynamicScreen(7.4, 2.8, 0, 4.75, 2.2, 0, '[E / Clic] Ver Resumen del Servidor', () => openServerModal());
+    // Cables de suspension del Jumbotron al techo
+    addBox(0.08, 1.4, 0.08, -3.2, 6.8, 2.2, darkMetalMat);
+    addBox(0.08, 1.4, 0.08, 3.2, 6.8, 2.2, darkMetalMat);
+
+    // 3B. SHOWROOM NORTE: Plataforma Giratoria con Expositor Real de Coches AMS2 (sin bloques de Lego)
+    const turntable = new THREE.Group();
+    turntable.position.set(0, 0, -12.2);
+    scene.add(turntable);
+
+    const platBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.5, 3.85, 0.28, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.2, metalness: 0.85 })
+    );
+    platBase.position.y = 0.14;
+    platBase.receiveShadow = true;
+    turntable.add(platBase);
+
+    const platRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.62, 0.055, 16, 64),
+      trimRedMat
+    );
+    platRing.rotation.x = Math.PI / 2;
+    platRing.position.y = 0.29;
+    turntable.add(platRing);
+
+    const platInnerGlow = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.45, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
+    );
+    platInnerGlow.rotation.x = -Math.PI / 2;
+    platInnerGlow.position.y = 0.295;
+    turntable.add(platInnerGlow);
+
+    // Panel expositor de doble cara flotando sobre la plataforma con la foto HD real recortada del coche AMS2
+    const heroCarCanvas = document.createElement('canvas');
+    heroCarCanvas.width = 1024; heroCarCanvas.height = 512;
+    const heroCarTex = new THREE.CanvasTexture(heroCarCanvas);
+    heroCarTex.anisotropy = 4;
+
+    const heroCarPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 2.8),
+      new THREE.MeshBasicMaterial({ map: heroCarTex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.02 })
+    );
+    heroCarPlane.position.set(0, 1.72, 0);
+    turntable.add(heroCarPlane);
+
+    // Sombra realista sobre la plataforma debajo del coche real
+    const carFloorShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.45, 36),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.52 })
+    );
+    carFloorShadow.rotation.x = -Math.PI / 2;
+    carFloorShadow.scale.set(1.15, 0.55, 1);
+    carFloorShadow.position.y = 0.30;
+    turntable.add(carFloorShadow);
+
+    // Hitbox invisible del expositor para cambiar de coche con Clic / E
+    const heroCarHit = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 2.6, 1.6),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    heroCarHit.position.set(0, 1.65, 0);
+    turntable.add(heroCarHit);
+    registerInteractable(heroCarHit, '[E / Clic] Ver siguiente Auto Real de AMS2', () => cycleRealHeroCar());
+
+    function renderHeroRealCarShowcase() {
+      const list = STATE.carGallery.length > 0 ? STATE.carGallery : FALLBACK_CARS;
+      const item = list[STATE.carIdx % list.length];
+      heroCarHit.userData.interactLabel = `[E / Clic] Siguiente Auto (${item.carName})`;
+
+      const g = heroCarCanvas.getContext('2d');
+      const W = heroCarCanvas.width, H = heroCarCanvas.height;
+
+      function paint(carImg) {
+        g.clearRect(0, 0, W, H);
+        // Sutil halo luminoso detras del coche
+        const rg = g.createRadialGradient(W / 2, H * 0.52, 30, W / 2, H * 0.52, 420);
+        rg.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        rg.addColorStop(0.6, 'rgba(225, 29, 72, 0.08)');
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = rg;
+        g.fillRect(0, 0, W, H);
+
+        if (carImg) {
+          const sc = Math.min(880 / carImg.width, 355 / carImg.height);
+          const nw = carImg.width * sc, nh = carImg.height * sc;
+          g.drawImage(carImg, (W - nw) / 2, H - nh - 88, nw, nh);
+        }
+
+        // Placa holografica inferior con nombre del auto y categoria
+        g.fillStyle = 'rgba(10, 14, 24, 0.86)';
+        g.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+        g.lineWidth = 3;
+        g.beginPath(); g.roundRect(140, H - 76, W - 280, 64, 14); g.fill(); g.stroke();
+
+        g.fillStyle = '#ffffff'; g.font = '900 30px Segoe UI'; g.textAlign = 'center';
+        g.fillText(item.carName.slice(0, 36), W / 2, H - 42);
+        g.fillStyle = '#fde047'; g.font = '700 18px Segoe UI';
+        const sub = item.count > 0
+          ? `${item.vehicleClass}  •  ${item.count} participaciones en el club`
+          : `${item.vehicleClass}  •  Catálogo Oficial AMS2`;
+        g.fillText(sub, W / 2, H - 18);
+        heroCarTex.needsUpdate = true;
+      }
+
+      paint(null);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => paint(im);
+      im.src = `${GITHUB_IMG_BASE}/cars/${encodeURIComponent(item.carName.replace(/\//g, '_'))}.png`;
+    }
+
+    function cycleRealHeroCar() {
+      const list = STATE.carGallery.length > 0 ? STATE.carGallery : FALLBACK_CARS;
+      STATE.carIdx = (STATE.carIdx + 1) % list.length;
+      renderHeroRealCarShowcase();
+    }
+
+    // 3B-bis. GALERIA DE 6 AUTOS REALES EN LAS PAREDES LATERALES DEL SHOWROOM (Oeste y Este)
+    const carGalleryFrames = [];
+    const carGallerySlots = [
+      { x: -11.85, z: -10.4, rotY: Math.PI / 2 },
+      { x: -11.85, z: -16.4, rotY: Math.PI / 2 },
+      { x: -11.85, z: -22.4, rotY: Math.PI / 2 },
+      { x:  11.85, z: -10.4, rotY: -Math.PI / 2 },
+      { x:  11.85, z: -16.4, rotY: -Math.PI / 2 },
+      { x:  11.85, z: -22.4, rotY: -Math.PI / 2 },
+    ];
+    carGallerySlots.forEach((slot, idx) => {
+      const scr = createDynamicScreen(4.8, 2.85, slot.x, 3.1, slot.z, slot.rotY, '[E / Clic] Ver Ficha y Ganadores de este Auto', () => openCarModal(idx));
+      carGalleryFrames.push(scr);
+    });
+
+    function drawCarGalleryFrames() {
+      const list = (STATE.carGallery.length > 0 ? STATE.carGallery : FALLBACK_CARS).slice(0, 6);
+      STATE._carGalleryShown = list;
+
+      list.forEach((car, idx) => {
+        const scr = carGalleryFrames[idx];
+        const c = scr.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+
+        function paintCard(carImg) {
+          g.fillStyle = '#0b0f1b'; g.fillRect(0, 0, W, H);
+          const bgGrad = g.createLinearGradient(0, 0, W, H);
+          bgGrad.addColorStop(0, '#131b2e');
+          bgGrad.addColorStop(1, '#090d16');
+          g.fillStyle = bgGrad; g.fillRect(0, 0, W, H);
+
+          // Suelo showroom sutil
+          const floorG = g.createLinearGradient(0, H * 0.65, 0, H);
+          floorG.addColorStop(0, 'rgba(255,255,255,0.03)');
+          floorG.addColorStop(1, 'rgba(0,0,0,0.65)');
+          g.fillStyle = floorG; g.fillRect(0, H * 0.65, W, H * 0.35);
+
+          if (carImg) {
+            const sc = Math.min(820 / carImg.width, 320 / carImg.height);
+            const nw = carImg.width * sc, nh = carImg.height * sc;
+            g.drawImage(carImg, (W - nw) / 2, H - nh - 96, nw, nh);
+          }
+
+          g.fillStyle = '#f43f5e'; g.fillRect(0, 0, W, 10);
+          g.fillStyle = '#38bdf8'; g.font = '800 22px Segoe UI'; g.textAlign = 'left';
+          g.fillText(`🏎️ GALERÍA DE AUTOS  •  ${car.vehicleClass}`, 36, 50);
+
+          g.fillStyle = '#ffffff'; g.font = '900 42px Segoe UI';
+          g.fillText(car.carName.slice(0, 28), 36, 100);
+
+          g.fillStyle = '#fde047'; g.font = '800 25px Segoe UI';
+          g.fillText(car.count > 0 ? `🏁 ${car.count} participaciones  •  🏆 Top: ${car.topPilot}` : '✨ Disponible en la pista', 36, H - 48);
+
+          g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI';
+          g.fillText('Pulsa E o Clic para ver pilotos y subirlo a la plataforma central', 36, H - 16);
+          scr.tex.needsUpdate = true;
+        }
+
+        paintCard(null);
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => paintCard(im);
+        im.src = `${GITHUB_IMG_BASE}/cars/${encodeURIComponent(car.carName.replace(/\//g, '_'))}.png`;
+      });
+    }
+
+    // 3C. PODIO 3D DETRAS DEL COCHE (Z = -22.4) + AVATARES 3D DEL TOP 3 SEMANAL
+    const podiumDefs = [
+      { pos: 1, x: 0,    h: 1.55, color: 0xfacc15, hex: '#facc15', label: '1º' },
+      { pos: 2, x: -3.2, h: 1.12, color: 0xcbd5e1, hex: '#e2e8f0', label: '2º' },
+      { pos: 3, x: 3.2,  h: 0.85, color: 0xd97706, hex: '#f59e0b', label: '3º' },
+    ];
+    const podiumPlates = [];
+    const podiumAvatarsGroup = new THREE.Group();
+    scene.add(podiumAvatarsGroup);
+
+    podiumDefs.forEach((pd, idx) => {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x1c2233, roughness: 0.3, metalness: 0.6 });
+      const step = new THREE.Mesh(new THREE.BoxGeometry(2.7, pd.h, 2.2), mat);
+      step.position.set(pd.x, pd.h / 2, -22.4);
+      step.castShadow = true; step.receiveShadow = true;
+      scene.add(step);
+
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(2.76, 0.1, 2.26),
+        new THREE.MeshStandardMaterial({ color: pd.color, emissive: pd.color, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.2 })
+      );
+      cap.position.set(pd.x, pd.h + 0.05, -22.4);
+      scene.add(cap);
+
+      // Placa frontal del escalon con posicion y nombre real del piloto
+      const pc = document.createElement('canvas');
+      pc.width = 512; pc.height = 192;
+      const ptex = new THREE.CanvasTexture(pc);
+      ptex.anisotropy = 4;
+      const plateMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.42, Math.min(0.76, pd.h - 0.14)),
+        new THREE.MeshBasicMaterial({ map: ptex })
+      );
+      plateMesh.position.set(pd.x, pd.h / 2, -21.28);
+      scene.add(plateMesh);
+      podiumPlates.push({ canvas: pc, tex: ptex, pd });
+
+      // Copa estilizada en esquina lateral del escalon (dejando el centro libre para el Piloto 3D)
+      const cupMat = new THREE.MeshStandardMaterial({ color: pd.color, metalness: 0.9, roughness: 0.16 });
+      const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.12, 18), darkMetalMat);
+      cupBase.position.set(pd.x + 0.88, pd.h + 0.16, -21.72); scene.add(cupBase);
+      const cupPts = [
+        new THREE.Vector2(0, 0), new THREE.Vector2(0.09, 0), new THREE.Vector2(0.04, 0.14),
+        new THREE.Vector2(0.14, 0.30), new THREE.Vector2(0.18, 0.44), new THREE.Vector2(0.14, 0.44), new THREE.Vector2(0, 0.28)
+      ];
+      const cupBody = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 20), cupMat);
+      cupBody.position.set(pd.x + 0.88, pd.h + 0.22, -21.72); scene.add(cupBody);
+    });
+
+    // Pantalla gigante del Podio Semanal detras de los escalones
+    const screenPodium = createDynamicScreen(9.6, 3.8, 0, 4.1, -25.8, 0, '[E / Clic] Ver Clasificación Completa', () => openStandingsModal('week'));
+
+    // 3D. GALERIA DE CIRCUITOS (ALA OESTE: 6 Cuadros Retroiluminados con fotos reales)
+    const galleryFrames = [];
+    const gallerySlots = [
+      { x: -16.2, z: -6.85, rotY: 0 },
+      { x: -21.8, z: -6.85, rotY: 0 },
+      { x: -27.4, z: -6.85, rotY: 0 },
+      { x: -16.2, z: 6.85,  rotY: Math.PI },
+      { x: -21.8, z: 6.85,  rotY: Math.PI },
+      { x: -27.4, z: 6.85,  rotY: Math.PI },
+    ];
+    gallerySlots.forEach((slot, idx) => {
+      const scr = createDynamicScreen(4.5, 2.75, slot.x, 3.05, slot.z, slot.rotY, `[E / Clic] Ver Circuito y Récords`, () => openTrackModal(idx));
+      galleryFrames.push(scr);
+    });
+
+    // 3E. MURO DE BOXES (ALA ESTE: Ultimas Carreras + Ranking Global)
+    const screenRaces = createDynamicScreen(8.2, 4.1, 21.0, 3.25, -6.85, 0, '[E / Clic] Ver Historial de Carreras', () => openRacesModal());
+    const screenRanking = createDynamicScreen(8.2, 4.1, 21.0, 3.25, 6.85, Math.PI, '[E / Clic] Ver Clasificación y Pilotos', () => openStandingsModal('all'));
+    const screenPitWallEnd = createDynamicScreen(7.4, 3.8, 30.8, 3.2, 0, -Math.PI / 2, '[E / Clic] Ver Todos los Pilotos y SR', () => openPilotsModal());
+
+    // 3F. ALA SUR — MOTORHOME PERSONAL DEL PILOTO Y VITRINA DE TROFEOS 3D (Z: 14 -> 32)
+    // Mueble y vitrina acristalada en pared sur (Z = 30.6, mirando hacia -Z / Norte)
+    addBox(13.2, 0.95, 1.6, 0, 0.475, 30.9, darkMetalMat);       // Base mueble vitrina
+    addBox(13.2, 0.14, 1.35, 0, 2.05, 30.95, darkMetalMat);      // Estante medio (Podios)
+    addBox(13.2, 0.14, 1.35, 0, 3.25, 30.95, darkMetalMat);      // Estante superior (Victorias)
+    addBox(13.2, 0.22, 1.6, 0, 4.55, 30.9, darkMetalMat);        // Techo vitrina
+    addBox(13.2, 0.06, 0.08, 0, 4.42, 30.18, pilotAccentMat);    // Tira LED vitrina
+    // Pilares laterales vitrina + cristal frontal sutil
+    addBox(0.22, 4.55, 1.6, -6.5, 2.275, 30.9, darkMetalMat);
+    addBox(0.22, 4.55, 1.6,  6.5, 2.275, 30.9, darkMetalMat);
+    const glassFront = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.8, 3.5),
+      new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.10, roughness: 0.05, metalness: 0.1 })
+    );
+    glassFront.position.set(0, 2.75, 30.12);
+    glassFront.rotation.y = Math.PI;
+    scene.add(glassFront);
+
+    // Grupo dinamico donde se construyen los trofeos 3D reales del piloto elegido
+    const pilotTrophiesGroup = new THREE.Group();
+    scene.add(pilotTrophiesGroup);
+
+    // Cartel cabecera encima de la vitrina (Nombre + Licencia + Medallero, proporcion real 6:1 sin estirar)
+    const screenPilotHeader = createDynamicScreen(11.6, 1.9, 0, 5.85, 31.7, Math.PI, '[E / Clic] Cambiar Piloto', () => openPilotPickerModal());
+    screenPilotHeader.canvas.width = 1536;
+    screenPilotHeader.canvas.height = 256;
+    // Pared Oeste Motorhome: Circuito Talisman + Coche Favorito (con fotos reales)
+    const screenPilotFavs = createDynamicScreen(8.8, 4.4, -10.85, 3.3, 23.2, Math.PI / 2, '[E / Clic] Ver Historia y Récords del Piloto', () => openPilotProfileModal());
+    // Pared Este Motorhome: Ficha Completa, SR, Puntos y Records Personales
+    const screenPilotStats = createDynamicScreen(8.8, 4.4, 10.85, 3.3, 23.2, -Math.PI / 2, '[E / Clic] Ver Carrera y Récords del Piloto', () => openPilotProfileModal());
+
+    // 3G. DECORACION CORPORATIVA UNES ADICTOS AL GAS (LOGOS OFICIALES EN LAS 5 SALAS)
+    (function buildClubLogosDecor() {
+      const L = window.UNES_LOGOS;
+      if (!L) return;
+
+      // Favicon dinamico + Logo en Splash + Mini insignia en HUD superior
+      if (L.flameU) {
+        let fav = document.querySelector('link[rel="icon"]');
+        if (!fav) {
+          fav = document.createElement('link');
+          fav.rel = 'icon';
+          document.head.appendChild(fav);
+        }
+        fav.href = L.flameU;
+      }
+      if (L.shieldSq) {
+        const spImg = document.getElementById('splash-logo-img');
+        const spWrap = document.getElementById('splash-logo-wrap');
+        if (spImg && spWrap) { spImg.src = L.shieldSq; spWrap.style.display = 'block'; }
+      }
+      if (L.circle) {
+        const hudImg = document.getElementById('hud-logo-mini');
+        if (hudImg) { hudImg.src = L.circle; hudImg.style.display = 'block'; }
+      }
+
+      const trimOrangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.7 });
+
+      function loadLogoTex(dataUri) {
+        const img = new Image();
+        const tex = new THREE.Texture(img);
+        tex.anisotropy = 4;
+        tex.minFilter = THREE.LinearFilter;
+        img.onload = () => { tex.needsUpdate = true; };
+        img.src = dataUri;
+        return tex;
+      }
+
+      const texShieldWide = L.shieldWide ? loadLogoTex(L.shieldWide) : null;
+      const texShieldSq   = L.shieldSq   ? loadLogoTex(L.shieldSq)   : null;
+      const texBanner2026 = L.banner2026 ? loadLogoTex(L.banner2026) : null;
+      const texCircle     = L.circle     ? loadLogoTex(L.circle)     : null;
+      const texUnesBack   = L.unesBack   ? loadLogoTex(L.unesBack)   : null;
+
+      function addFramedArtwork(tex, w, h, x, y, z, rotY, accentMat) {
+        if (!tex) return;
+        const grp = new THREE.Group();
+        grp.position.set(x, y, z);
+        grp.rotation.y = rotY;
+
+        const backing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.14), darkMetalMat);
+        grp.add(backing);
+
+        const art = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ map: tex })
+        );
+        art.position.z = 0.08;
+        grp.add(art);
+
+        const barMat = accentMat || trimOrangeMat;
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.06, 0.18), barMat);
+        topBar.position.set(0, h / 2 + 0.13, 0.02);
+        grp.add(topBar);
+
+        const botBar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.06, 0.18), barMat);
+        botBar.position.set(0, -(h / 2 + 0.13), 0.02);
+        grp.add(botBar);
+
+        scene.add(grp);
+        return grp;
+      }
+
+      // 1) HALL CENTRAL — Medallon circular luminoso en el suelo central (caminas sobre el al entrar)
+      if (texShieldSq) {
+        const floorMedallion = new THREE.Mesh(
+          new THREE.CircleGeometry(2.75, 64),
+          new THREE.MeshBasicMaterial({ map: texShieldSq, transparent: true, opacity: 0.92 })
+        );
+        floorMedallion.rotation.x = -Math.PI / 2;
+        floorMedallion.position.set(0, 0.036, 4.6);
+        scene.add(floorMedallion);
+
+        const medRing = new THREE.Mesh(new THREE.TorusGeometry(2.78, 0.048, 14, 64), trimOrangeMat);
+        medRing.rotation.x = Math.PI / 2;
+        medRing.position.set(0, 0.042, 4.6);
+        scene.add(medRing);
+      }
+
+      // 2) HALL CENTRAL — Dos grandes cuadros corporativos en las paredes sur-oeste y sur-este
+      addFramedArtwork(texShieldWide, 4.6, 2.55, -10.85, 3.35, 10.6, Math.PI / 2, trimOrangeMat);
+      addFramedArtwork(texBanner2026, 4.8, 1.75,  10.85, 3.35, 10.6, -Math.PI / 2, trimCyanMat);
+
+      // 3) SHOWROOM NORTE — Emblema circular UNES incrustado en el suelo del plato giratorio
+      if (texCircle) {
+        const platEmblem = new THREE.Mesh(
+          new THREE.CircleGeometry(3.25, 64),
+          new THREE.MeshBasicMaterial({ map: texCircle, transparent: true, opacity: 0.82 })
+        );
+        platEmblem.rotation.x = -Math.PI / 2;
+        platEmblem.position.y = 0.286;
+        turntable.add(platEmblem);
+      }
+
+      // 4) SHOWROOM NORTE — Banner UNES 2026 coronando el Podio + 2 Estandartes verticales del Escudo
+      addFramedArtwork(texBanner2026, 4.6, 0.96, 0, 6.78, -25.82, 0, trimOrangeMat);
+      addFramedArtwork(texShieldSq, 2.85, 3.15, -8.35, 3.9, -25.82, 0, trimGoldMat);
+      addFramedArtwork(texShieldSq, 2.85, 3.15,  8.35, 3.9, -25.82, 0, trimGoldMat);
+
+      // 5) GALERIA DE CIRCUITOS (ALA OESTE) — Gran mural luminoso UNES 2026 en la pared del fondo
+      addFramedArtwork(texBanner2026, 8.8, 3.05, -30.82, 3.45, 0, Math.PI / 2, trimCyanMat);
+
+      // 6) MOTORHOME DEL PILOTO (ALA SUR) — Banner UNES 2026 sobre el interior del arco de entrada
+      addFramedArtwork(texBanner2026, 5.6, 1.42, 0, 6.32, 14.52, 0, trimOrangeMat);
+
+      // 7) CARA TRASERA DEL JUMBOTRON DEL HALL (mirando desde el Showroom) — Gran logo UNES luminoso
+      if (texUnesBack) {
+        const jumboBack = new THREE.Mesh(
+          new THREE.PlaneGeometry(7.35, 2.50),
+          new THREE.MeshBasicMaterial({ map: texUnesBack })
+        );
+        jumboBack.position.set(0, 4.75, 2.095);
+        jumboBack.rotation.y = Math.PI;
+        scene.add(jumboBack);
+
+        // Tiras LED superior e inferior discretas en la cara trasera del Jumbotron
+        addBox(7.68, 0.055, 0.06, 0, 4.75 + 1.42, 2.11, trimCyanMat);
+        addBox(7.68, 0.055, 0.06, 0, 4.75 - 1.42, 2.11, trimOrangeMat);
+      }
+    })();
+
+    // 3H. MOTOR REALISTA DE PILOTOS (FOTORREALISTAS HD + FOTO PROPIA FIA + MODELOS 3D .GLB)
+    const AVATAR_STORAGE_KEY = 'unes_paddock_avatars_v2';
+    const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
+    const activeGlbMixers = [];
+
+    // IndexedDB ligero para guardar archivos .glb reales de varios MB en el navegador (funciona en file:// y https://)
+    function openGlbDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        const req = indexedDB.open('unes_paddock_glb_db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('models')) db.createObjectStore('models');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+    async function saveGlbToDb(key, arrayBuffer) {
+      const db = await openGlbDb();
+      if (!db) return;
+      return new Promise(resolve => {
+        const tx = db.transaction('models', 'readwrite');
+        tx.objectStore('models').put(arrayBuffer, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+    async function loadGlbFromDb(key) {
+      const db = await openGlbDb();
+      if (!db || !key) return null;
+      return new Promise(resolve => {
+        const tx = db.transaction('models', 'readonly');
+        const req = tx.objectStore('models').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function loadAvatarStore() {
+      try { return JSON.parse(localStorage.getItem(AVATAR_STORAGE_KEY) || '{}') || {}; }
+      catch (_) { return {}; }
+    }
+    function saveAvatarStore(store) {
+      try { localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
+    }
+
+    function hashStr(s) {
+      let h = 2166136261;
+      const str = String(s || 'unes');
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function getDefaultAvatarForPilot(pilot) {
+      const key = (pilot && (pilot.steamid || pilot.nombre)) || 'unes';
+      const h = hashStr(key);
+      const drivers = window.UNES_DRIVERS || [];
+      const dr = drivers.length > 0 ? drivers[h % drivers.length] : { id: 'rojo_gp', accent: '#e11d48' };
+      return {
+        mode: 'preset',
+        presetId: dr.id,
+        accent: dr.accent || '#f97316',
+        number: String((h % 98) + 1).padStart(2, '0'),
+        photoData: '',
+        photoIsCutout: false,
+        glbKey: '',
+        glbFileName: '',
+        glbUrl: '',
+        _isDefault: true,
+      };
+    }
+
+    function getPilotAvatarConfig(pilot) {
+      const store = loadAvatarStore();
+      const sid = pilot && pilot.steamid ? String(pilot.steamid) : '';
+      const nmKey = pilot && pilot.nombre ? ('name:' + String(pilot.nombre).toLowerCase()) : '';
+      const remoteSaved = sid && STATE.remoteAvatars[sid];
+      const localSaved = (sid && store[sid]) || (nmKey && store[nmKey]);
+      const saved = remoteSaved || localSaved;
+      const base = getDefaultAvatarForPilot(pilot);
+      return saved ? Object.assign({}, base, saved, { _isDefault: false }) : base;
+    }
+
+    async function savePilotAvatarConfig(pilot, cfg) {
+      if (!pilot) return { ok: false, error: 'Sin piloto' };
+      const store = loadAvatarStore();
+      const clean = Object.assign({}, cfg);
+      delete clean._isDefault;
+      if (pilot.steamid) store[String(pilot.steamid)] = clean;
+      if (pilot.nombre) store['name:' + String(pilot.nombre).toLowerCase()] = clean;
+      saveAvatarStore(store);
+
+      // Si hay sesion autenticada online en Supabase, sincronizar tambien para todo el club
+      if (STATE.auth.mode === 'pilot' && STATE.auth.passHash && pilot.steamid) {
+        const cloudCopy = Object.assign({}, clean);
+        // No subir key de IndexedDB local a la nube si no hay URL publica
+        if (cloudCopy.mode === 'glb' && !cloudCopy.glbUrl) {
+          cloudCopy.glbKey = '';
+        }
+        try {
+          const r = await sbRpc('paddock_save_avatar', {
+            p_steamid: String(pilot.steamid),
+            p_pass_hash: STATE.auth.passHash,
+            p_pilot_name: pilot.nombre || '',
+            p_avatar_json: cloudCopy
+          });
+          if (r && r.ok) {
+            STATE.remoteAvatars[String(pilot.steamid)] = cloudCopy;
+            return { ok: true, cloud: true };
+          }
+          if (r && !r._rpcMissing && r.ok === false) {
+            return { ok: false, error: r.error || 'No autorizado' };
+          }
+        } catch (_) {}
+      }
+      return { ok: true, cloud: false };
+    }
+
+    // Cache de texturas HD de los 5 pilotos fotorrealistas
+    const driverTexCache = {};
+    function getDriverPresetTexture(presetId) {
+      const drivers = window.UNES_DRIVERS || [];
+      const dr = drivers.find(x => x.id === presetId) || drivers[0];
+      if (!dr) return null;
+      if (!driverTexCache[dr.id]) {
+        const img = new Image();
+        const tex = new THREE.Texture(img);
+        tex.anisotropy = 4;
+        tex.minFilter = THREE.LinearFilter;
+        img.onload = () => { tex.needsUpdate = true; };
+        img.src = dr.dataUri;
+        driverTexCache[dr.id] = tex;
+      }
+      return driverTexCache[dr.id];
+    }
+
+    function makeFootPlaqueTexture(pilotName, number, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 84;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(9, 13, 24, 0.92)'; g.fillRect(0, 0, 320, 84);
+      g.strokeStyle = accentHex || '#f97316'; g.lineWidth = 6; g.strokeRect(3, 3, 314, 78);
+      g.fillStyle = accentHex || '#facc15'; g.font = '900 34px Segoe UI'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(`#${(number || '01').slice(0, 2)}`, 18, 43);
+      g.fillStyle = '#ffffff'; g.font = '900 26px Segoe UI';
+      g.fillText((pilotName || 'UNES').slice(0, 12).toUpperCase(), 96, 43);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makePhotoFiaTotemTexture(cfg, pilotName) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 768;
+      const g = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      const accent = cfg.accent || '#f97316';
+
+      function paint(img) {
+        const bg = g.createLinearGradient(0, 0, 0, 768);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.55, '#131d33');
+        bg.addColorStop(1, '#080c16');
+        g.fillStyle = bg; g.fillRect(0, 0, 512, 768);
+
+        g.fillStyle = accent; g.fillRect(0, 0, 512, 16);
+        g.fillRect(0, 752, 512, 16);
+        g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 6;
+        g.strokeRect(12, 24, 488, 720);
+
+        // Cabecera FIA / UNES
+        g.fillStyle = '#94a3b8'; g.font = '900 24px Segoe UI'; g.textAlign = 'center';
+        g.fillText('UNES · ADICTOS AL GAS', 256, 66);
+
+        // Marco retrato con la foto real subida por el piloto
+        g.save();
+        g.beginPath(); g.roundRect(56, 98, 400, 410, 22); g.clip();
+        if (img) {
+          const sc = Math.max(400 / img.width, 410 / img.height);
+          const nw = img.width * sc, nh = img.height * sc;
+          g.drawImage(img, 56 + (400 - nw) / 2, 98 + (410 - nh) / 2, nw, nh);
+        } else {
+          g.fillStyle = '#1e293b'; g.fillRect(56, 98, 400, 410);
+          g.fillStyle = '#64748b'; g.font = '800 28px Segoe UI';
+          g.fillText('SUBE TU FOTO', 256, 305);
+        }
+        g.restore();
+
+        g.strokeStyle = accent; g.lineWidth = 6;
+        g.beginPath(); g.roundRect(56, 98, 400, 410, 22); g.stroke();
+
+        // Dorsal gigante + Nombre oficial
+        g.fillStyle = accent; g.font = '900 94px Segoe UI'; g.textAlign = 'center';
+        g.fillText(`#${(cfg.number || '01').slice(0, 2)}`, 256, 606);
+        g.fillStyle = '#ffffff'; g.font = '900 42px Segoe UI';
+        g.fillText((pilotName || 'PILOTO UNES').slice(0, 16).toUpperCase(), 256, 678);
+        g.fillStyle = '#94a3b8'; g.font = '700 22px Segoe UI';
+        g.fillText('PILOTO OFICIAL · AUTOMOBILISTA 2', 256, 718);
+        tex.needsUpdate = true;
+      }
+
+      paint(null);
+      if (cfg.photoData) {
+        const im = new Image();
+        im.onload = () => paint(im);
+        im.src = cfg.photoData;
+      }
+      return tex;
+    }
+
+    function createPilotAvatar3D(cfg, pilot) {
+      const root = new THREE.Group();
+      const pilotName = (pilot && pilot.nombre) || 'Piloto UNES';
+      const accentHex = cfg.accent || '#f97316';
+
+      // Sombra realista en el suelo bajo las botas
+      const shadowDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.46, 28),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.48 })
+      );
+      shadowDisc.rotation.x = -Math.PI / 2;
+      shadowDisc.scale.set(1.15, 0.65, 1);
+      shadowDisc.position.y = 0.012;
+      root.add(shadowDisc);
+
+      // Placa holografica de dorsal en los pies
+      const fpTex = makeFootPlaqueTexture(pilotName, cfg.number, accentHex);
+      const footPlaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.68, 0.18),
+        new THREE.MeshBasicMaterial({ map: fpTex, side: THREE.DoubleSide })
+      );
+      footPlaque.position.set(0, 0.11, 0.34);
+      footPlaque.rotation.x = -0.45;
+      root.add(footPlaque);
+
+      function buildCutoutPlane(tex, width, height) {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(width, height),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide })
+        );
+        mesh.position.set(0, height / 2 + 0.01, 0);
+        return mesh;
+      }
+
+      if (cfg.mode === 'glb' && gltfLoader && (cfg.glbKey || cfg.glbUrl)) {
+        // Placeholder sutil mientras carga el modelo 3D real .glb
+        const loaderRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.32, 0.025, 12, 32),
+          new THREE.MeshBasicMaterial({ color: accentHex })
+        );
+        loaderRing.position.set(0, 1.0, 0);
+        root.add(loaderRing);
+
+        const attachGltf = (gltf) => {
+          root.remove(loaderRing);
+          const model = gltf.scene || gltf.scenes[0];
+          if (!model) return;
+          // Auto-escalar a altura humana realista (1.82 m) y apoyar pies en y = 0
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const h = Math.max(0.01, size.y);
+          const sc = 1.82 / h;
+          model.scale.setScalar(sc);
+          model.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
+          root.add(model);
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(gltf.animations[0]).play();
+            activeGlbMixers.push(mixer);
+            root.userData.glbMixer = mixer;
+          }
+        };
+
+        const onGltfErr = () => {
+          root.remove(loaderRing);
+          const fbTex = getDriverPresetTexture(cfg.presetId);
+          if (fbTex) root.add(buildCutoutPlane(fbTex, 1.22, 1.88));
+        };
+
+        if (cfg.glbKey) {
+          loadGlbFromDb(cfg.glbKey).then(buf => {
+            if (!buf) { onGltfErr(); return; }
+            try { gltfLoader.parse(buf, '', attachGltf, onGltfErr); }
+            catch (_) { onGltfErr(); }
+          });
+        } else if (cfg.glbUrl) {
+          gltfLoader.load(cfg.glbUrl, attachGltf, undefined, onGltfErr);
+        }
+        return root;
+      }
+
+      if (cfg.mode === 'photo' && cfg.photoData) {
+        if (cfg.photoIsCutout) {
+          const im = new Image();
+          const tex = new THREE.Texture(im);
+          tex.anisotropy = 4;
+          im.onload = () => { tex.needsUpdate = true; };
+          im.src = cfg.photoData;
+          root.add(buildCutoutPlane(tex, 1.20, 1.86));
+        } else {
+          // Tarjeta Oficial FIA de cuerpo entero en el podio/pedestal con foto real del piloto
+          const totTex = makePhotoFiaTotemTexture(cfg, pilotName);
+          const backing = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.76, 0.06), darkMetalMat);
+          backing.position.set(0, 0.94, -0.02);
+          root.add(backing);
+          const card = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.12, 1.70),
+            new THREE.MeshBasicMaterial({ map: totTex, side: THREE.DoubleSide })
+          );
+          card.position.set(0, 0.94, 0.015);
+          root.add(card);
+        }
+        return root;
+      }
+
+      // Modo por defecto: Piloto Fotorrealista HD recortado de cuerpo entero
+      const drTex = getDriverPresetTexture(cfg.presetId);
+      if (drTex) {
+        root.add(buildCutoutPlane(drTex, 1.22, 1.88));
+      }
+      return root;
+    }
+
+    // Estacion de Avatar + Vestuario dentro del Motorhome (esquinas izquierda y derecha de la vitrina)
+    const motorhomeAvatarGroup = new THREE.Group();
+    motorhomeAvatarGroup.position.set(-8.45, 0.22, 29.35);
+    motorhomeAvatarGroup.rotation.y = Math.PI * 0.84;
+    scene.add(motorhomeAvatarGroup);
+
+    // Pedestal iluminado del Piloto en el Motorhome
+    const mhPedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.18, 0.22, 36),
+      new THREE.MeshStandardMaterial({ color: 0x121826, roughness: 0.22, metalness: 0.8 })
+    );
+    mhPedestal.position.set(-8.45, 0.11, 29.35);
+    scene.add(mhPedestal);
+    const mhPedRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.032, 12, 48), trimCyanMat);
+    mhPedRing.rotation.x = Math.PI / 2;
+    mhPedRing.position.set(-8.45, 0.225, 29.35);
+    scene.add(mhPedRing);
+    // Foco de estudio frontal sobre el piloto para iluminarlo perfecto en el Vestuario
+    addPointLight(-7.4, 2.9, 27.1, 0xffffff, 1.45, 11);
+
+    const mhAvatarHit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.78, 2.05, 14),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    mhAvatarHit.position.set(-8.45, 1.25, 29.35);
+    scene.add(mhAvatarHit);
+    registerInteractable(mhAvatarHit, '[E / Clic] Abrir Vestuario de Piloto (HD / Foto / .glb)', () => openWardrobeStudio());
+
+    // Esquina derecha de la vitrina: Estacion Luminosa "VESTUARIO PILOTO"
+    const screenWardrobeStation = createDynamicScreen(2.75, 2.95, 8.45, 2.25, 30.85, Math.PI, '[E / Clic] Entrar al Vestuario de Pilotos', () => openWardrobeStudio());
+    (function drawWardrobeStationCard() {
+      const c = screenWardrobeStation.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0b1120'; g.fillRect(0, 0, W, H);
+      const grad = g.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, 'rgba(56,189,248,0.22)');
+      grad.addColorStop(1, 'rgba(249,115,22,0.16)');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, H - 28);
+      g.fillStyle = '#38bdf8'; g.font = '900 44px Segoe UI'; g.textAlign = 'center';
+      g.fillText('👕 VESTUARIO', W / 2, 108);
+      g.fillStyle = '#ffffff'; g.font = '900 50px Segoe UI';
+      g.fillText('TU PILOTO REAL', W / 2, 182);
+      g.fillStyle = '#cbd5e1'; g.font = '700 29px Segoe UI';
+      g.fillText('🏎️ Galería de Pilotos HD', W / 2, 276);
+      g.fillText('📸 Sube tu propia foto real', W / 2, 326);
+      g.fillText('📦 Carga avatar 3D (.glb)', W / 2, 376);
+      g.fillStyle = '#fde047'; g.font = '800 28px Segoe UI';
+      g.fillText('¡Aparecerás en el Podio 3D!', W / 2, 444);
+      g.fillStyle = '#94a3b8'; g.font = '700 23px Segoe UI';
+      g.fillText('Pulsa E o Clic aquí para elegir', W / 2, 514);
+      screenWardrobeStation.tex.needsUpdate = true;
+    })();
+
+    let podiumAvatarHitMeshes = [];
+
+    function rebuildMotorhomeAvatar3D(overrideCfg) {
+      while (motorhomeAvatarGroup.children.length > 0) motorhomeAvatarGroup.remove(motorhomeAvatarGroup.children[0]);
+      const pilot = STATE.selectedPilot || STATE.pilots[0] || { steamid: 'guest', nombre: 'Piloto UNES', sr: 100 };
+      const cfg = overrideCfg || getPilotAvatarConfig(pilot);
+      const av = createPilotAvatar3D(cfg, pilot);
+      motorhomeAvatarGroup.add(av);
+    }
+
+    function rebuildPodiumAvatars3D() {
+      if (podiumAvatarHitMeshes.length > 0) {
+        const oldSet = new Set(podiumAvatarHitMeshes);
+        for (let i = INTERACTABLES.length - 1; i >= 0; i--) {
+          if (oldSet.has(INTERACTABLES[i])) INTERACTABLES.splice(i, 1);
+        }
+        podiumAvatarHitMeshes = [];
+      }
+      while (podiumAvatarsGroup.children.length > 0) podiumAvatarsGroup.remove(podiumAvatarsGroup.children[0]);
+
+      const top3 = STATE.weeklyStandings.slice(0, 3);
+      podiumDefs.forEach((pd, idx) => {
+        const entry = top3[idx];
+        const pl = podiumPlates[idx];
+        if (pl) {
+          const g = pl.canvas.getContext('2d');
+          g.fillStyle = '#0d1322'; g.fillRect(0, 0, 512, 192);
+          g.strokeStyle = pd.hex; g.lineWidth = 8; g.strokeRect(4, 4, 504, 184);
+          g.fillStyle = pd.hex; g.font = '900 54px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(pd.label, 84, 96);
+          g.fillStyle = '#ffffff'; g.font = '900 42px Segoe UI'; g.textAlign = 'left';
+          g.fillText((entry ? entry.nombre : 'Por disputar').slice(0, 14), 156, 74);
+          g.fillStyle = '#94a3b8'; g.font = '800 30px Segoe UI';
+          g.fillText(entry ? `${entry.puntos} pts semanales` : 'Top 3 semanal', 156, 128);
+          pl.tex.needsUpdate = true;
+        }
+        if (!entry) return;
+
+        const fullPilot = STATE.pilots.find(p => String(p.steamid) === String(entry.steamid)) || entry;
+        const cfg = getPilotAvatarConfig(fullPilot);
+        const av = createPilotAvatar3D(cfg, fullPilot);
+        av.position.set(pd.x, pd.h + 0.10, -22.42);
+        av.rotation.y = 0; // Mirando hacia +Z (al espectador en el Showroom)
+        podiumAvatarsGroup.add(av);
+
+        const hit = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 1.92, 0.70),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hit.position.set(pd.x, pd.h + 1.05, -22.42);
+        podiumAvatarsGroup.add(hit);
+        registerInteractable(hit, `[E / Clic] Ver Sala de Trofeos de ${fullPilot.nombre || 'Piloto'}`, () => {
+          selectPilotForMotorhome(fullPilot, true);
+        });
+        podiumAvatarHitMeshes.push(hit);
+      });
+    }
+
+    function getSrLicenseInfo(srVal) {
+      const sr = Number(srVal || 100);
+      if (sr >= 95) return { label: 'LICENCIA DIAMANTE', color: 0x38bdf8, hex: '#38bdf8' };
+      if (sr >= 85) return { label: 'LICENCIA ORO',      color: 0xfacc15, hex: '#facc15' };
+      if (sr >= 70) return { label: 'LICENCIA VERDE',    color: 0x10b981, hex: '#10b981' };
+      return { label: 'LICENCIA BRONCE', color: 0xf97316, hex: '#f97316' };
+    }
+
+    // Materiales y cache para trofeos reales de motorsport
+    let trophyHitMeshes = [];
+    const marbleBaseMat = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.22, metalness: 0.45 });
+    const tireRubberMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.85, metalness: 0.08 });
+    const alloyRimMat   = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.25, metalness: 0.88 });
+    const crystalMat    = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.2 });
+
+    function makePlaqueTexture(line1, line2, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 80;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0c101b'; g.fillRect(0, 0, 256, 80);
+      g.strokeStyle = accentHex || '#facc15'; g.lineWidth = 5;
+      g.strokeRect(3, 3, 250, 74);
+      g.fillStyle = accentHex || '#fde047';
+      g.font = '900 24px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText((line1 || 'UNES').slice(0, 17), 128, 28);
+      g.fillStyle = '#e2e8f0'; g.font = '700 17px Segoe UI';
+      g.fillText((line2 || '').slice(0, 22), 128, 56);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeCircuitCrystalTexture(meta, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 384; c.height = 480;
+      const g = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      const trackClean = (meta && meta.track ? meta.track : 'Circuito').replace(/_/g, ' ');
+      const badgeTxt = meta && meta.pos === 1 ? 'VICTORIA · P1'
+        : (meta && meta.pos === 2 ? 'PODIO · P2'
+        : (meta && meta.pos === 3 ? 'PODIO · P3' : 'TROFEO UNES'));
+
+      function paint(silImg) {
+        const bg = g.createLinearGradient(0, 0, 0, 480);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.5, '#172036');
+        bg.addColorStop(1, '#090d16');
+        g.fillStyle = bg; g.fillRect(0, 0, 384, 480);
+
+        // Brillo diagonal de cristal
+        g.fillStyle = 'rgba(255,255,255,0.055)';
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(220, 0); g.lineTo(70, 480); g.lineTo(0, 480); g.closePath(); g.fill();
+
+        g.strokeStyle = accentHex; g.lineWidth = 8;
+        g.strokeRect(8, 8, 368, 464);
+
+        g.fillStyle = accentHex; g.font = '900 28px Segoe UI'; g.textAlign = 'center';
+        g.fillText(badgeTxt, 192, 54);
+
+        // Silueta real del circuito tintada en oro/plata/bronce
+        if (silImg) {
+          const tmp = document.createElement('canvas');
+          tmp.width = 280; tmp.height = 240;
+          const tg = tmp.getContext('2d');
+          const sc = Math.min(250 / silImg.width, 215 / silImg.height);
+          const nw = silImg.width * sc, nh = silImg.height * sc;
+          tg.drawImage(silImg, (280 - nw) / 2, (240 - nh) / 2, nw, nh);
+          tg.globalCompositeOperation = 'source-in';
+          tg.fillStyle = accentHex;
+          tg.fillRect(0, 0, 280, 240);
+
+          g.save();
+          g.shadowColor = accentHex; g.shadowBlur = 18;
+          g.drawImage(tmp, 52, 84);
+          g.restore();
+        } else {
+          // Corona laurel minimalista si no carga silueta
+          g.strokeStyle = accentHex; g.lineWidth = 6;
+          g.beginPath(); g.arc(192, 200, 74, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = accentHex; g.font = '900 58px Segoe UI';
+          g.fillText(meta && meta.pos ? `P${meta.pos}` : '★', 192, 220);
+        }
+
+        // Linea divisoria + nombre real del circuito + categoria
+        g.fillStyle = accentHex; g.fillRect(48, 344, 288, 3);
+        g.fillStyle = '#ffffff'; g.font = '900 27px Segoe UI';
+        g.fillText(trackClean.slice(0, 19), 192, 386);
+        g.fillStyle = '#94a3b8'; g.font = '700 19px Segoe UI';
+        g.fillText(((meta && (meta.vehicleClass || meta.car)) || 'AMS2').slice(0, 24), 192, 418);
+        g.fillStyle = '#cbd5e1'; g.font = '600 16px Segoe UI';
+        g.fillText((meta && meta.date) || 'UNES Adictos al Gas', 192, 446);
+        tex.needsUpdate = true;
+      }
+
+      paint(null);
+      if (meta && meta.track) {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => paint(im);
+        im.src = `${GITHUB_IMG_BASE}/tracks/${encodeURIComponent(meta.track)}.png`;
+      }
+      return tex;
+    }
+
+    function makeSalverFaceTexture(meta, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 320;
+      const g = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+
+      const rg = g.createRadialGradient(160, 160, 12, 160, 160, 155);
+      rg.addColorStop(0, '#fef9c3');
+      rg.addColorStop(0.55, accentHex);
+      rg.addColorStop(1, '#334155');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(160, 160, 156, 0, Math.PI * 2); g.fill();
+
+      g.strokeStyle = 'rgba(15,23,42,0.75)'; g.lineWidth = 6;
+      g.beginPath(); g.arc(160, 160, 134, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(160, 160, 96, 0, Math.PI * 2); g.stroke();
+
+      g.fillStyle = '#0f172a'; g.font = '900 44px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(meta && meta.pos ? `P${meta.pos}` : 'UNES', 160, 132);
+      g.font = '900 21px Segoe UI';
+      g.fillText(((meta && meta.track) || 'GT CUP').replace(/_/g, ' ').slice(0, 14).toUpperCase(), 160, 178);
+      g.font = '700 16px Segoe UI';
+      g.fillText(((meta && meta.vehicleClass) || 'GT SERIES').slice(0, 16), 160, 206);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function pickTrophyStyleForRace(meta, slotIdx, isWin) {
+      // Alternar placa de cristal con silueta real del circuito + esculturas segun categoria real
+      if (meta && meta.track && (isWin ? (slotIdx % 2 === 0) : (slotIdx % 3 === 1))) {
+        return 'circuit_crystal';
+      }
+      const cls = ((meta && (meta.vehicleClass || meta.car)) || '').toLowerCase();
+      if (/formula|f1|f3|f-|dallara|indy|kart|open/.test(cls)) return 'gp_chalice';
+      if (/group c|lmdh|dpi|p1|p2|p3|p4|proto|mrx|sauber|endurance/.test(cls)) return 'lemans_tower';
+      if (/gt3|gt4|gte|g55|stock|touring|porsche|copa|mini|supercup|corvette/.test(cls)) return 'gt_salver';
+      const fallbackOrder = ['gp_chalice', 'lemans_tower', 'gt_salver'];
+      return fallbackOrder[slotIdx % fallbackOrder.length];
+    }
+
+    function add3DTrophy(x, y, z, colorHex, accentCss, style, meta) {
+      const tg = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        metalness: 0.90,
+        roughness: 0.16,
+        emissive: colorHex,
+        emissiveIntensity: 0.14
+      });
+      const trackShort = meta && meta.track ? meta.track.replace(/_/g, ' ') : 'UNES Club';
+      const subShort = meta && meta.vehicleClass ? meta.vehicleClass : (meta && meta.car ? meta.car : 'AMS2');
+
+      function addSteppedPlinth(w, h, d, plaqueTitle, plaqueSub) {
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.55, d), marbleBaseMat);
+        b1.position.y = h * 0.275; tg.add(b1);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, h * 0.45, d * 0.86), darkMetalMat);
+        b2.position.y = h * 0.775; tg.add(b2);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.018, d * 0.92), mat);
+        trim.position.y = h * 0.55; tg.add(trim);
+        const plTex = makePlaqueTexture(plaqueTitle, plaqueSub, accentCss);
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.78, h * 0.48), new THREE.MeshBasicMaterial({ map: plTex }));
+        plaque.position.set(0, h * 0.30, d / 2 + 0.004);
+        tg.add(plaque);
+      }
+
+      let spinMode = 'sway';
+
+      if (style === 'circuit_crystal') {
+        // 1. TROFEO DE CRISTAL CON SILUETA REAL DEL CIRCUITO
+        addSteppedPlinth(0.56, 0.16, 0.26, trackShort, subShort);
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.045), crystalMat);
+        slab.position.set(0, 0.50, 0);
+        tg.add(slab);
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.70, 0.055), mat);
+        railL.position.set(-0.275, 0.50, 0); tg.add(railL);
+        const railR = railL.clone(); railR.position.x = 0.275; tg.add(railR);
+        const cTex = makeCircuitCrystalTexture(meta, accentCss);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.64), new THREE.MeshBasicMaterial({ map: cTex }));
+        face.position.set(0, 0.50, 0.026);
+        tg.add(face);
+        spinMode = 'sway';
+      } else if (style === 'gp_chalice') {
+        // 2. COPA CLASICA DE GRAN PREMIO (LatheGeometry torneada + 2 asas curvas + tapa)
+        addSteppedPlinth(0.38, 0.16, 0.38, meta && meta.pos ? `P${meta.pos} · ${trackShort}` : trackShort, subShort);
+        const pts = [
+          new THREE.Vector2(0.00, 0.00),
+          new THREE.Vector2(0.14, 0.00),
+          new THREE.Vector2(0.11, 0.05),
+          new THREE.Vector2(0.045, 0.14),
+          new THREE.Vector2(0.062, 0.22),
+          new THREE.Vector2(0.042, 0.28),
+          new THREE.Vector2(0.10, 0.36),
+          new THREE.Vector2(0.18, 0.48),
+          new THREE.Vector2(0.22, 0.62),
+          new THREE.Vector2(0.245, 0.67),
+          new THREE.Vector2(0.20, 0.67),
+          new THREE.Vector2(0.16, 0.50),
+          new THREE.Vector2(0.00, 0.42),
+        ];
+        const cup = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mat);
+        cup.position.y = 0.16;
+        tg.add(cup);
+
+        // Dos asas curvas elegantes estilo copa Silverstone / Monaco
+        [-1, 1].forEach(side => {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side * 0.20, 0.78, 0),
+            new THREE.Vector3(side * 0.31, 0.76, 0),
+            new THREE.Vector3(side * 0.30, 0.60, 0),
+            new THREE.Vector3(side * 0.14, 0.52, 0),
+          ]);
+          const handle = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.017, 8, false), mat);
+          tg.add(handle);
+        });
+        // Corona/remate superior para victorias P1
+        if (meta && meta.pos === 1) {
+          const lid = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat);
+          lid.position.y = 0.85; tg.add(lid);
+        }
+        spinMode = 'spin';
+      } else if (style === 'lemans_tower') {
+        // 3. TROFEO ESCULTURAL TIPO LE MANS / RESISTENCIA (esbelto con aro de laurel)
+        addSteppedPlinth(0.36, 0.17, 0.36, meta && meta.pos ? `P${meta.pos} · ${trackShort}` : trackShort, subShort);
+        const spirePts = [
+          new THREE.Vector2(0.00, 0.00),
+          new THREE.Vector2(0.13, 0.00),
+          new THREE.Vector2(0.085, 0.12),
+          new THREE.Vector2(0.048, 0.32),
+          new THREE.Vector2(0.078, 0.44),
+          new THREE.Vector2(0.052, 0.52),
+          new THREE.Vector2(0.00, 0.54),
+        ];
+        const spire = new THREE.Mesh(new THREE.LatheGeometry(spirePts, 20), mat);
+        spire.position.y = 0.17; tg.add(spire);
+        // Anillos metalicos en la columna
+        [0.34, 0.48].forEach(ry => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.013, 10, 24), mat);
+          ring.rotation.x = Math.PI / 2; ring.position.y = ry; tg.add(ring);
+        });
+        // Aro escultorico superior + esfera interior
+        const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 12, 32), mat);
+        crownRing.position.y = 0.77; tg.add(crownRing);
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 1), mat);
+        core.position.y = 0.77; tg.add(core);
+        spinMode = 'spin';
+      } else if (style === 'gt_salver') {
+        // 4. PLATO / ESCUDO METALICO DE CAMPEON EN ATRIL (GT3 / GT4 / Turismos)
+        addSteppedPlinth(0.46, 0.14, 0.30, trackShort, subShort);
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.05), darkMetalMat);
+        strut.position.set(0, 0.34, -0.07);
+        strut.rotation.x = 0.28;
+        tg.add(strut);
+
+        const salverGrp = new THREE.Group();
+        salverGrp.position.set(0, 0.49, 0.01);
+        salverGrp.rotation.x = -0.22;
+        const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.28, 0.032, 36), mat);
+        dish.rotation.x = Math.PI / 2;
+        salverGrp.add(dish);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.022, 12, 36), mat);
+        salverGrp.add(rim);
+        const faceTex = makeSalverFaceTexture(meta, accentCss);
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.285, 36), new THREE.MeshBasicMaterial({ map: faceTex }));
+        face.position.z = 0.02;
+        salverGrp.add(face);
+        tg.add(salverGrp);
+        spinMode = 'sway';
+      } else if (style === 'pirelli_pole' || style === 'fastest_lap') {
+        // 5 y 6. RUEDA PIRELLI REAL (Amarilla = Pole Position, Morada = Vuelta Rapida)
+        const isPole = style === 'pirelli_pole';
+        const ringColor = isPole ? 0xfacc15 : 0xc084fc;
+        const ringCss   = isPole ? '#facc15' : '#c084fc';
+        const lapLbl    = (!isPole && meta && meta.lapMs > 15000) ? fmtLap(meta.lapMs) : subShort;
+        addSteppedPlinth(0.50, 0.15, 0.30, isPole ? '⚡ POLE POSITION' : '⏱️ VUELTA RÁPIDA', meta && meta.track ? `${trackShort} · ${lapLbl}` : lapLbl);
+
+        const wheelGrp = new THREE.Group();
+        wheelGrp.position.set(0, 0.46, 0.0);
+        wheelGrp.rotation.x = -0.14;
+
+        // Neumatico slick ancho negro
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.095, 18, 36), tireRubberMat);
+        tire.scale.set(1, 1, 1.38);
+        wheelGrp.add(tire);
+
+        // Banda lateral de color Pirelli (Amarillo Pole / Morado VR) en cara frontal y trasera
+        const swMat = new THREE.MeshStandardMaterial({ color: ringColor, emissive: ringColor, emissiveIntensity: 0.72, roughness: 0.3 });
+        const swFront = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.017, 10, 36), swMat);
+        swFront.position.z = 0.118;
+        wheelGrp.add(swFront);
+
+        // Llanta metalica de 5 radios + tuerca central
+        const rimBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.18, 24), darkMetalMat);
+        rimBarrel.rotation.x = Math.PI / 2;
+        wheelGrp.add(rimBarrel);
+        const rimLip = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.012, 10, 28), alloyRimMat);
+        rimLip.position.z = 0.09;
+        wheelGrp.add(rimLip);
+
+        for (let sp = 0; sp < 5; sp++) {
+          const ang = (sp / 5) * Math.PI * 2;
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 0.025), alloyRimMat);
+          spoke.position.set(Math.cos(ang) * 0.065, Math.sin(ang) * 0.065, 0.088);
+          spoke.rotation.z = ang + Math.PI / 2;
+          wheelGrp.add(spoke);
+        }
+        const hubNut = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.04, 6), swMat);
+        hubNut.rotation.x = Math.PI / 2; hubNut.position.z = 0.10;
+        wheelGrp.add(hubNut);
+
+        tg.add(wheelGrp);
+        spinMode = 'sway';
+      }
+
+      // Hitbox individual para ver la carrera exacta de este trofeo al apuntarlo
+      const hitLabel = meta && meta.raceUid
+        ? `[E / Clic] ${meta.badge || '🏆'} ${trackShort} (${subShort}${meta.date ? ' · ' + meta.date : ''})`
+        : `[E / Clic] Ver Historial de ${STATE.selectedPilotStats ? STATE.selectedPilotStats.nombre : 'Piloto'}`;
+      const hitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.92, 0.50),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.position.set(0, 0.46, 0);
+      hitMesh.userData.maxDist = 7.5;
+      tg.add(hitMesh);
+      registerInteractable(hitMesh, hitLabel, () => {
+        if (meta && meta.raceUid) openSingleRaceModal(meta.raceUid, STATE.selectedPilotStats && STATE.selectedPilotStats.steamid, meta);
+        else openPilotProfileModal();
+      });
+      trophyHitMeshes.push(hitMesh);
+
+      tg.position.set(x, y, z);
+      tg.rotation.y = Math.PI; // Mirando hacia -Z (hacia el jugador en el Motorhome)
+      tg.userData.spinMode = spinMode;
+      tg.userData.baseRotY = Math.PI;
+      pilotTrophiesGroup.add(tg);
+    }
+
+    function rebuildPilotTrophies3D(stats) {
+      // Limpiar hitboxes anteriores de trofeos en INTERACTABLES
+      if (trophyHitMeshes.length > 0) {
+        const setOld = new Set(trophyHitMeshes);
+        for (let i = INTERACTABLES.length - 1; i >= 0; i--) {
+          if (setOld.has(INTERACTABLES[i])) INTERACTABLES.splice(i, 1);
+        }
+        trophyHitMeshes = [];
+      }
+      while (pilotTrophiesGroup.children.length > 0) pilotTrophiesGroup.remove(pilotTrophiesGroup.children[0]);
+      if (!stats) return;
+
+      const winCount = Math.min(10, Number(stats.victorias || 0));
+      const podCount = Math.min(10, Math.max(0, Number(stats.podios || 0) - Number(stats.victorias || 0)));
+      const poleCount = Math.min(5, Number(stats.poles || 0));
+      const vrCount = Math.min(5, Number(stats.vueltas_rapidas || 0));
+
+      const winList  = stats.winRaces || [];
+      const podList  = stats.podiumRaces || [];
+      const poleList = stats.poleRaces || [];
+      const vrList   = stats.vrRaces || [];
+
+      // Estante superior (y=3.32): Trofeos de Oro por Victorias (Cristal Circuito + Copas GP / Le Mans / Platos GT)
+      for (let i = 0; i < winCount; i++) {
+        const span = Math.min(10.8, Math.max(0, (winCount - 1) * 1.18));
+        const x = winCount === 1 ? 0 : (-span / 2 + i * (span / (winCount - 1)));
+        const rc = winList[i] ? Object.assign({ badge: '🥇 Victoria P1' }, winList[i]) : { pos: 1, track: stats.favTrack || 'Campeonato UNES', vehicleClass: 'Victoria Histórica', badge: '🥇 Victoria P1' };
+        const style = pickTrophyStyleForRace(rc, i, true);
+        add3DTrophy(x, 3.32, 30.88, 0xfacc15, '#facc15', style, rc);
+      }
+
+      // Estante medio (y=2.12): Trofeos de Plata (P2) y Bronce (P3) variados
+      for (let i = 0; i < podCount; i++) {
+        const span = Math.min(10.8, Math.max(0, (podCount - 1) * 1.18));
+        const x = podCount === 1 ? 0 : (-span / 2 + i * (span / (podCount - 1)));
+        const fallbackPos = (i % 2 === 0) ? 2 : 3;
+        const rc = podList[i]
+          ? Object.assign({ badge: podList[i].pos === 2 ? '🥈 Podio P2' : '🥉 Podio P3' }, podList[i])
+          : { pos: fallbackPos, track: 'Podio UNES', vehicleClass: 'Histórico Club', badge: fallbackPos === 2 ? '🥈 Podio P2' : '🥉 Podio P3' };
+        const isSilver = rc.pos === 2;
+        const colHex = isSilver ? 0xe2e8f0 : 0xd97706;
+        const colCss = isSilver ? '#e2e8f0' : '#f59e0b';
+        const style = pickTrophyStyleForRace(rc, i, false);
+        add3DTrophy(x, 2.12, 30.88, colHex, colCss, style, rc);
+      }
+
+      // Estante inferior (y=0.95): Ruedas Pirelli Amarillas (Poles) a la izq + Ruedas Moradas (Vueltas Rapidas) a la der
+      for (let i = 0; i < poleCount; i++) {
+        const rc = poleList[i] ? Object.assign({ badge: '⚡ Pole Position' }, poleList[i]) : { track: 'Pole UNES', vehicleClass: 'Clasificación', badge: '⚡ Pole Position' };
+        add3DTrophy(-5.2 + i * 1.08, 0.95, 30.88, 0xfacc15, '#facc15', 'pirelli_pole', rc);
+      }
+      for (let i = 0; i < vrCount; i++) {
+        const rc = vrList[i] ? Object.assign({ badge: '⏱️ Vuelta Rápida' }, vrList[i]) : { track: 'Vuelta Rápida', vehicleClass: 'Carrera', badge: '⏱️ Vuelta Rápida' };
+        add3DTrophy(5.2 - i * 1.08, 0.95, 30.88, 0xc084fc, '#c084fc', 'fastest_lap', rc);
+      }
+
+      // Si aun no tiene ningun trofeo, poner 1 placa conmemorativa de bienvenida del club
+      if (winCount === 0 && podCount === 0 && poleCount === 0 && vrCount === 0) {
+        add3DTrophy(0, 2.12, 30.88, 0x38bdf8, '#38bdf8', 'circuit_crystal', {
+          track: stats.favTrack || 'Mosport',
+          vehicleClass: 'Piloto Oficial UNES',
+          date: 'Temporada Activa'
+        });
+      }
+    }
+
+    function computePilotDeepStats(pilot) {
+      const sid = String(pilot.steamid);
+      const raceByUid = {};
+      STATE.races.forEach(r => { raceByUid[r.race_uid] = r; });
+
+      const myRes = STATE.raceResults.filter(r => String(r.steamid) === sid);
+      const trackCount = {}, trackWins = {}, trackBest = {}, carCount = {};
+      let posSum = 0, posCnt = 0;
+      const allPilotRaces = [];
+
+      myRes.forEach(r => {
+        const rc = raceByUid[r.race_uid];
+        const tName = rc ? rc.track_name : '';
+        const vName = (r.vehicle_name || (rc && rc.vehicle_class) || '').trim();
+        const pos = Number(r.position || 0);
+        const ms = Number(r.best_lap_ms || 0);
+        if (pos > 0) { posSum += pos; posCnt += 1; }
+        if (tName) {
+          trackCount[tName] = (trackCount[tName] || 0) + 1;
+          if (pos === 1) trackWins[tName] = (trackWins[tName] || 0) + 1;
+          if (ms > 15000 && (!trackBest[tName] || ms < trackBest[tName].ms)) {
+            trackBest[tName] = { trackName: tName, ms, vehicle: vName || 'AMS2' };
+          }
+        }
+        if (vName) carCount[vName] = (carCount[vName] || 0) + 1;
+        if (rc) {
+          allPilotRaces.push({
+            raceUid: rc.race_uid,
+            date: rc.start_time ? new Date(rc.start_time * 1000).toLocaleDateString('es-ES') : '-',
+            ts: Number(rc.start_time || 0),
+            track: tName || 'Circuito',
+            vehicleClass: rc.vehicle_class || vName || 'AMS2',
+            car: vName || rc.vehicle_class || 'AMS2',
+            pos: pos,
+            pts: Number(r.points_smippa || 0),
+            lapMs: ms,
+            isPole: Boolean(r.is_pole),
+            isVr: Boolean(r.is_fastest_lap),
+          });
+        }
+      });
+      allPilotRaces.sort((a, b) => b.ts - a.ts);
+
+      // Circuito talisman (mas victorias, empate mas carreras)
+      const favTrack = Object.keys(trackCount).sort((a, b) => ((trackWins[b] || 0) - (trackWins[a] || 0)) || (trackCount[b] - trackCount[a]))[0] || 'Mosport';
+      const favCar = Object.keys(carCount).sort((a, b) => carCount[b] - carCount[a])[0] || '';
+      const weekEntry = STATE.weeklyStandings.find(w => String(w.steamid) === sid && !w.isFallback);
+
+      const personalRecords = Object.values(trackBest).sort((a, b) => (trackCount[b.trackName] || 0) - (trackCount[a.trackName] || 0)).slice(0, 8);
+      return {
+        steamid: sid,
+        nombre: pilot.nombre || 'Piloto',
+        sr: Number(pilot.sr != null ? pilot.sr : 100),
+        puntos_totales: Number(pilot.puntos_totales || 0),
+        puntos_semana: weekEntry ? Number(weekEntry.puntos || 0) : 0,
+        carreras: Number(pilot.carreras || myRes.length || 0),
+        victorias: Number(pilot.victorias || 0),
+        podios: Number(pilot.podios || 0),
+        poles: Number(pilot.poles || 0),
+        vueltas_rapidas: Number(pilot.vueltas_rapidas || 0),
+        avgPos: posCnt > 0 ? (posSum / posCnt).toFixed(1) : '-',
+        favTrack,
+        favTrackCount: trackCount[favTrack] || 0,
+        favTrackWins: trackWins[favTrack] || 0,
+        favCar,
+        personalRecords,
+        recentRaces: allPilotRaces.slice(0, 15),
+        winRaces: allPilotRaces.filter(x => x.pos === 1),
+        podiumRaces: allPilotRaces.filter(x => x.pos === 2 || x.pos === 3),
+        poleRaces: allPilotRaces.filter(x => x.isPole),
+        vrRaces: allPilotRaces.filter(x => x.isVr),
+      };
+    }
+
+    function drawPilotRoomScreens() {
+      const st = STATE.selectedPilotStats;
+      const lic = getSrLicenseInfo(st ? st.sr : 100);
+
+      // Actualizar color LED de toda la sala al color de su licencia SR
+      pilotAccentMat.color.setHex(lic.color);
+      pilotAccentMat.emissive.setHex(lic.color);
+      pilotRoomLight.color.setHex(lic.color);
+
+      // 1. Cartel arco entrada Sur
+      {
+        const g = signSouthCanvas.getContext('2d');
+        g.fillStyle = '#0c101b'; g.fillRect(0, 0, 640, 128);
+        g.strokeStyle = lic.hex; g.lineWidth = 6; g.strokeRect(4, 4, 632, 120);
+        g.fillStyle = '#ffffff'; g.font = '900 36px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const nm = st ? st.nombre.toUpperCase().slice(0, 18) : 'SALA DEL PILOTO';
+        g.fillText(`👤 MOTORHOME · ${nm}`, 320, 66);
+        signSouthTex.needsUpdate = true;
+      }
+
+      // 2. Cabecera encima de la vitrina de trofeos (proporcion nativa 1536x256, nitida y sin deformacion)
+      {
+        const c = screenPilotHeader.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+        g.fillStyle = '#0b0f1b'; g.fillRect(0, 0, W, H);
+        g.fillStyle = lic.hex; g.fillRect(0, 0, W, 8);
+        g.fillStyle = '#ffffff'; g.font = '900 58px Segoe UI'; g.textAlign = 'center';
+        g.fillText(st ? `🏆 VITRINA DE ${st.nombre.toUpperCase().slice(0, 22)}` : '🏆 SALA DE TROFEOS', W / 2, 78);
+        g.fillStyle = lic.hex; g.font = '800 32px Segoe UI';
+        g.fillText(st ? `${lic.label}  ·  SR ${st.sr.toFixed(1)}%` : 'Elige tu nombre en el botón Trofeos', W / 2, 130);
+        if (st) {
+          g.fillStyle = '#fde047'; g.font = '800 34px Segoe UI';
+          g.fillText(`🥇 ${st.victorias} Victorias   •   🏆 ${st.podios} Podios   •   ⚡ ${st.poles} Poles   •   ⏱️ ${st.vueltas_rapidas} VR`, W / 2, 188);
+        }
+        g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
+        g.fillText('Acércate a cualquier trofeo para ver su carrera  •  Pulsa aquí arriba para cambiar de piloto', W / 2, 232);
+        screenPilotHeader.tex.needsUpdate = true;
+      }
+
+      // 3. Pared Este: Ficha de Historia y Records Personales
+      {
+        const c = screenPilotStats.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+        g.fillStyle = '#0c101b'; g.fillRect(0, 0, W, H);
+        g.fillStyle = lic.hex; g.fillRect(0, 0, W, 10);
+        g.fillStyle = '#ffffff'; g.font = '900 38px Segoe UI'; g.textAlign = 'left';
+        g.fillText(st ? `📋 HISTORIA DE ${st.nombre.slice(0, 20)}` : '📋 HISTORIA DEL PILOTO', 36, 64);
+
+        if (st) {
+          const kpis = [
+            ['PUNTOS HIST.', `${st.puntos_totales}`, '#fde047'],
+            ['ESTA SEMANA', `${st.puntos_semana}`, '#38bdf8'],
+            ['CARRERAS', `${st.carreras}`, '#f1f5f9'],
+            ['POS. MEDIA', `P${st.avgPos}`, '#34d399'],
+          ];
+          kpis.forEach((kp, i) => {
+            const kx = 36 + i * 242;
+            g.fillStyle = 'rgba(255,255,255,0.05)';
+            g.strokeStyle = 'rgba(255,255,255,0.12)';
+            g.lineWidth = 2;
+            g.beginPath(); g.roundRect(kx, 92, 224, 96, 12); g.fill(); g.stroke();
+            g.fillStyle = '#94a3b8'; g.font = '800 18px Segoe UI'; g.textAlign = 'center';
+            g.fillText(kp[0], kx + 112, 124);
+            g.fillStyle = kp[2]; g.font = '900 36px Segoe UI';
+            g.fillText(kp[1], kx + 112, 168);
+          });
+
+          g.fillStyle = '#cbd5e1'; g.font = '800 24px Segoe UI'; g.textAlign = 'left';
+          g.fillText('⏱️ MEJORES VUELTAS PERSONALES:', 36, 232);
+
+          const recs = st.personalRecords.slice(0, 5);
+          let ry = 278;
+          if (recs.length === 0) {
+            g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
+            g.fillText('Sin vueltas registradas en carreras recientes.', 36, 300);
+          } else {
+            recs.forEach((rec, i) => {
+              g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)';
+              g.fillRect(36, ry - 30, W - 72, 46);
+              g.fillStyle = '#ffffff'; g.font = '800 22px Segoe UI'; g.textAlign = 'left';
+              g.fillText(rec.trackName.replace(/_/g, ' ').slice(0, 24), 52, ry);
+              g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI';
+              g.fillText(rec.vehicle.slice(0, 22), 450, ry);
+              g.fillStyle = '#d8b4fe'; g.font = '900 24px Segoe UI'; g.textAlign = 'right';
+              g.fillText(fmtLap(rec.ms), W - 52, ry);
+              ry += 52;
+            });
+          }
+        }
+        g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI'; g.textAlign = 'center';
+        g.fillText('Pulsa E o Clic para abrir historial completo y últimas carreras del piloto', W / 2, H - 18);
+        screenPilotStats.tex.needsUpdate = true;
+      }
+
+      // 4. Pared Oeste: Circuito Talisman + Coche Favorito (con imagenes reales de GitHub)
+      {
+        const c = screenPilotFavs.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+        const favT = st ? st.favTrack : 'Mosport';
+        const favC = st ? st.favCar : '';
+
+        let bgImgLoaded = null;
+        let carImgLoaded = null;
+
+        function paintFavCanvas() {
+          g.fillStyle = '#0b0f1b'; g.fillRect(0, 0, W, H);
+          if (bgImgLoaded) {
+            const sc = Math.max(W / bgImgLoaded.width, H / bgImgLoaded.height);
+            const nw = bgImgLoaded.width * sc, nh = bgImgLoaded.height * sc;
+            g.drawImage(bgImgLoaded, (W - nw) / 2, (H - nh) / 2, nw, nh);
+          }
+          const grad = g.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, 'rgba(8,12,22,0.78)');
+          grad.addColorStop(0.5, 'rgba(8,12,22,0.35)');
+          grad.addColorStop(1, 'rgba(8,12,22,0.92)');
+          g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+          if (carImgLoaded) {
+            const sc = Math.min(720 / carImgLoaded.width, 300 / carImgLoaded.height);
+            const nw = carImgLoaded.width * sc, nh = carImgLoaded.height * sc;
+            g.drawImage(carImgLoaded, (W - nw) / 2, H - nh - 85, nw, nh);
+          }
+
+          g.fillStyle = lic.hex; g.fillRect(0, 0, W, 10);
+          g.fillStyle = '#fde047'; g.font = '800 22px Segoe UI'; g.textAlign = 'left';
+          g.fillText('⭐ CIRCUITO TALISMÁN Y COCHE FAVORITO', 36, 48);
+          g.fillStyle = '#ffffff'; g.font = '900 44px Segoe UI';
+          g.fillText(favT.replace(/_/g, ' ').slice(0, 26), 36, 102);
+
+          g.fillStyle = '#e2e8f0'; g.font = '700 26px Segoe UI';
+          const carSub = favC ? `🏎️ Más conducido: ${favC}` : '🏎️ Garaje Oficial UNES';
+          g.fillText(carSub.slice(0, 44), 36, H - 56);
+          if (st) {
+            g.fillStyle = '#94a3b8'; g.font = '700 22px Segoe UI';
+            g.fillText(`${st.favTrackCount} carreras aquí  ·  ${st.favTrackWins} victorias en este trazado`, 36, H - 22);
+          }
+          screenPilotFavs.tex.needsUpdate = true;
+        }
+
+        paintFavCanvas();
+        if (favT) {
+          const imT = new Image(); imT.crossOrigin = 'anonymous';
+          imT.onload = () => { bgImgLoaded = imT; paintFavCanvas(); };
+          imT.src = `${GITHUB_IMG_BASE}/foto_tracks/${encodeURIComponent(favT)}.png`;
+        }
+        if (favC) {
+          const imC = new Image(); imC.crossOrigin = 'anonymous';
+          imC.onload = () => { carImgLoaded = imC; paintFavCanvas(); };
+          imC.src = `${GITHUB_IMG_BASE}/cars/${encodeURIComponent(favC.replace(/\//g, '_'))}.png`;
+        }
+      }
+    }
+
+    function selectPilotForMotorhome(pilot, doTeleport) {
+      if (!pilot) return;
+      STATE.selectedPilot = pilot;
+      STATE.selectedPilotStats = computePilotDeepStats(pilot);
+      rebuildPilotTrophies3D(STATE.selectedPilotStats);
+      rebuildMotorhomeAvatar3D();
+      drawPilotRoomScreens();
+      if (doTeleport) {
+        closeModal();
+        teleportTo('motorhome');
+      }
+    }
+
+    // =========================================================================
+    // 4. PINTAR TEXTURAS 2D EN LAS PANTALLAS 3D CON DATOS REALES
+    // =========================================================================
+    function drawHallScreen() {
+      const c = screenHallLive.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0b0f1b'; g.fillRect(0, 0, W, H);
+      const grad = g.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, 'rgba(225,29,72,0.22)');
+      grad.addColorStop(1, 'rgba(15,23,42,0.95)');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+      g.fillStyle = '#f43f5e'; g.fillRect(0, 0, W, 10);
+      g.fillStyle = '#ffffff'; g.font = '900 50px Segoe UI'; g.textAlign = 'center';
+      g.fillText('UNES · ADICTOS AL GAS', W / 2, 95);
+      g.fillStyle = '#94a3b8'; g.font = '700 24px Segoe UI';
+      g.fillText('PADDOCK VIRTUAL 3D · AUTOMOBILISTA 2', W / 2, 138);
+
+      const s = STATE.liveServer;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const online = s && s.is_online && (nowSec - Number(s.updated_ts || 0)) < 180;
+
+      g.fillStyle = online ? 'rgba(16,185,129,0.18)' : 'rgba(100,116,139,0.18)';
+      g.strokeStyle = online ? '#10b981' : '#64748b';
+      g.lineWidth = 3;
+      g.beginPath(); g.roundRect(110, 180, W - 220, 210, 18); g.fill(); g.stroke();
+
+      g.fillStyle = online ? '#34d399' : '#cbd5e1';
+      g.font = '900 34px Segoe UI';
+      g.fillText(online ? '🟢 SERVIDOR EN LÍNEA AHORA' : '⚪ SERVIDOR EN REPOSO', W / 2, 238);
+
+      g.fillStyle = '#ffffff'; g.font = '700 30px Segoe UI';
+      const line2 = online
+        ? `${(s.track_name || 'Circuito AMS2').replace(/_/g, ' ')}  •  ${s.vehicle_class || 'AMS2'}`
+        : `Pilotos registrados: ${STATE.pilots.length}  •  Carreras: ${STATE.races.length}`;
+      g.fillText(line2.slice(0, 52), W / 2, 300);
+
+      g.fillStyle = '#fde047'; g.font = '700 24px Segoe UI';
+      const line3 = online
+        ? `Fase: ${s.stage || 'En pista'}  •  👥 ${s.players_count || 0} / ${s.max_players || 24} pilotos`
+        : 'Explora las 3 alas: 🏆 Podio 3D (Norte) · 🖼️ Circuitos (Oeste) · 📺 Boxes (Este)';
+      g.fillText(line3, W / 2, 355);
+
+      g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
+      g.fillText('Pulsa E o haz clic en cualquier pantalla para abrir el detalle completo', W / 2, 480);
+
+      screenHallLive.tex.needsUpdate = true;
+    }
+
+    function drawPodiumScreen() {
+      const c = screenPodium.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0d111d'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#eab308'; g.fillRect(0, 0, W, 10);
+
+      const top3 = STATE.weeklyStandings.slice(0, 3);
+      const isFb = top3[0] && top3[0].isFallback;
+      g.fillStyle = '#fef08a'; g.font = '900 44px Segoe UI'; g.textAlign = 'center';
+      g.fillText(isFb ? '🏆 PODIO HISTÓRICO DEL CLUB' : '🏆 PODIO SEMANAL EN VIVO', W / 2, 76);
+
+      const cols = [
+        { idx: 1, x: W * 0.20, medal: '🥈 2º', col: '#cbd5e1', y: 170 },
+        { idx: 0, x: W * 0.50, medal: '🥇 1º', col: '#facc15', y: 135 },
+        { idx: 2, x: W * 0.80, medal: '🥉 3º', col: '#fb923c', y: 190 },
+      ];
+      cols.forEach(cl => {
+        const p = top3[cl.idx];
+        g.fillStyle = 'rgba(255,255,255,0.05)';
+        g.strokeStyle = cl.col;
+        g.lineWidth = 3;
+        g.beginPath(); g.roundRect(cl.x - 145, cl.y, 290, 280, 16); g.fill(); g.stroke();
+        g.fillStyle = cl.col; g.font = '900 40px Segoe UI';
+        g.fillText(cl.medal, cl.x, cl.y + 62);
+        g.fillStyle = '#ffffff'; g.font = '800 30px Segoe UI';
+        const nm = p ? (p.nombre || 'Piloto').slice(0, 15) : 'Sin disputar';
+        g.fillText(nm, cl.x, cl.y + 145);
+        g.fillStyle = cl.col; g.font = '900 42px Segoe UI';
+        g.fillText(p ? `${p.puntos} pts` : '-', cl.x, cl.y + 220);
+      });
+
+      g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
+      g.fillText('Haz clic o pulsa E aquí para ver la clasificación  •  Pulsa en el expositor o en los autos laterales', W / 2, 535);
+      screenPodium.tex.needsUpdate = true;
+    }
+
+    function drawRacesScreen() {
+      const c = screenRaces.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0c101b'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#f43f5e'; g.fillRect(0, 0, W, 10);
+
+      g.fillStyle = '#ffffff'; g.font = '900 38px Segoe UI'; g.textAlign = 'left';
+      g.fillText('🏁 ÚLTIMAS CARRERAS DISPUTADAS', 40, 68);
+
+      const list = STATE.races.slice(0, 7);
+      let y = 128;
+      if (list.length === 0) {
+        g.fillStyle = '#94a3b8'; g.font = '700 28px Segoe UI';
+        g.fillText('Cargando historial desde Supabase...', 40, 220);
+      } else {
+        list.forEach((r, i) => {
+          g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)';
+          g.fillRect(34, y - 34, W - 68, 52);
+          g.fillStyle = '#fde047'; g.font = '800 24px Segoe UI'; g.textAlign = 'left';
+          g.fillText((r.track_name || 'Circuito').replace(/_/g, ' ').slice(0, 24), 50, y);
+          g.fillStyle = '#38bdf8'; g.font = '700 22px Segoe UI';
+          g.fillText((r.vehicle_class || 'AMS2').slice(0, 20), 460, y);
+          g.fillStyle = '#cbd5e1'; g.font = '700 22px Segoe UI'; g.textAlign = 'right';
+          const dt = r.start_time ? new Date(r.start_time * 1000).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }) : '';
+          g.fillText(`${r.num_starters || 0} pil.  ·  ${dt}`, W - 50, y);
+          y += 58;
+        });
+      }
+      g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI'; g.textAlign = 'center';
+      g.fillText('Pulsa E o Clic para abrir resultados y vueltas rápidas de cada carrera', W / 2, H - 22);
+      screenRaces.tex.needsUpdate = true;
+    }
+
+    function drawRankingScreen() {
+      const c = screenRanking.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0c101b'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#38bdf8'; g.fillRect(0, 0, W, 10);
+
+      g.fillStyle = '#ffffff'; g.font = '900 38px Segoe UI'; g.textAlign = 'left';
+      g.fillText('📊 TOP HISTÓRICO SMIPPA', 40, 68);
+
+      const list = STATE.pilots.slice(0, 7);
+      let y = 128;
+      list.forEach((p, i) => {
+        g.fillStyle = i < 3 ? 'rgba(234,179,8,0.12)' : 'rgba(255,255,255,0.04)';
+        g.fillRect(34, y - 34, W - 68, 52);
+        g.fillStyle = i === 0 ? '#facc15' : (i === 1 ? '#e2e8f0' : (i === 2 ? '#fb923c' : '#94a3b8'));
+        g.font = '900 26px Segoe UI'; g.textAlign = 'left';
+        g.fillText(`#${i + 1}`, 52, y);
+        g.fillStyle = '#ffffff'; g.font = '800 25px Segoe UI';
+        g.fillText((p.nombre || 'Piloto').slice(0, 22), 125, y);
+        g.fillStyle = '#34d399'; g.font = '700 22px Segoe UI';
+        g.fillText(`SR ${Number(p.sr || 100).toFixed(1)}%`, 580, y);
+        g.fillStyle = '#fde047'; g.font = '900 26px Segoe UI'; g.textAlign = 'right';
+        g.fillText(`${p.puntos_totales || 0} pts`, W - 54, y);
+        y += 58;
+      });
+      g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI'; g.textAlign = 'center';
+      g.fillText('Pulsa E o Clic para ver clasificación semanal e histórica completa', W / 2, H - 22);
+      screenRanking.tex.needsUpdate = true;
+    }
+
+    function drawPitWallEndScreen() {
+      const c = screenPitWallEnd.canvas;
+      const g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      g.fillStyle = '#0c101b'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#10b981'; g.fillRect(0, 0, W, 10);
+
+      g.fillStyle = '#ffffff'; g.font = '900 38px Segoe UI'; g.textAlign = 'center';
+      g.fillText('🛡️ PILOTOS Y SAFETY RATING', W / 2, 76);
+
+      const cleanTop = [...STATE.pilots].filter(p => Number(p.carreras || 0) > 0).sort((a, b) => Number(b.sr || 0) - Number(a.sr || 0)).slice(0, 6);
+      let y = 148;
+      cleanTop.forEach((p, i) => {
+        g.fillStyle = 'rgba(16,185,129,0.10)';
+        g.fillRect(60, y - 34, W - 120, 52);
+        g.fillStyle = '#ffffff'; g.font = '800 26px Segoe UI'; g.textAlign = 'left';
+        g.fillText(`${i + 1}. ${(p.nombre || 'Piloto').slice(0, 22)}`, 86, y);
+        g.fillStyle = '#34d399'; g.font = '900 28px Segoe UI'; g.textAlign = 'right';
+        g.fillText(`SR ${Number(p.sr || 100).toFixed(1)}%  ·  ${p.carreras || 0} carr.`, W - 86, y);
+        y += 62;
+      });
+      g.fillStyle = '#94a3b8'; g.font = '600 20px Segoe UI'; g.textAlign = 'center';
+      g.fillText('Pulsa E o Clic para abrir el directorio completo de pilotos', W / 2, H - 26);
+      screenPitWallEnd.tex.needsUpdate = true;
+    }
+
+    function drawGalleryFrames() {
+      const fallbackTracks = [
+        { trackName: 'Mosport', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+        { trackName: 'Monza_2020', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+        { trackName: 'Road_Atlanta', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+        { trackName: 'Interlagos', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+        { trackName: 'Spa_Francorchamps_2020', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+        { trackName: 'Nurb_GP_2020', bestMs: 0, pilot: 'Club UNES', vehicleClass: 'AMS2', count: 0 },
+      ];
+      const items = STATE.trackRecords.length >= 6
+        ? STATE.trackRecords.slice(0, 6)
+        : STATE.trackRecords.concat(fallbackTracks.filter(f => !STATE.trackRecords.some(t => t.trackName === f.trackName))).slice(0, 6);
+      STATE._galleryItems = items;
+
+      items.forEach((tr, idx) => {
+        const scr = galleryFrames[idx];
+        const c = scr.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+
+        function paintOverlay(imgBg) {
+          g.fillStyle = '#0b0f1b'; g.fillRect(0, 0, W, H);
+          if (imgBg) {
+            const sc = Math.max(W / imgBg.width, H / imgBg.height);
+            const nw = imgBg.width * sc, nh = imgBg.height * sc;
+            g.drawImage(imgBg, (W - nw) / 2, (H - nh) / 2, nw, nh);
+          }
+          const grad = g.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, 'rgba(8,12,22,0.55)');
+          grad.addColorStop(0.5, 'rgba(8,12,22,0.18)');
+          grad.addColorStop(1, 'rgba(8,12,22,0.92)');
+          g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+          g.fillStyle = '#38bdf8'; g.fillRect(0, 0, W, 10);
+          g.fillStyle = '#ffffff'; g.font = '900 44px Segoe UI'; g.textAlign = 'left';
+          g.fillText((tr.trackName || 'Circuito').replace(/_/g, ' ').slice(0, 26), 36, 68);
+
+          g.fillStyle = '#fde047'; g.font = '800 30px Segoe UI';
+          g.fillText(tr.bestMs > 0 ? `⏱️ Récord Club: ${fmtLap(tr.bestMs)}` : '📸 Circuito Oficial AMS2', 36, H - 76);
+
+          g.fillStyle = '#e2e8f0'; g.font = '700 24px Segoe UI';
+          g.fillText(tr.bestMs > 0 ? `${tr.pilot}  •  ${tr.vehicleClass}` : 'Haz clic para ver detalles', 36, H - 34);
+          scr.tex.needsUpdate = true;
+        }
+
+        paintOverlay(null);
+        // Cargar fotografia real del circuito desde GitHub (CORS anonimo)
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => paintOverlay(img);
+        img.src = `${GITHUB_IMG_BASE}/foto_tracks/${encodeURIComponent(tr.trackName)}.png`;
+      });
+    }
+
+    function refreshAll3DScreens() {
+      drawHallScreen();
+      drawPodiumScreen();
+      drawRacesScreen();
+      drawRankingScreen();
+      drawPitWallEndScreen();
+      drawGalleryFrames();
+      renderHeroRealCarShowcase();
+      drawCarGalleryFrames();
+      drawPilotRoomScreens();
+      rebuildPodiumAvatars3D();
+      rebuildMotorhomeAvatar3D();
+    }
+
+    // =========================================================================
+    // 5. MODALES INTERACTIVOS (DATOS REALES DE SUPABASE)
+    // =========================================================================
+    const modalEl = document.getElementById('info-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+
+    function openModal(title, html) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      modalTitle.textContent = title;
+      modalBody.innerHTML = html;
+      modalEl.classList.add('open');
+    }
+    function closeModal() { modalEl.classList.remove('open'); }
+    document.getElementById('btn-modal-close').addEventListener('click', closeModal);
+    modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function openServerModal() {
+      const s = STATE.liveServer;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const online = s && s.is_online && (nowSec - Number(s.updated_ts || 0)) < 180;
+      openModal('🏛️ Estado del Servidor · UNES', `
+        <p style="font-size:1rem; margin-bottom:14px;">
+          Estado actual: <strong style="color:${online ? '#34d399' : '#94a3b8'};">${online ? '🟢 EN LÍNEA' : '⚪ EN REPOSO'}</strong>
+        </p>
+        ${s ? `
+          <table class="data-table">
+            <tr><th>Sala</th><td>${esc(s.server_name || 'UNES (Adictos al Gas)')}</td></tr>
+            <tr><th>Circuito</th><td>${esc((s.track_name || '-').replace(/_/g, ' '))}</td></tr>
+            <tr><th>Categoría</th><td>${esc(s.vehicle_class || '-')}</td></tr>
+            <tr><th>Fase / Pilotos</th><td>${esc(s.stage || '-')} · ${s.players_count || 0} / ${s.max_players || 24}</td></tr>
+          </table>
+        ` : '<p>No hay latido reciente en Supabase.</p>'}
+      `);
+    }
+
+    window.openStandingsModal = function(tab) {
+      const isWeek = tab !== 'all';
+      const rows = isWeek ? STATE.weeklyStandings : STATE.pilots.slice(0, 30).map(p => ({
+        nombre: p.nombre, puntos: p.puntos_totales || 0, carreras: p.carreras || 0, sr: p.sr
+      }));
+      openModal('🏆 Clasificación del Club', `
+        <div class="tab-row">
+          <button class="tab-btn ${isWeek ? 'active' : ''}" onclick="openStandingsModal('week')">🏁 Semana Actual</button>
+          <button class="tab-btn ${!isWeek ? 'active' : ''}" onclick="openStandingsModal('all')">🏆 Histórico Global</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Pos</th><th>Piloto</th><th>Carreras</th><th>Puntos SMIPPA</th></tr></thead>
+          <tbody>
+            ${rows.map((r, i) => `
+              <tr>
+                <td class="${i < 3 ? 'pill-gold' : ''}">#${i + 1}</td>
+                <td><strong>${esc(r.nombre)}</strong></td>
+                <td>${r.carreras || 0}</td>
+                <td class="pill-gold">${r.puntos || 0} pts</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `);
+    };
+
+    function openRacesModal() {
+      const byUid = {};
+      STATE.raceResults.forEach(r => {
+        if (!byUid[r.race_uid]) byUid[r.race_uid] = [];
+        byUid[r.race_uid].push(r);
+      });
+      openModal('📺 Últimas Carreras (Muro de Boxes)', `
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Circuito</th><th>Categoría</th><th>Ganador</th><th>VR</th></tr></thead>
+          <tbody>
+            ${STATE.races.slice(0, 20).map(rc => {
+              const res = (byUid[rc.race_uid] || []).sort((a,b) => (a.position||999)-(b.position||999));
+              const win = res[0] ? res[0].nombre : '-';
+              const vr = res.find(x => x.is_fastest_lap);
+              const dt = rc.start_time ? new Date(rc.start_time * 1000).toLocaleDateString('es-ES') : '-';
+              return `<tr>
+                <td>${dt}</td>
+                <td><strong>${esc((rc.track_name || '').replace(/_/g, ' '))}</strong></td>
+                <td class="pill-cyan">${esc(rc.vehicle_class || '-')}</td>
+                <td class="pill-gold">🥇 ${esc(win)}</td>
+                <td class="pill-purple">${vr ? fmtLap(vr.best_lap_ms) : '-'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `);
+    }
+
+    function openSingleRaceModal(raceUid, highlightSteamId, meta) {
+      const rc = STATE.races.find(r => r.race_uid === raceUid);
+      if (!rc) { openPilotProfileModal(); return; }
+      const rows = STATE.raceResults
+        .filter(r => r.race_uid === raceUid)
+        .sort((a, b) => (Number(a.position || 999) - Number(b.position || 999)));
+      const trackClean = (rc.track_name || 'Circuito').replace(/_/g, ' ');
+      const dt = rc.start_time ? new Date(rc.start_time * 1000).toLocaleDateString('es-ES') : '-';
+      const photoUrl = `${GITHUB_IMG_BASE}/foto_tracks/${encodeURIComponent(rc.track_name || '')}.jpg`;
+      const badgeTxt = (meta && meta.badge) ? meta.badge : '🏆 Trofeo Oficial';
+
+      openModal(`${badgeTxt} · ${trackClean}`, `
+        <img class="track-hero-preview" src="${photoUrl}" alt="${esc(trackClean)}" onerror="this.style.display='none'">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <strong>Fecha:</strong> ${esc(dt)} ·
+            <strong>Categoría:</strong> <span class="pill-cyan">${esc(rc.vehicle_class || '-')}</span> ·
+            <strong>Pilotos:</strong> ${rows.length}
+          </div>
+          <button type="button" class="tab-btn active" id="btn-back-pilot-modal">👤 Ver Expediente del Piloto</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Pos</th><th>Piloto</th><th>Vehículo</th><th>Mejor Vuelta</th><th>Puntos</th></tr></thead>
+          <tbody>
+            ${rows.map(r => {
+              const isMe = highlightSteamId && String(r.steamid) === String(highlightSteamId);
+              const flags = `${r.is_pole ? ' ⚡' : ''}${r.is_fastest_lap ? ' ⏱️' : ''}`;
+              return `<tr style="${isMe ? 'background:rgba(250,204,21,0.16);' : ''}">
+                <td class="${Number(r.position) <= 3 ? 'pill-gold' : ''}">P${r.position || '-'}</td>
+                <td><strong>${esc(r.nombre || 'Piloto')}${flags}</strong></td>
+                <td class="pill-cyan">${esc(r.vehicle_name || rc.vehicle_class || '-')}</td>
+                <td class="pill-purple">${fmtLap(r.best_lap_ms)}</td>
+                <td class="pill-gold">+${r.points_smippa || 0} pts</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `);
+      const backBtn = document.getElementById('btn-back-pilot-modal');
+      if (backBtn) backBtn.addEventListener('click', () => openPilotProfileModal());
+    }
+
+    function openPilotsModal() {
+      openModal('🛡️ Directorio de Pilotos y Safety Rating', `
+        <table class="data-table">
+          <thead><tr><th>Piloto</th><th>SR</th><th>Carreras</th><th>Victorias</th><th>Podios</th><th>Puntos</th></tr></thead>
+          <tbody>
+            ${STATE.pilots.slice(0, 40).map(p => `
+              <tr>
+                <td><strong>${esc(p.nombre)}</strong></td>
+                <td style="color:#34d399; font-weight:800;">${Number(p.sr || 100).toFixed(1)}%</td>
+                <td>${p.carreras || 0}</td>
+                <td>${p.victorias || 0}</td>
+                <td>${p.podios || 0}</td>
+                <td class="pill-gold">${p.puntos_totales || 0}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `);
+    }
+
+    function openPilotPickerModal() {
+      const list = [...STATE.pilots].sort((a, b) => (Number(b.puntos_totales || 0) - Number(a.puntos_totales || 0)) || (Number(b.carreras || 0) - Number(a.carreras || 0)));
+      openModal('👤 Entrar a Mi Sala de Trofeos (Motorhome 3D)', `
+        <p style="margin-bottom:10px;">Escribe tu nombre o elige un piloto para generar al instante su sala privada con sus trofeos 3D, circuito talismán, coche favorito y récords:</p>
+        <input type="text" id="pilot-search-inp" class="pilot-search-input" placeholder="🔍 Buscar piloto (ej. serrano, tonohaz2, xdluar...)" autocomplete="off">
+        <div class="pilot-grid" id="pilot-pick-grid"></div>
+      `);
+      const inp = document.getElementById('pilot-search-inp');
+      const grid = document.getElementById('pilot-pick-grid');
+
+      function renderGrid(q) {
+        const ql = (q || '').trim().toLowerCase();
+        const filtered = ql ? list.filter(p => String(p.nombre || '').toLowerCase().includes(ql)) : list.slice(0, 36);
+        grid.innerHTML = filtered.slice(0, 40).map(p => `
+          <button type="button" class="pilot-pick-card" data-sid="${esc(p.steamid)}">
+            <div class="pilot-pick-name">${esc(p.nombre || 'Piloto')}</div>
+            <div class="pilot-pick-meta">🏆 ${p.victorias || 0} vic · 🥇 ${p.podios || 0} pod · ${p.puntos_totales || 0} pts · SR ${Number(p.sr || 100).toFixed(0)}%</div>
+          </button>
+        `).join('') || '<p style="color:#94a3b8;">No se encontró ningún piloto con ese nombre.</p>';
+
+        grid.querySelectorAll('.pilot-pick-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = list.find(x => String(x.steamid) === btn.dataset.sid);
+            if (p) selectPilotForMotorhome(p, true);
+          });
+        });
+      }
+
+      renderGrid('');
+      if (inp) {
+        inp.focus();
+        inp.addEventListener('input', () => renderGrid(inp.value));
+      }
+    }
+
+    function openPilotProfileModal() {
+      const st = STATE.selectedPilotStats;
+      if (!st) { openPilotPickerModal(); return; }
+      openModal(`👤 Expediente Completo · ${st.nombre}`, `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <strong>SR:</strong> <span style="color:#34d399; font-weight:800;">${st.sr.toFixed(1)}%</span> ·
+            <strong>Puntos:</strong> <span class="pill-gold">${st.puntos_totales}</span> (Semana: ${st.puntos_semana}) ·
+            <strong>Carreras:</strong> ${st.carreras} ·
+            <strong>Victorias:</strong> 🥇 ${st.victorias} ·
+            <strong>Podios:</strong> 🏆 ${st.podios} ·
+            <strong>Poles:</strong> ⚡ ${st.poles} ·
+            <strong>VR:</strong> ⏱️ ${st.vueltas_rapidas}
+          </div>
+          <button type="button" class="tab-btn active" id="btn-switch-pilot-in-modal">🔄 Cambiar de piloto</button>
+        </div>
+        <h3 style="color:#fef08a; font-size:0.9rem; margin-bottom:6px;">Últimas Carreras de ${esc(st.nombre)}</h3>
+        ${st.recentRaces.length > 0 ? `
+          <table class="data-table">
+            <thead><tr><th>Fecha</th><th>Circuito</th><th>Vehículo</th><th>Pos</th><th>Mejor Vuelta</th><th>Puntos</th></tr></thead>
+            <tbody>
+              ${st.recentRaces.map(rc => `
+                <tr>
+                  <td>${rc.date}</td>
+                  <td><strong>${esc(rc.track.replace(/_/g, ' '))}</strong></td>
+                  <td class="pill-cyan">${esc(rc.car)}</td>
+                  <td class="${rc.pos <= 3 ? 'pill-gold' : ''}">P${rc.pos || '-'}${rc.isPole ? ' ⚡' : ''}</td>
+                  <td class="${rc.isVr ? 'pill-purple' : ''}">${fmtLap(rc.lapMs)}</td>
+                  <td class="pill-gold">+${rc.pts}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '<p>Sin carreras recientes registradas.</p>'}
+      `);
+      const sw = document.getElementById('btn-switch-pilot-in-modal');
+      if (sw) sw.addEventListener('click', openPilotPickerModal);
+    }
+
+    function openCarModal(idx) {
+      const car = (STATE._carGalleryShown || [])[idx];
+      if (!car) return;
+      const carResults = STATE.raceResults.filter(r => String(r.vehicle_name || '').trim() === car.carName);
+      const pilotMap = {};
+      carResults.forEach(r => {
+        const nm = r.nombre || 'Piloto';
+        if (!pilotMap[nm]) pilotMap[nm] = { nombre: nm, runs: 0, wins: 0, bestMs: 0 };
+        pilotMap[nm].runs += 1;
+        if (Number(r.position) === 1) pilotMap[nm].wins += 1;
+        const ms = Number(r.best_lap_ms || 0);
+        if (ms > 15000 && (pilotMap[nm].bestMs === 0 || ms < pilotMap[nm].bestMs)) pilotMap[nm].bestMs = ms;
+      });
+      const topDrivers = Object.values(pilotMap).sort((a, b) => b.wins - a.wins || b.runs - a.runs).slice(0, 10);
+      const carImgUrl = `${GITHUB_IMG_BASE}/cars/${encodeURIComponent(car.carName.replace(/\//g, '_'))}.png`;
+      openModal(`🏎️ Auto · ${car.carName}`, `
+        <div style="text-align:center; background:radial-gradient(circle, rgba(56,189,248,0.16), rgba(9,13,22,0.95)); border-radius:10px; padding:16px; margin-bottom:12px; border:1px solid rgba(255,255,255,0.12);">
+          <img src="${carImgUrl}" style="max-width:100%; max-height:200px; object-fit:contain;" onerror="this.style.display='none'">
+          <div style="margin-top:10px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <span class="pill-cyan">Categoría: ${esc(car.vehicleClass)}</span>
+            <span class="pill-gold">Participaciones: ${car.count || 0}</span>
+            <button type="button" class="tab-btn active" id="btn-put-car-center">✨ Subir a la Plataforma Central</button>
+          </div>
+        </div>
+        ${topDrivers.length > 0 ? `
+          <table class="data-table">
+            <thead><tr><th>Piloto</th><th>Carreras</th><th>Victorias</th><th>Mejor Vuelta</th></tr></thead>
+            <tbody>
+              ${topDrivers.map(d => `
+                <tr>
+                  <td><strong>${esc(d.nombre)}</strong></td>
+                  <td>${d.runs}</td>
+                  <td class="pill-gold">${d.wins > 0 ? '🥇 ' + d.wins : '0'}</td>
+                  <td class="pill-purple">${fmtLap(d.bestMs)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '<p>Aún no hay participaciones recientes con este modelo.</p>'}
+      `);
+      const putBtn = document.getElementById('btn-put-car-center');
+      if (putBtn) {
+        putBtn.addEventListener('click', () => {
+          const allList = STATE.carGallery.length > 0 ? STATE.carGallery : FALLBACK_CARS;
+          const foundIdx = allList.findIndex(x => x.carName === car.carName);
+          if (foundIdx >= 0) STATE.carIdx = foundIdx;
+          renderHeroRealCarShowcase();
+          closeModal();
+        });
+      }
+    }
+
+    function openTrackModal(idx) {
+      const tr = (STATE._galleryItems || [])[idx];
+      if (!tr) return;
+      const trackRaces = STATE.races.filter(r => r.track_name === tr.trackName);
+      const uidSet = new Set(trackRaces.map(r => r.race_uid));
+      const laps = STATE.raceResults
+        .filter(r => uidSet.has(r.race_uid) && Number(r.best_lap_ms || 0) > 15000)
+        .sort((a, b) => Number(a.best_lap_ms) - Number(b.best_lap_ms))
+        .slice(0, 10);
+      const imgUrl = `${GITHUB_IMG_BASE}/foto_tracks/${encodeURIComponent(tr.trackName)}.png`;
+      openModal(`🖼️ Circuito · ${tr.trackName.replace(/_/g, ' ')}`, `
+        <img class="track-hero-preview" src="${imgUrl}" onerror="this.style.display='none'">
+        <p style="margin-bottom:10px;">Carreras registradas aquí: <strong>${trackRaces.length}</strong></p>
+        ${laps.length > 0 ? `
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Piloto</th><th>Vehículo</th><th>Mejor Vuelta</th></tr></thead>
+            <tbody>
+              ${laps.map((l, i) => `
+                <tr>
+                  <td class="${i === 0 ? 'pill-purple' : ''}">${i + 1}</td>
+                  <td><strong>${esc(l.nombre)}</strong></td>
+                  <td>${esc(l.vehicle_name || '-')}</td>
+                  <td class="pill-purple">${fmtLap(l.best_lap_ms)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        ` : '<p>Aún no hay vueltas rápidas registradas en este trazado.</p>'}
+      `);
+    }
+
+    // =========================================================================
+    // 5B. ESTUDIO / VESTUARIO REALISTA (PILOTOS HD + FOTO PROPIA + MODELO 3D .GLB)
+    // =========================================================================
+    const wardrobeDrawerEl = document.getElementById('wardrobe-drawer');
+    const wardrobeBodyEl   = document.getElementById('wd-body');
+    const wardrobeHintEl   = document.getElementById('wd-hint');
+    let wardrobeOpen = false;
+    let wardrobeDraft = null;
+    let wardrobePilot = null;
+    let wardrobePrevCam = null;
+
+    function openWardrobeStudio() {
+      closeModal();
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+      // Bloquear edicion si entro como invitado
+      if (STATE.auth.mode !== 'pilot' || !STATE.auth.pilot) {
+        openModal('🔒 Vestuario Protegido', `
+          <p style="margin-bottom:14px;">Has entrado como <strong>Invitado (solo lectura)</strong>. Para personalizar tu avatar y aparecer en el Podio 3D, identifícate con tu nombre de piloto y tu contraseña personal.</p>
+          <button type="button" class="splash-btn" id="btn-go-login-from-wd" style="width:100%; padding:11px;">🔑 Identificarme con mi Piloto</button>
+        `);
+        const b = document.getElementById('btn-go-login-from-wd');
+        if (b) b.addEventListener('click', () => { closeModal(); reopenLoginSplash(); });
+        return;
+      }
+
+      if (!entered) {
+        entered = true;
+        document.getElementById('splash').classList.add('hidden');
+      }
+      if (!wardrobeOpen) {
+        wardrobePrevCam = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch };
+      }
+      const p = STATE.auth.pilot;
+      wardrobePilot = p;
+      if (STATE.selectedPilot !== p) {
+        selectPilotForMotorhome(p, false);
+      }
+      wardrobeDraft = Object.assign({}, getPilotAvatarConfig(p));
+      wardrobeOpen = true;
+      motorhomeAvatarGroup.rotation.y = Math.PI * 0.94;
+      rebuildMotorhomeAvatar3D(wardrobeDraft);
+      renderWardrobeUI();
+      wardrobeDrawerEl.classList.add('open');
+      wardrobeHintEl.classList.add('open');
+      document.getElementById('hud-bottom').style.opacity = '0.15';
+      document.getElementById('hud-bottom').style.pointerEvents = 'none';
+    }
+
+    function closeWardrobeStudio() {
+      if (!wardrobeOpen) return;
+      wardrobeOpen = false;
+      wardrobeDrawerEl.classList.remove('open');
+      wardrobeHintEl.classList.remove('open');
+      document.getElementById('hud-bottom').style.opacity = '';
+      document.getElementById('hud-bottom').style.pointerEvents = '';
+      motorhomeAvatarGroup.rotation.y = Math.PI * 0.84;
+      rebuildMotorhomeAvatar3D();
+      if (wardrobePrevCam) {
+        camera.position.set(wardrobePrevCam.x, 1.72, wardrobePrevCam.z);
+        yaw = wardrobePrevCam.yaw;
+        pitch = wardrobePrevCam.pitch;
+      } else {
+        teleportTo('motorhome');
+      }
+    }
+
+    function resizeUploadedPhoto(file, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 680;
+          const sc = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * sc));
+          c.height = Math.max(1, Math.round(img.height * sc));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const isPng = file.type === 'image/png';
+          cb(isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86), isPng);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderWardrobeUI() {
+      const cfg = wardrobeDraft;
+      const pilotsSorted = [...STATE.pilots].sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+      const pilotList = pilotsSorted.length > 0 ? pilotsSorted : [wardrobePilot];
+      const drivers = (window.UNES_DRIVERS || []);
+      const accents = ['#f97316', '#e11d48', '#38bdf8', '#facc15', '#10b981', '#a855f7'];
+
+      wardrobeBodyEl.innerHTML = `
+        <div class="wd-group">
+          <div class="wd-label"><span>🔒 Tu Perfil Protegido</span></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <strong style="font-size:0.95rem; color:#fde047;">👤 ${esc(wardrobePilot.nombre || 'Piloto')}</strong>
+            <span style="font-size:0.7rem; color:#34d399; font-weight:800;">${STATE.auth.onlineRpc ? '☁️ Sync Supabase' : '💾 Modo local'}</span>
+          </div>
+        </div>
+
+        <div class="wd-group">
+          <div class="wd-label"><span>✨ Tipo de Representación</span></div>
+          <div class="wd-pills">
+            <button type="button" class="wd-pill ${cfg.mode === 'preset' ? 'active' : ''}" data-wd-mode="preset">🏎️ Pilotos Reales HD</button>
+            <button type="button" class="wd-pill ${cfg.mode === 'photo' ? 'active' : ''}" data-wd-mode="photo">📸 Mi Foto Real</button>
+            <button type="button" class="wd-pill ${cfg.mode === 'glb' ? 'active' : ''}" data-wd-mode="glb">📦 Avatar 3D (.glb)</button>
+          </div>
+        </div>
+
+        ${cfg.mode === 'preset' ? `
+          <div class="wd-group">
+            <div class="wd-label"><span>🏁 Elige tu Piloto Fotorrealista</span></div>
+            <div class="wd-driver-grid">
+              ${drivers.map(d => `
+                <button type="button" class="wd-driver-card ${cfg.presetId === d.id ? 'active' : ''}" data-wd-preset="${d.id}">
+                  <img src="${d.dataUri}" alt="${esc(d.label)}">
+                  <span>${esc(d.label)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${cfg.mode === 'photo' ? `
+          <div class="wd-group">
+            <div class="wd-label"><span>📸 Sube tu foto o retrato realista</span></div>
+            <div class="wd-upload-box">
+              <div>Sube una foto de cara (se enmarca como <strong>Tarjeta Oficial FIA</strong>) o un <strong>PNG recortado de cuerpo entero</strong>.</div>
+              <label class="wd-file-btn">
+                📁 Elegir foto desde tu PC (JPG / PNG)
+                <input type="file" id="wd-photo-file" accept="image/*" style="display:none;">
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; font-size:0.75rem; cursor:pointer;">
+                <input type="checkbox" id="wd-photo-cutout" ${cfg.photoIsCutout ? 'checked' : ''}>
+                Mi imagen ya es un PNG transparente de cuerpo entero
+              </label>
+            </div>
+          </div>
+        ` : ''}
+
+        ${cfg.mode === 'glb' ? `
+          <div class="wd-group">
+            <div class="wd-label"><span>📦 Modelo 3D Humano Real (.glb)</span></div>
+            <div class="wd-upload-box">
+              <div>Crea gratis tu avatar 3D fotorrealista por selfie en <a href="https://avaturn.me" target="_blank" rel="noopener" style="color:#38bdf8; font-weight:800;">avaturn.me</a>, descarga el <strong>.glb</strong> y cárgalo aquí (se guarda en tu navegador):</div>
+              <label class="wd-file-btn">
+                📦 Cargar archivo .glb desde tu PC
+                <input type="file" id="wd-glb-file" accept=".glb,.gltf" style="display:none;">
+              </label>
+              <div id="wd-glb-status" style="font-size:0.74rem; color:#fde047;">${cfg.glbFileName ? '✅ Cargado: ' + esc(cfg.glbFileName) : (cfg.glbUrl ? '🌐 URL activa' : 'Aún no hay ningún .glb cargado para este piloto')}</div>
+              <div style="font-size:0.72rem; color:#94a3b8; margin-top:4px;">O pega una URL pública directa a un archivo .glb (ej. GitHub):</div>
+              <input type="text" id="wd-glb-url" class="wd-input" value="${esc(cfg.glbUrl || '')}" placeholder="https://.../avatar.glb">
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="wd-group">
+          <div class="wd-label"><span>🔢 Dorsal y Color de Acento</span></div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="wd-num-inp" class="wd-input" style="width:76px; text-align:center;" maxlength="2" value="${esc(cfg.number || '01')}" placeholder="64">
+            <div class="wd-swatches">
+              ${accents.map(col => `
+                <button type="button" class="wd-swatch ${cfg.accent === col ? 'active' : ''}" data-wd-accent="${col}" style="background:${col};"></button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sel = document.getElementById('wd-pilot-sel');
+      if (sel) {
+        sel.addEventListener('change', () => {
+          const found = pilotList.find(p => String(p.steamid) === sel.value);
+          if (found) {
+            wardrobePilot = found;
+            selectPilotForMotorhome(found, false);
+            wardrobeDraft = Object.assign({}, getPilotAvatarConfig(found));
+            rebuildMotorhomeAvatar3D(wardrobeDraft);
+            renderWardrobeUI();
+          }
+        });
+      }
+
+      wardrobeBodyEl.querySelectorAll('[data-wd-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wardrobeDraft.mode = btn.dataset.wdMode;
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+          renderWardrobeUI();
+        });
+      });
+
+      wardrobeBodyEl.querySelectorAll('[data-wd-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wardrobeDraft.mode = 'preset';
+          wardrobeDraft.presetId = btn.dataset.wdPreset;
+          const dr = drivers.find(x => x.id === wardrobeDraft.presetId);
+          if (dr && dr.accent) wardrobeDraft.accent = dr.accent;
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+          renderWardrobeUI();
+        });
+      });
+
+      wardrobeBodyEl.querySelectorAll('[data-wd-accent]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wardrobeDraft.accent = btn.dataset.wdAccent;
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+          renderWardrobeUI();
+        });
+      });
+
+      const numInp = document.getElementById('wd-num-inp');
+      if (numInp) {
+        numInp.addEventListener('input', () => {
+          wardrobeDraft.number = (numInp.value.replace(/[^0-9]/g, '') || '01').slice(0, 2);
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+        });
+      }
+
+      const photoInp = document.getElementById('wd-photo-file');
+      if (photoInp) {
+        photoInp.addEventListener('change', () => {
+          const f = photoInp.files && photoInp.files[0];
+          if (!f) return;
+          resizeUploadedPhoto(f, (dataUri, isPng) => {
+            wardrobeDraft.mode = 'photo';
+            wardrobeDraft.photoData = dataUri;
+            if (isPng) wardrobeDraft.photoIsCutout = false;
+            rebuildMotorhomeAvatar3D(wardrobeDraft);
+            renderWardrobeUI();
+          });
+        });
+      }
+
+      const cutChk = document.getElementById('wd-photo-cutout');
+      if (cutChk) {
+        cutChk.addEventListener('change', () => {
+          wardrobeDraft.photoIsCutout = cutChk.checked;
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+        });
+      }
+
+      const glbInp = document.getElementById('wd-glb-file');
+      if (glbInp) {
+        glbInp.addEventListener('change', async () => {
+          const f = glbInp.files && glbInp.files[0];
+          if (!f || !wardrobePilot) return;
+          const buf = await f.arrayBuffer();
+          const key = String(wardrobePilot.steamid || wardrobePilot.nombre || 'guest');
+          await saveGlbToDb(key, buf);
+          wardrobeDraft.mode = 'glb';
+          wardrobeDraft.glbKey = key;
+          wardrobeDraft.glbFileName = f.name;
+          wardrobeDraft.glbUrl = '';
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+          renderWardrobeUI();
+        });
+      }
+
+      const glbUrlInp = document.getElementById('wd-glb-url');
+      if (glbUrlInp) {
+        glbUrlInp.addEventListener('change', () => {
+          wardrobeDraft.glbUrl = glbUrlInp.value.trim();
+          if (wardrobeDraft.glbUrl) {
+            wardrobeDraft.mode = 'glb';
+            wardrobeDraft.glbKey = '';
+            wardrobeDraft.glbFileName = '';
+          }
+          rebuildMotorhomeAvatar3D(wardrobeDraft);
+        });
+      }
+    }
+
+    document.getElementById('btn-wd-close').addEventListener('click', closeWardrobeStudio);
+    document.getElementById('btn-wd-random').addEventListener('click', () => {
+      const drivers = window.UNES_DRIVERS || [];
+      if (!wardrobeDraft || drivers.length === 0) return;
+      const dr = drivers[Math.floor(Math.random() * drivers.length)];
+      wardrobeDraft = Object.assign({}, wardrobeDraft, {
+        mode: 'preset',
+        presetId: dr.id,
+        accent: dr.accent,
+        number: String(Math.floor(Math.random() * 99) + 1).padStart(2, '0'),
+      });
+      rebuildMotorhomeAvatar3D(wardrobeDraft);
+      renderWardrobeUI();
+    });
+    document.getElementById('btn-wd-save').addEventListener('click', async () => {
+      if (!wardrobePilot || !wardrobeDraft) return;
+      const btn = document.getElementById('btn-wd-save');
+      btn.textContent = '⏳ Guardando...';
+      const res = await savePilotAvatarConfig(wardrobePilot, wardrobeDraft);
+      rebuildMotorhomeAvatar3D();
+      rebuildPodiumAvatars3D();
+      if (res && res.ok) {
+        btn.textContent = res.cloud ? '☁️ ¡Guardado para el Club!' : '✅ ¡Avatar Guardado!';
+      } else {
+        btn.textContent = '⚠️ ' + ((res && res.error) || 'Error al guardar');
+      }
+      setTimeout(() => { btn.textContent = '💾 Guardar Avatar'; }, 2000);
+    });
+
+    // =========================================================================
+    // 5C. RADIO PADDOCK UNES (PLAYLIST ALEATORIA, VOLUMEN Y SELECTOR)
+    // =========================================================================
+    const musicPlayer = (function initPaddockMusic() {
+      const VOL_KEY = 'unes_paddock_music_vol';
+      const audio = new Audio();
+      audio.preload = 'auto';
+
+      const tracks = Array.isArray(window.UNES_PLAYLIST)
+        ? window.UNES_PLAYLIST.map(t => ({
+            title: t.title || String(t.file || 'Pista').replace(/\.[^.]+$/, ''),
+            src: encodeURI(String(t.file || '')),
+          }))
+        : [];
+
+      let shuffleOn = true;
+      let currentIdx = -1;
+      let shuffleQueue = [];
+      let isPlaying = false;
+      let muted = false;
+      let savedVol = 0.35;
+      try {
+        const v = parseFloat(localStorage.getItem(VOL_KEY));
+        if (!isNaN(v) && v >= 0 && v <= 1) savedVol = v;
+      } catch (_) {}
+      audio.volume = savedVol;
+
+      const btnPlay1  = document.getElementById('btn-mus-play');
+      const btnPlay2  = document.getElementById('btn-mp-play');
+      const btnNext1  = document.getElementById('btn-mus-next');
+      const btnNext2  = document.getElementById('btn-mp-next');
+      const btnPrev   = document.getElementById('btn-mp-prev');
+      const btnMute   = document.getElementById('btn-mus-mute');
+      const volRange  = document.getElementById('mus-vol-range');
+      const titleEl   = document.getElementById('mus-now-title');
+      const btnList   = document.getElementById('btn-mus-list');
+      const btnClose  = document.getElementById('btn-mp-close');
+      const btnShuf   = document.getElementById('btn-mp-shuffle');
+      const popoverEl = document.getElementById('music-popover');
+      const listEl    = document.getElementById('mp-track-list');
+
+      if (volRange) volRange.value = String(Math.round(savedVol * 100));
+
+      function refillShuffleQueue(excludeIdx) {
+        shuffleQueue = tracks.map((_, i) => i).filter(i => tracks.length <= 1 || i !== excludeIdx);
+        for (let i = shuffleQueue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = shuffleQueue[i]; shuffleQueue[i] = shuffleQueue[j]; shuffleQueue[j] = tmp;
+        }
+      }
+
+      function updateUI() {
+        const playSym = isPlaying ? '⏸' : '▶';
+        if (btnPlay1) btnPlay1.textContent = playSym;
+        if (btnPlay2) btnPlay2.textContent = playSym;
+        if (btnMute) btnMute.textContent = (muted || audio.volume === 0) ? '🔇' : (audio.volume < 0.45 ? '🔉' : '🔊');
+        if (btnShuf) {
+          btnShuf.classList.toggle('active', shuffleOn);
+          btnShuf.textContent = shuffleOn ? '🔀 Aleatorio: SÍ' : '🔁 En orden';
+        }
+        const cur = tracks[currentIdx];
+        if (titleEl) titleEl.textContent = cur ? `🎵 ${cur.title}` : '🎵 Sin pistas';
+
+        if (listEl) {
+          listEl.innerHTML = tracks.length > 0 ? tracks.map((t, i) => `
+            <button type="button" class="mp-item ${i === currentIdx ? 'playing' : ''}" data-track-idx="${i}">
+              <span>${i === currentIdx ? (isPlaying ? '🔊 ' : '⏸ ') : '🎵 '}${esc(t.title)}</span>
+              <span style="font-size:0.7rem; opacity:0.7;">${i === currentIdx ? (isPlaying ? 'Sonando' : 'Pausa') : 'Elegir'}</span>
+            </button>
+          `).join('') : '<div style="padding:10px; color:#94a3b8; font-size:0.8rem;">No hay pistas en musica_playlist.js</div>';
+
+          listEl.querySelectorAll('[data-track-idx]').forEach(b => {
+            b.addEventListener('click', () => playIndex(Number(b.dataset.trackIdx)));
+          });
+        }
+      }
+
+      function playIndex(idx) {
+        if (tracks.length === 0) return;
+        currentIdx = ((idx % tracks.length) + tracks.length) % tracks.length;
+        audio.src = tracks[currentIdx].src;
+        audio.muted = muted;
+        audio.play().then(() => {
+          isPlaying = true;
+          updateUI();
+        }).catch(() => {
+          isPlaying = false;
+          updateUI();
+        });
+        updateUI();
+      }
+
+      function playNext() {
+        if (tracks.length === 0) return;
+        if (shuffleOn) {
+          if (shuffleQueue.length === 0) refillShuffleQueue(currentIdx);
+          playIndex(shuffleQueue.shift());
+        } else {
+          playIndex(currentIdx + 1);
+        }
+      }
+
+      function playPrev() {
+        if (tracks.length === 0) return;
+        playIndex(currentIdx <= 0 ? tracks.length - 1 : currentIdx - 1);
+      }
+
+      function togglePlay() {
+        if (tracks.length === 0) return;
+        if (currentIdx < 0) { playNext(); return; }
+        if (audio.paused) {
+          audio.play().then(() => { isPlaying = true; updateUI(); }).catch(() => {});
+        } else {
+          audio.pause();
+          isPlaying = false;
+          updateUI();
+        }
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        audio.muted = muted;
+        updateUI();
+      }
+
+      function togglePopover(forceOpen) {
+        const next = typeof forceOpen === 'boolean' ? forceOpen : !popoverEl.classList.contains('open');
+        popoverEl.classList.toggle('open', next);
+        if (next && document.pointerLockElement) {
+          try { document.exitPointerLock(); } catch (_) {}
+        }
+      }
+
+      audio.addEventListener('ended', playNext);
+      audio.addEventListener('error', () => {
+        // Si un archivo falta o falla, saltar a la siguiente pista automaticamente
+        if (tracks.length > 1) setTimeout(playNext, 300);
+      });
+
+      if (btnPlay1) btnPlay1.addEventListener('click', togglePlay);
+      if (btnPlay2) btnPlay2.addEventListener('click', togglePlay);
+      if (btnNext1) btnNext1.addEventListener('click', playNext);
+      if (btnNext2) btnNext2.addEventListener('click', playNext);
+      if (btnPrev)  btnPrev.addEventListener('click', playPrev);
+      if (btnMute)  btnMute.addEventListener('click', toggleMute);
+      if (btnList)  btnList.addEventListener('click', () => togglePopover());
+      if (titleEl)  titleEl.addEventListener('click', () => togglePopover());
+      if (btnClose) btnClose.addEventListener('click', () => togglePopover(false));
+      if (btnShuf)  btnShuf.addEventListener('click', () => {
+        shuffleOn = !shuffleOn;
+        if (shuffleOn) refillShuffleQueue(currentIdx);
+        updateUI();
+      });
+
+      if (volRange) {
+        volRange.addEventListener('input', () => {
+          const v = Math.max(0, Math.min(1, Number(volRange.value) / 100));
+          audio.volume = v;
+          if (v > 0 && muted) { muted = false; audio.muted = false; }
+          try { localStorage.setItem(VOL_KEY, String(v)); } catch (_) {}
+          updateUI();
+        });
+      }
+
+      updateUI();
+      return {
+        autoStartOnEnter() {
+          if (tracks.length > 0 && currentIdx < 0 && !isPlaying) playNext();
+        },
+        toggleMute,
+        closePopover() { togglePopover(false); },
+        isPopoverOpen() { return popoverEl.classList.contains('open'); },
+      };
+    })();
+
+    // =========================================================================
+    // 6. MOVIMIENTO PRIMERA PERSONA (WASD + RATON / DRAG + TELETRANSPORTE)
+    // =========================================================================
+    const keys = {};
+    let yaw = 0; // mirando hacia -Z (Showroom)
+    let pitch = 0;
+    let entered = false;
+    let isDraggingLook = false;
+    let prevMouseX = 0, prevMouseY = 0;
+    let tpAnim = null;
+
+    const ROOM_TELEPORTS = {
+      hall:      { x: 0,   z: 9.8,   yaw: 0,              label: '🏛️ Hall Central' },
+      showroom:  { x: 0,   z: -6.2,  yaw: 0,              label: '🏆 Showroom & Podio 3D' },
+      gallery:   { x: -16, z: 0,     yaw: Math.PI / 2,    label: '🖼️ Galería de Circuitos' },
+      pitwall:   { x: 16,  z: 0,     yaw: -Math.PI / 2,   label: '📺 Muro de Boxes' },
+      motorhome: { x: 0,   z: 19.5,  yaw: Math.PI,        label: '👤 Motorhome del Piloto' },
+    };
+
+    function teleportTo(roomKey) {
+      const target = ROOM_TELEPORTS[roomKey];
+      if (!target) return;
+      tpAnim = {
+        startX: camera.position.x, startZ: camera.position.z, startYaw: yaw,
+        endX: target.x, endZ: target.z, endYaw: target.yaw,
+        t: 0
+      };
+      document.querySelectorAll('.nav-btn[data-tp]').forEach(b => b.classList.toggle('active', b.dataset.tp === roomKey));
+    }
+
+    document.querySelectorAll('.nav-btn[data-tp]').forEach(btn => {
+      btn.addEventListener('click', () => teleportTo(btn.dataset.tp));
+    });
+    document.getElementById('btn-open-pilot-room').addEventListener('click', openPilotPickerModal);
+    document.getElementById('btn-open-wardrobe').addEventListener('click', () => openWardrobeStudio());
+    document.getElementById('btn-next-car').addEventListener('click', cycleRealHeroCar);
+    document.getElementById('btn-toggle-spin').addEventListener('click', () => {
+      STATE.carSpinning = !STATE.carSpinning;
+    });
+    const toggleDockHidden = () => document.body.classList.toggle('dock-hidden');
+    document.getElementById('btn-dock-hide').addEventListener('click', toggleDockHidden);
+    document.getElementById('btn-dock-restore').addEventListener('click', toggleDockHidden);
+    const showroomToolsEl = document.getElementById('hud-showroom-tools');
+
+    // Botones tactiles movil
+    document.querySelectorAll('.mpad-btn').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; }, { passive: false });
+      btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; }, { passive: false });
+      btn.addEventListener('mousedown', () => keys[k] = true);
+      btn.addEventListener('mouseup', () => keys[k] = false);
+      btn.addEventListener('mouseleave', () => keys[k] = false);
+    });
+
+    // =========================================================================
+    // 6B. ACCESO DE PILOTO CON CONTRASEÑA + SESION RECORDADA + RESET ADMIN
+    // =========================================================================
+    const SESSION_KEY = 'unes_paddock_session_v1';
+    const LOCAL_PASS_KEY = 'unes_paddock_local_passes_v1';
+    const OFFLINE_ADMIN_HASH = 'e9246c6ad8f6072b5170c9bbc33bae4b3070ed3e40f3cabcb0159025ae38cdd7';
+
+    const loginInpEl  = document.getElementById('login-pilot-inp');
+    const loginPassEl = document.getElementById('login-pass-inp');
+    const loginHintEl = document.getElementById('login-pass-hint');
+    const loginRemEl  = document.getElementById('login-remember');
+    const loginErrEl  = document.getElementById('login-err');
+    const hudUserBtn  = document.getElementById('btn-hud-user');
+
+    function loadSavedSession() {
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; }
+    }
+    function loadLocalPasses() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_PASS_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+    function saveLocalPasses(obj) {
+      try { localStorage.setItem(LOCAL_PASS_KEY, JSON.stringify(obj)); } catch (_) {}
+    }
+
+    function findPilotByTypedName(rawName) {
+      const q = String(rawName || '').trim().toLowerCase();
+      if (!q) return null;
+      return STATE.pilots.find(p => String(p.nombre || '').trim().toLowerCase() === q) || null;
+    }
+
+    function showLoginErr(msg) {
+      if (!loginErrEl) return;
+      if (!msg) { loginErrEl.classList.remove('show'); loginErrEl.textContent = ''; return; }
+      loginErrEl.textContent = msg;
+      loginErrEl.classList.add('show');
+    }
+
+    function updateLoginHintForSelection() {
+      const typed = loginInpEl ? loginInpEl.value : '';
+      const pilot = findPilotByTypedName(typed);
+      const sid = pilot ? String(pilot.steamid) : '';
+      const savedSess = loadSavedSession();
+      const localPasses = loadLocalPasses();
+      if (savedSess && sid && String(savedSess.steamid) === sid && savedSess.passHash) {
+        loginPassEl.placeholder = '✅ Sesión recordada (puedes pulsar ENTRAR directo)';
+        loginHintEl.textContent = 'Sesión guardada en este navegador. Pulsa ENTRAR directamente o escribe otra contraseña.';
+        return;
+      }
+      if (!pilot) {
+        loginPassEl.placeholder = 'Tu clave (si es tu 1ª vez, créala aquí)';
+        loginHintEl.textContent = 'Escribe tu nombre exacto tal como aparece en las carreras del servidor.';
+        return;
+      }
+      const hasPass = STATE.auth.onlineRpc ? Boolean(STATE.remoteHasPass[sid]) : Boolean(localPasses[sid]);
+      if (hasPass) {
+        loginPassEl.placeholder = 'Escribe tu contraseña personal';
+        loginHintEl.textContent = 'Este piloto ya tiene contraseña protegida. Si la olvidaste, pídele reset al Admin.';
+      } else {
+        loginPassEl.placeholder = 'Crea tu contraseña personal (mín. 3 caracteres)';
+        loginHintEl.textContent = 'Primera vez: la contraseña que escribas quedará guardada para proteger tu avatar.';
+      }
+    }
+
+    function populateLoginPilotSelect() {
+      if (!loginInpEl) return;
+      const savedSess = loadSavedSession();
+      if (!loginInpEl.value && savedSess && savedSess.nombre) {
+        loginInpEl.value = savedSess.nombre;
+      }
+      updateLoginHintForSelection();
+    }
+
+    if (loginInpEl) {
+      loginInpEl.addEventListener('input', () => { showLoginErr(''); updateLoginHintForSelection(); });
+      loginInpEl.addEventListener('keydown', e => { if (e.key === 'Enter') loginPassEl && loginPassEl.focus(); });
+    }
+
+    function updateHudUserChip() {
+      if (!hudUserBtn) return;
+      if (STATE.auth.mode === 'pilot' && STATE.auth.pilot) {
+        hudUserBtn.textContent = `👤 ${STATE.auth.pilot.nombre}`;
+      } else {
+        hudUserBtn.textContent = '👀 Invitado';
+      }
+    }
+
+    function reopenLoginSplash() {
+      closeWardrobeStudio();
+      closeModal();
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+      entered = false;
+      showLoginErr('');
+      populateLoginPilotSelect();
+      document.getElementById('splash').classList.remove('hidden');
+    }
+
+    function finishEnterPaddock() {
+      entered = true;
+      document.getElementById('splash').classList.add('hidden');
+      updateHudUserChip();
+      musicPlayer.autoStartOnEnter();
+      try { renderer.domElement.requestPointerLock(); } catch (_) {}
+    }
+
+    async function handlePilotLoginEnter() {
+      showLoginErr('');
+      if (STATE.pilots.length === 0) {
+        showLoginErr('Todavía cargando pilotos de Supabase… espera un segundo o entra como invitado.');
+        return;
+      }
+      const typedName = loginInpEl ? loginInpEl.value.trim() : '';
+      if (!typedName) {
+        showLoginErr('Escribe tu nombre de piloto o entra como invitado.');
+        if (loginInpEl) loginInpEl.focus();
+        return;
+      }
+      const pilot = findPilotByTypedName(typedName);
+      if (!pilot) {
+        showLoginErr(`No encontramos al piloto "${typedName}" en el club. Revísalo tal como sales en carrera.`);
+        if (loginInpEl) loginInpEl.focus();
+        return;
+      }
+      const sid = String(pilot.steamid);
+
+      const savedSess = loadSavedSession();
+      const typedPass = (loginPassEl.value || '').trim();
+      let passHash = '';
+      if (!typedPass && savedSess && String(savedSess.steamid) === String(sid) && savedSess.passHash) {
+        passHash = savedSess.passHash;
+      } else {
+        if (typedPass.length < 3) {
+          showLoginErr('Escribe una contraseña personal de al menos 3 caracteres.');
+          loginPassEl.focus();
+          return;
+        }
+        passHash = sha256Hex(typedPass);
+      }
+
+      const btn = document.getElementById('btn-enter');
+      btn.disabled = true;
+      btn.textContent = '⏳ Verificando acceso...';
+
+      try {
+        const rpcRes = await sbRpc('paddock_login_or_register', {
+          p_steamid: String(pilot.steamid),
+          p_pilot_name: pilot.nombre || '',
+          p_pass_hash: passHash
+        });
+
+        if (rpcRes && rpcRes._rpcMissing) {
+          // Fallback local si aun no se ejecuto supabase_avatars_setup.sql en Supabase
+          STATE.auth.onlineRpc = false;
+          const lpasses = loadLocalPasses();
+          if (lpasses[sid] && lpasses[sid] !== passHash) {
+            showLoginErr('Contraseña incorrecta para este piloto (modo local).');
+            return;
+          }
+          lpasses[sid] = passHash;
+          saveLocalPasses(lpasses);
+        } else if (!rpcRes || !rpcRes.ok) {
+          showLoginErr((rpcRes && rpcRes.error) || 'Contraseña incorrecta para este piloto.');
+          if (savedSess && String(savedSess.steamid) === String(sid)) {
+            try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+            updateLoginHintForSelection();
+          }
+          return;
+        } else {
+          STATE.auth.onlineRpc = true;
+          STATE.remoteHasPass[sid] = true;
+        }
+
+        STATE.auth.mode = 'pilot';
+        STATE.auth.pilot = pilot;
+        STATE.auth.passHash = passHash;
+
+        if (loginRemEl && loginRemEl.checked) {
+          try {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ steamid: String(pilot.steamid), nombre: pilot.nombre, passHash }));
+          } catch (_) {}
+        } else {
+          try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+        }
+
+        // Cargar automaticamente su Sala de Trofeos personal
+        selectPilotForMotorhome(pilot, false);
+        finishEnterPaddock();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🏁 ENTRAR AL PADDOCK 3D';
+      }
+    }
+
+    function openAdminResetModal() {
+      const list = [...STATE.pilots].sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+      openModal('🔑 Reset de Contraseña (Solo Admin)', `
+        <p style="margin-bottom:12px;">Si un piloto olvidó su contraseña, elige su nombre e introduce la <strong>clave maestra de Administrador</strong>. Su avatar se conservará intacto y podrá crear una contraseña nueva al instante.</p>
+        <div style="display:flex; flex-direction:column; gap:10px; max-width:440px;">
+          <label style="font-size:0.76rem; color:#94a3b8; font-weight:800;">PILOTO A RESETEAR</label>
+          <select id="adm-pilot-sel" class="login-inp">
+            ${list.map(p => `<option value="${esc(p.steamid)}">${esc(p.nombre || 'Piloto')}</option>`).join('')}
+          </select>
+          <label style="font-size:0.76rem; color:#94a3b8; font-weight:800;">CLAVE MAESTRA DE ADMINISTRADOR</label>
+          <input type="password" id="adm-key-inp" class="login-inp" placeholder="Introduce tu clave de Admin">
+          <div id="adm-msg" style="font-size:0.8rem; font-weight:700; min-height:20px;"></div>
+          <button type="button" class="splash-btn" id="btn-adm-do-reset" style="padding:10px 16px;">🔓 Borrar contraseña de este piloto</button>
+        </div>
+      `);
+      const doBtn = document.getElementById('btn-adm-do-reset');
+      if (doBtn) {
+        doBtn.addEventListener('click', async () => {
+          const targetSid = document.getElementById('adm-pilot-sel').value;
+          const adminKey = (document.getElementById('adm-key-inp').value || '').trim();
+          const msgEl = document.getElementById('adm-msg');
+          if (!targetSid || !adminKey) {
+            msgEl.style.color = '#fda4af';
+            msgEl.textContent = 'Elige un piloto e introduce la clave de Admin.';
+            return;
+          }
+          const adminHash = sha256Hex(adminKey);
+          doBtn.disabled = true;
+          doBtn.textContent = '⏳ Procesando...';
+          try {
+            const rpcRes = await sbRpc('paddock_admin_reset_pass', {
+              p_target_steamid: String(targetSid),
+              p_admin_key_hash: adminHash
+            });
+            if (rpcRes && rpcRes._rpcMissing) {
+              if (adminHash !== OFFLINE_ADMIN_HASH) {
+                msgEl.style.color = '#fda4af';
+                msgEl.textContent = '❌ Clave de Administrador incorrecta.';
+                return;
+              }
+              const lp = loadLocalPasses();
+              delete lp[targetSid];
+              saveLocalPasses(lp);
+            } else if (!rpcRes || !rpcRes.ok) {
+              msgEl.style.color = '#fda4af';
+              msgEl.textContent = '❌ ' + ((rpcRes && rpcRes.error) || 'Clave de Administrador incorrecta.');
+              return;
+            }
+            // Tambien limpiar cache local de ese piloto si existia
+            const lp2 = loadLocalPasses();
+            delete lp2[targetSid];
+            saveLocalPasses(lp2);
+            STATE.remoteHasPass[targetSid] = false;
+            updateLoginHintForSelection();
+            msgEl.style.color = '#34d399';
+            msgEl.textContent = '✅ ¡Contraseña borrada! El piloto ya puede crear una nueva.';
+          } finally {
+            doBtn.disabled = false;
+            doBtn.textContent = '🔓 Borrar contraseña de este piloto';
+          }
+        });
+      }
+    }
+
+    document.getElementById('btn-enter').addEventListener('click', handlePilotLoginEnter);
+    if (loginPassEl) loginPassEl.addEventListener('keydown', e => { if (e.key === 'Enter') handlePilotLoginEnter(); });
+    document.getElementById('btn-enter-guest').addEventListener('click', () => {
+      STATE.auth.mode = 'guest';
+      STATE.auth.pilot = null;
+      STATE.auth.passHash = '';
+      finishEnterPaddock();
+    });
+    document.getElementById('btn-open-admin-reset').addEventListener('click', openAdminResetModal);
+    if (hudUserBtn) hudUserBtn.addEventListener('click', reopenLoginSplash);
+
+    window.addEventListener('keydown', e => {
+      const typing = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
+      keys[e.code] = true;
+      if (e.code === 'KeyM' && !typing) {
+        musicPlayer.toggleMute();
+      }
+      if (e.code === 'KeyH' && !typing) {
+        toggleDockHidden();
+      }
+      if (e.code === 'KeyE' && !typing && !modalEl.classList.contains('open') && !wardrobeOpen && currentHovered) {
+        currentHovered.userData.onActivate();
+      }
+      if (e.code === 'Escape') {
+        if (musicPlayer.isPopoverOpen()) musicPlayer.closePopover();
+        else if (wardrobeOpen) closeWardrobeStudio();
+        else if (modalEl.classList.contains('open')) closeModal();
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('mousedown', e => {
+      if (!entered || modalEl.classList.contains('open')) return;
+      if (!wardrobeOpen && document.pointerLockElement === renderer.domElement) {
+        if (currentHovered) currentHovered.userData.onActivate();
+        return;
+      }
+      isDraggingLook = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isDraggingLook = false; });
+
+    window.addEventListener('mousemove', e => {
+      if (!entered || modalEl.classList.contains('open')) return;
+      if (wardrobeOpen) {
+        if (isDraggingLook) {
+          const dx = e.clientX - prevMouseX;
+          prevMouseX = e.clientX; prevMouseY = e.clientY;
+          motorhomeAvatarGroup.rotation.y += dx * 0.014;
+        }
+        return;
+      }
+      if (document.pointerLockElement === renderer.domElement) {
+        yaw -= e.movementX * 0.0022;
+        pitch = Math.max(-0.65, Math.min(0.65, pitch - e.movementY * 0.0022));
+      } else if (isDraggingLook) {
+        const dx = e.clientX - prevMouseX;
+        const dy = e.clientY - prevMouseY;
+        prevMouseX = e.clientX; prevMouseY = e.clientY;
+        yaw -= dx * 0.004;
+        pitch = Math.max(-0.65, Math.min(0.65, pitch - dy * 0.004));
+      }
+    });
+
+    // Clic simple sin arrastrar cuando el puntero no esta bloqueado -> interactuar con el objeto bajo el raton
+    let clickDownPos = null;
+    renderer.domElement.addEventListener('pointerdown', e => { clickDownPos = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!entered || modalEl.classList.contains('open') || wardrobeOpen || document.pointerLockElement) return;
+      if (clickDownPos && Math.hypot(e.clientX - clickDownPos.x, e.clientY - clickDownPos.y) < 6) {
+        const ndc = new THREE.Vector2(
+          (e.clientX / window.innerWidth) * 2 - 1,
+          -(e.clientY / window.innerHeight) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(INTERACTABLES, false);
+        if (hits.length > 0 && hits[0].distance < 22) {
+          hits[0].object.userData.onActivate();
+        }
+      }
+    });
+
+    // Comprobar colision simple dentro de la planta de 5 salas
+    function isInsidePaddock(x, z) {
+      const inHall = (x >= -10.3 && x <= 10.3 && z >= -3.5 && z <= 13.6);
+      const inSouthDoor = (x >= -3.4 && x <= 3.4 && z >= 13.0 && z <= 15.2);
+      const inMotorhome = (x >= -10.3 && x <= 10.3 && z >= 14.8 && z <= 29.3);
+      const inShowroom = (x >= -11.2 && x <= 11.2 && z >= -25.0 && z <= -2.5);
+      const inGallery = (x >= -30.2 && x <= -9.5 && z >= -6.3 && z <= 6.3);
+      const inPitwall = (x >= 9.5 && x <= 30.2 && z >= -6.3 && z <= 6.3);
+      if (!(inHall || inSouthDoor || inMotorhome || inShowroom || inGallery || inPitwall)) return false;
+      // Evitar meterse dentro de la plataforma del coche 3D
+      if (Math.hypot(x - 0, z - (-12.2)) < 4.0) return false;
+      // Evitar meterse dentro de los escalones del podio
+      if (x >= -5.0 && x <= 5.0 && z <= -20.8) return false;
+      return true;
+    }
+
+    function detectRoomLabel(x, z) {
+      if (z < -4.5) return '🏆 Showroom & Podio 3D';
+      if (z > 14.2) {
+        const nm = STATE.selectedPilotStats ? STATE.selectedPilotStats.nombre : 'Piloto';
+        return `👤 Motorhome · ${nm}`;
+      }
+      if (x < -10.5) return '🖼️ Galería de Circuitos';
+      if (x > 10.5) return '📺 Muro de Boxes';
+      return '🏛️ Hall Central';
+    }
+
+    // =========================================================================
+    // 7. BUCLE DE RENDERIZADO Y RAYCAST INTERACTIVO
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const centerNDC = new THREE.Vector2(0, 0);
+    const crosshairEl = document.getElementById('crosshair');
+    const promptEl = document.getElementById('interact-prompt');
+    const roomLabelEl = document.getElementById('room-label');
+    let currentHovered = null;
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Rotacion suave de la plataforma del coche 3D y brillo en los trofeos del Motorhome
+      if (STATE.carSpinning) {
+        turntable.rotation.y += dt * 0.42;
+      }
+      const elapsed = clock.elapsedTime;
+      pilotTrophiesGroup.children.forEach((tr, idx) => {
+        if (tr.userData.spinMode === 'spin') {
+          tr.rotation.y += dt * (0.34 + (idx % 3) * 0.08);
+        } else {
+          tr.rotation.y = (tr.userData.baseRotY || Math.PI) + Math.sin(elapsed * 0.65 + idx * 0.9) * 0.12;
+        }
+      });
+
+      // Animacion en modelos 3D .glb reales cargados (si incluyen animacion idle)
+      for (let i = 0; i < activeGlbMixers.length; i++) {
+        activeGlbMixers[i].update(dt);
+      }
+
+      if (!entered) {
+        // Camara orbital cinematica mientras esta el splash
+        const t = clock.elapsedTime * 0.18;
+        camera.position.set(Math.sin(t) * 6.5, 2.5, -5.5 + Math.cos(t) * 4.5);
+        camera.lookAt(0, 1.3, -13.5);
+      } else if (wardrobeOpen) {
+        // Camara de estudio del Vestuario 3D (piloto encuadrado en la mitad izquierda libre)
+        camera.position.lerp(new THREE.Vector3(-8.45, 1.44, 26.45), Math.min(1, dt * 7));
+        camera.lookAt(-9.12, 1.24, 29.35);
+        roomLabelEl.textContent = `👕 Vestuario 3D · ${wardrobePilot ? wardrobePilot.nombre : 'Piloto'}`;
+        currentHovered = null;
+        crosshairEl.classList.remove('active');
+        promptEl.classList.remove('show');
+      } else {
+        if (tpAnim) {
+          tpAnim.t = Math.min(1, tpAnim.t + dt * 2.4);
+          const ease = 1 - Math.pow(1 - tpAnim.t, 3);
+          camera.position.x = tpAnim.startX + (tpAnim.endX - tpAnim.startX) * ease;
+          camera.position.z = tpAnim.startZ + (tpAnim.endZ - tpAnim.startZ) * ease;
+          yaw = tpAnim.startYaw + (tpAnim.endYaw - tpAnim.startYaw) * ease;
+          pitch *= (1 - ease);
+          if (tpAnim.t >= 1) tpAnim = null;
+        } else if (!modalEl.classList.contains('open')) {
+          const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 9.5 : 5.8;
+          let fwd = 0, str = 0;
+          if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+          if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) str += 1;
+          if (fwd !== 0 || str !== 0) {
+            const len = Math.hypot(fwd, str);
+            fwd /= len; str /= len;
+            const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+            const dx = (-sinY * fwd + cosY * str) * speed * dt;
+            const dz = (-cosY * fwd - sinY * str) * speed * dt;
+            if (isInsidePaddock(camera.position.x + dx, camera.position.z)) camera.position.x += dx;
+            if (isInsidePaddock(camera.position.x, camera.position.z + dz)) camera.position.z += dz;
+          }
+        }
+
+        const euler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+        camera.quaternion.setFromEuler(euler);
+        roomLabelEl.textContent = detectRoomLabel(camera.position.x, camera.position.z);
+        if (showroomToolsEl) showroomToolsEl.classList.toggle('visible', camera.position.z < -4.5);
+
+        // Raycast al centro para mostrar prompt discreto abajo
+        raycaster.setFromCamera(centerNDC, camera);
+        const hits = raycaster.intersectObjects(INTERACTABLES, false);
+        const maxD = (hits.length > 0 && hits[0].object.userData.maxDist) ? hits[0].object.userData.maxDist : 14;
+        if (hits.length > 0 && hits[0].distance < maxD && !modalEl.classList.contains('open')) {
+          currentHovered = hits[0].object;
+          crosshairEl.classList.add('active');
+          promptEl.textContent = currentHovered.userData.interactLabel || 'Pulsa E o Clic';
+          promptEl.classList.add('show');
+        } else {
+          currentHovered = null;
+          crosshairEl.classList.remove('active');
+          promptEl.classList.remove('show');
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Arrancar escena + carga de datos en vivo
+    refreshAll3DScreens();
+    loadLiveClubData();
+    animate();
+  })();
+  </script>
+</body>
+</html>
