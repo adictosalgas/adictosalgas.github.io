@@ -256,12 +256,13 @@
     }
     #wardrobe-drawer.open { display: flex; }
     .wd-hdr {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 14px;
       background: linear-gradient(90deg, rgba(56,189,248,0.22) 0%, rgba(249,115,22,0.18) 100%);
       border-bottom: 1px solid rgba(255,255,255,0.12);
     }
-    .wd-hdr h2 { font-size: 1rem; font-weight: 900; color: #fff; letter-spacing: 0.4px; }
+    .wd-hdr h2 { font-size: 0.92rem; font-weight: 900; color: #fff; letter-spacing: 0.3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wd-hdr .modal-close { flex-shrink: 0; }
     .wd-body {
       padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px;
     }
@@ -1604,16 +1605,65 @@
       const nmKey = pilot && pilot.nombre ? ('name:' + String(pilot.nombre).toLowerCase()) : '';
       const remoteSaved = sid && STATE.remoteAvatars[sid];
       const localSaved = (sid && store[sid]) || (nmKey && store[nmKey]);
-      const saved = remoteSaved || localSaved;
       const base = getDefaultAvatarForPilot(pilot);
-      return saved ? Object.assign({}, base, saved, { _isDefault: false }) : base;
+      let merged = null;
+      if (remoteSaved && localSaved) {
+        merged = Object.assign({}, base, remoteSaved);
+        // Conservar el modelo .glb guardado en IndexedDB local si la nube no tiene URL publica
+        if (merged.mode === 'glb' && !merged.glbUrl && localSaved.glbKey) {
+          merged.glbKey = localSaved.glbKey;
+          merged.glbFileName = localSaved.glbFileName || merged.glbFileName;
+        }
+      } else if (remoteSaved || localSaved) {
+        merged = Object.assign({}, base, remoteSaved || localSaved);
+      }
+      return merged ? Object.assign(merged, { _isDefault: false }) : base;
+    }
+
+    async function uploadGlbToSupabaseStorage(steamid, file) {
+      const safeId = String(steamid || 'pilot').replace(/[^a-zA-Z0-9_-]/g, '');
+      const objPath = `${safeId}.glb`;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${objPath}`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'model/gltf-binary',
+            'x-upsert': 'true'
+          },
+          body: file
+        });
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          console.warn('Supabase Storage upload error:', res.status, errTxt);
+          return { url: '', error: `HTTP ${res.status}` };
+        }
+        return { url: `${SUPABASE_URL}/storage/v1/object/public/avatars/${objPath}?v=${Date.now()}`, error: '' };
+      } catch (e) {
+        return { url: '', error: String(e && e.message || 'Red') };
+      }
     }
 
     async function savePilotAvatarConfig(pilot, cfg) {
       if (!pilot) return { ok: false, error: 'Sin piloto' };
-      const store = loadAvatarStore();
       const clean = Object.assign({}, cfg);
       delete clean._isDefault;
+
+      // Si eligio modo .glb y aun no tiene URL publica pero si el archivo en IndexedDB, subirlo ahora mismo a Supabase Storage
+      if (clean.mode === 'glb' && !clean.glbUrl && clean.glbKey && pilot.steamid) {
+        const buf = await loadGlbFromDb(clean.glbKey);
+        if (buf) {
+          const blob = new Blob([buf], { type: 'model/gltf-binary' });
+          const upRes = await uploadGlbToSupabaseStorage(pilot.steamid, blob);
+          if (upRes && upRes.url) {
+            clean.glbUrl = upRes.url;
+            cfg.glbUrl = upRes.url;
+          }
+        }
+      }
+
+      const store = loadAvatarStore();
       if (pilot.steamid) store[String(pilot.steamid)] = clean;
       if (pilot.nombre) store['name:' + String(pilot.nombre).toLowerCase()] = clean;
       saveAvatarStore(store);
@@ -1621,8 +1671,8 @@
       // Si hay sesion autenticada online en Supabase, sincronizar tambien para todo el club
       if (STATE.auth.mode === 'pilot' && STATE.auth.passHash && pilot.steamid) {
         const cloudCopy = Object.assign({}, clean);
-        // No subir key de IndexedDB local a la nube si no hay URL publica
-        if (cloudCopy.mode === 'glb' && !cloudCopy.glbUrl) {
+        // No subir la key de IndexedDB local a la nube (otros usuarios cargan directamente desde glbUrl)
+        if (cloudCopy.mode === 'glb') {
           cloudCopy.glbKey = '';
         }
         try {
@@ -1633,8 +1683,8 @@
             p_avatar_json: cloudCopy
           });
           if (r && r.ok) {
-            STATE.remoteAvatars[String(pilot.steamid)] = cloudCopy;
-            return { ok: true, cloud: true };
+            STATE.remoteAvatars[String(pilot.steamid)] = clean;
+            return { ok: true, cloud: !(clean.mode === 'glb' && !clean.glbUrl), localGlbOnly: (clean.mode === 'glb' && !clean.glbUrl) };
           }
           if (r && !r._rpcMissing && r.ok === false) {
             return { ok: false, error: r.error || 'No autorizado' };
@@ -1812,9 +1862,14 @@
 
         if (cfg.glbKey) {
           loadGlbFromDb(cfg.glbKey).then(buf => {
-            if (!buf) { onGltfErr(); return; }
-            try { gltfLoader.parse(buf, '', attachGltf, onGltfErr); }
-            catch (_) { onGltfErr(); }
+            if (buf) {
+              try { gltfLoader.parse(buf, '', attachGltf, onGltfErr); }
+              catch (_) { onGltfErr(); }
+            } else if (cfg.glbUrl) {
+              gltfLoader.load(cfg.glbUrl, attachGltf, undefined, onGltfErr);
+            } else {
+              onGltfErr();
+            }
           });
         } else if (cfg.glbUrl) {
           gltfLoader.load(cfg.glbUrl, attachGltf, undefined, onGltfErr);
@@ -3427,15 +3482,30 @@
         glbInp.addEventListener('change', async () => {
           const f = glbInp.files && glbInp.files[0];
           if (!f || !wardrobePilot) return;
+          const stEl = document.getElementById('wd-glb-status');
+          if (f.size > 15 * 1024 * 1024) {
+            if (stEl) stEl.textContent = '⚠️ El archivo supera los 15 MB máximos.';
+            return;
+          }
+          if (stEl) stEl.textContent = '⏳ Cargando y subiendo modelo 3D a la nube...';
           const buf = await f.arrayBuffer();
           const key = String(wardrobePilot.steamid || wardrobePilot.nombre || 'guest');
           await saveGlbToDb(key, buf);
           wardrobeDraft.mode = 'glb';
           wardrobeDraft.glbKey = key;
           wardrobeDraft.glbFileName = f.name;
-          wardrobeDraft.glbUrl = '';
+          // Subir automaticamente al bucket publico "avatars" de Supabase Storage para que todo el club lo vea
+          const upRes = await uploadGlbToSupabaseStorage(key, f);
+          const cloudUrl = upRes && upRes.url ? upRes.url : '';
+          wardrobeDraft.glbUrl = cloudUrl;
           rebuildMotorhomeAvatar3D(wardrobeDraft);
           renderWardrobeUI();
+          const stAfter = document.getElementById('wd-glb-status');
+          if (stAfter) {
+            stAfter.textContent = cloudUrl
+              ? `☁️ Subido para todo el club (${f.name}) — pulsa Guardar Avatar`
+              : `💾 Cargado local (${f.name}). Error subida nube: ${(upRes && upRes.error) || 'desconocido'}`;
+          }
         });
       }
 
@@ -3475,7 +3545,9 @@
       rebuildMotorhomeAvatar3D();
       rebuildPodiumAvatars3D();
       if (res && res.ok) {
-        btn.textContent = res.cloud ? '☁️ ¡Guardado para el Club!' : '✅ ¡Avatar Guardado!';
+        btn.textContent = res.cloud
+          ? '☁️ ¡Guardado para el Club!'
+          : (res.localGlbOnly ? '💾 Guardado en tu PC (para todos usa URL)' : '✅ ¡Avatar Guardado!');
       } else {
         btn.textContent = '⚠️ ' + ((res && res.error) || 'Error al guardar');
       }
