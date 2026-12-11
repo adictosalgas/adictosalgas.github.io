@@ -447,6 +447,66 @@
       color: #fef08a; font-size: 0.72rem; font-weight: 800;
     }
     .hud-user-chip:hover { background: rgba(250, 204, 21, 0.28); }
+
+    /* Overlay Visor del Simulador: Monitor Ultrawide panoramico sobre el Cockpit 3D (deja ver el volante F1 abajo!) */
+    #sim-overlay {
+      position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column;
+      align-items: center; justify-content: flex-start;
+      background: radial-gradient(circle at 50% 42%, rgba(0,255,204,0.06) 0%, rgba(2,6,14,0.38) 72%, rgba(2,4,10,0.62) 100%);
+      padding: 18px 20px 0;
+      pointer-events: none;
+    }
+    #sim-overlay.open { display: flex; }
+    .sim-top-float {
+      pointer-events: auto;
+      width: min(1240px, 90vw);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 8px;
+    }
+    .sim-bezel {
+      pointer-events: auto;
+      width: min(1240px, 90vw);
+      height: min(71vh, 660px);
+      display: flex; flex-direction: column; overflow: hidden;
+      border-radius: 16px; background: #050811;
+      border: 6px solid #141926;
+      outline: 2px solid rgba(0, 255, 204, 0.55);
+      box-shadow:
+        0 0 55px rgba(0, 255, 204, 0.25),
+        0 0 95px rgba(168, 85, 247, 0.20),
+        0 26px 65px rgba(0,0,0,0.88);
+    }
+    .sim-bar-title {
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(8, 12, 22, 0.85); border: 1px solid rgba(0, 255, 204, 0.45);
+      font-size: 0.76rem; font-weight: 900; color: #00ffcc; letter-spacing: 0.5px;
+      backdrop-filter: blur(8px);
+    }
+    .sim-bar-actions { display: flex; align-items: center; gap: 7px; }
+    .sim-exit-btn {
+      padding: 6px 13px; border-radius: 999px; cursor: pointer;
+      background: rgba(225, 29, 72, 0.85); border: 1px solid #fda4af;
+      color: #fff; font-size: 0.76rem; font-weight: 800;
+      box-shadow: 0 4px 16px rgba(225,29,72,0.45);
+    }
+    .sim-exit-btn:hover { background: #e11d48; }
+    .sim-ext-link {
+      padding: 6px 11px; border-radius: 999px; text-decoration: none;
+      background: rgba(8, 12, 22, 0.85); border: 1px solid rgba(255,255,255,0.18);
+      color: #cbd5e1; font-size: 0.74rem; font-weight: 700;
+    }
+    .sim-ext-link:hover { color: #fff; border-color: #00ffcc; }
+    #sim-iframe { flex: 1; width: 100%; border: none; background: #070b14; }
+    .sim-chin {
+      height: 18px; background: linear-gradient(180deg, #161c2a, #0b0f19);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 0.58rem; font-weight: 900; letter-spacing: 2.2px; color: #64748b;
+    }
+    .sim-chin-led {
+      width: 6px; height: 6px; border-radius: 50%; background: #00ffcc;
+      box-shadow: 0 0 8px #00ffcc;
+    }
   </style>
 </head>
 <body>
@@ -546,6 +606,7 @@
     <button class="nav-btn" data-tp="showroom">Podio</button>
     <button class="nav-btn" data-tp="gallery">Circuitos</button>
     <button class="nav-btn" data-tp="pitwall">Boxes</button>
+    <button class="nav-btn" data-tp="simulator" style="color:#5eead4;">🎮 Simulador</button>
     <div class="nav-sep"></div>
     <button class="nav-btn pilot-btn" id="btn-open-pilot-room">🏆 Trofeos</button>
     <button class="nav-btn avatar-btn" id="btn-open-wardrobe">👕 Vestuario</button>
@@ -571,6 +632,21 @@
     </div>
   </div>
 
+  <!-- Overlay Visor del Simulador: Monitor Ultrawide sobre el Cockpit 3D -->
+  <div id="sim-overlay">
+    <div class="sim-top-float">
+      <span class="sim-bar-title">🎮 SENTADO EN EL SIMULADOR · PSICOTÉCNICO AMS2 (+5 SR)</span>
+      <div class="sim-bar-actions">
+        <a id="sim-open-tab" class="sim-ext-link" href="../psicotecnico.html" target="_blank" rel="noopener">↗ Pestaña aparte</a>
+        <button type="button" class="sim-exit-btn" id="btn-sim-close">⏏️ Levantarse (ESC)</button>
+      </div>
+    </div>
+    <div class="sim-bezel">
+      <iframe id="sim-iframe" title="Psicotécnico AMS2"></iframe>
+      <div class="sim-chin"><span class="sim-chin-led"></span>UNES SIMRACING · ULTRAWIDE 49" CURVED<span class="sim-chin-led"></span></div>
+    </div>
+  </div>
+
   <!-- Panel Lateral: Vestuario / Creador de Avatar 3D en Vivo -->
   <div class="wd-hint" id="wd-hint">🔄 Arrastra en la pantalla para girar 360° al piloto</div>
   <div id="wardrobe-drawer">
@@ -585,9 +661,10 @@
     </div>
   </div>
 
-  <!-- Logos oficiales UNES, Pilotos HD y Playlist de Música (sin CORS en file:// ni https://) -->
+  <!-- Logos oficiales UNES, Pilotos HD, Posters de Boxes y Playlist de Música (sin CORS en file:// ni https://) -->
   <script src="assets/logos_data.js"></script>
   <script src="assets/drivers_data.js"></script>
+  <script src="assets/posters_data.js"></script>
   <script src="musica_playlist.js"></script>
   <!-- Three.js UMD + GLTFLoader para avatares 3D .glb reales (compatible file:// y https://) -->
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
@@ -921,6 +998,8 @@
     addPointLight(21, 5.5, 0, 0xfda4af, 1.4, 26);        // Muro Boxes (Este)
     const pilotRoomLight = addPointLight(0, 6.0, 23.5, 0xfacc15, 1.65, 28); // Motorhome Piloto (Sur)
     const pilotTrophyLight = addPointLight(0, 4.6, 29.2, 0xfef08a, 1.4, 16); // Foco Vitrina Trofeos
+    addPointLight(18.2, 6.1, 18.4, 0x00ffcc, 1.35, 22);  // Sala Simulador (luz principal cian)
+    addPointLight(21.2, 4.4, 18.4, 0xa855f7, 1.25, 16);  // Foco morado sobre el Cockpit SimRacing
 
     // Textura procedural para suelo pulido de boxes con cuadricula sutil
     function makeFloorTexture() {
@@ -958,6 +1037,8 @@
     const trimRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.65 });
     const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0xeab308, emissiveIntensity: 0.45 });
     const trimCyanMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.55 });
+    const trimNeonTealMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00ffcc, emissiveIntensity: 0.72 });
+    const trimPurpleMat   = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xa855f7, emissiveIntensity: 0.65 });
     const pilotAccentMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.65 });
     const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x0f131d, roughness: 0.4, metalness: 0.7 });
 
@@ -982,10 +1063,25 @@
     // Hall esquinas sur-oeste y sur-este
     addBox(0.5, WH, 7.4, -11.2, WH / 2, 10.6);
     addBox(0.5, WH, 7.4, 11.2, WH / 2, 10.6);
-    // Motorhome Sur (Sala Personal del Piloto) paredes
+    // Motorhome Sur (Sala Personal del Piloto) paredes (con arco abierto hacia la 6ª Sala Simulador en x=11.2, z=14.4..18.2)
     addBox(22.4, WH, 0.5, 0, WH / 2, 32.2);
     addBox(0.5, WH, 18.4, -11.2, WH / 2, 23.2);
-    addBox(0.5, WH, 18.4,  11.2, WH / 2, 23.2);
+    addBox(0.5, WH, 14.2,  11.2, WH / 2, 25.3);                 // Pared Este Motorhome (al sur del arco)
+    addBox(0.5, WH - 5.2, 4.0, 11.2, 5.2 + (WH - 5.2) / 2, 16.3); // Dintel arco Sala Simulador
+    // 6ª Sala: SALA DE SIMULADOR SIMRACING (x: 11.2 -> 25.2, z: 11.6 -> 25.2)
+    addBox(14.4, WH, 0.5, 18.2, WH / 2, 11.6);                  // Pared Norte Simulador
+    addBox(14.4, WH, 0.5, 18.2, WH / 2, 25.2);                  // Pared Sur Simulador
+    addBox(0.5, WH, 14.0, 25.2, WH / 2, 18.4);                  // Pared Este fondo Simulador
+    addBox(14.5, 0.35, 14.2, 18.2, WH + 0.15, 18.4, darkMetalMat); // Techo Sala Simulador
+    // Vigas LED cian/morado en el techo y pilares neón del arco del Simulador
+    for (let sx = 14.0; sx <= 23.0; sx += 3.0) {
+      addBox(0.16, 0.12, 11.2, sx, WH - 0.12, 18.4, (sx % 6 === 0) ? trimPurpleMat : trimNeonTealMat);
+    }
+    addBox(0.14, 5.2, 0.14, 11.2, 2.6, 14.48, trimNeonTealMat);
+    addBox(0.14, 5.2, 0.14, 11.2, 2.6, 18.18, trimNeonTealMat);
+    addBox(0.14, 0.12, 3.85, 11.2, 5.18, 16.33, trimPurpleMat);
+    // Linea guia neon cian en el suelo entrando hacia el Simulador
+    addBox(11.5, 0.02, 0.16, 13.5, 0.02, 16.33, trimNeonTealMat);
     // Showroom Norte paredes (de z=-26.2 hasta z=-7.2 para enlazar limpio con las alas laterales)
     addBox(24.4, WH, 0.5, 0, WH / 2, -26.2);
     addBox(0.5, WH, 19.2, -12.2, WH / 2, -16.7);
@@ -1521,6 +1617,486 @@
         addBox(7.68, 0.055, 0.06, 0, 4.75 + 1.42, 2.11, trimCyanMat);
         addBox(7.68, 0.055, 0.06, 0, 4.75 - 1.42, 2.11, trimOrangeMat);
       }
+
+      // 8) SALA DE SIMULADOR — Mural UNES 2026 en pared sur del Simulador
+      addFramedArtwork(texBanner2026, 7.6, 2.65, 18.2, 3.45, 24.82, Math.PI, trimPurpleMat);
+
+      // 9) CALENDARIO DE TALLER RETRO MOTORSPORT "UNES 2026" (Interactivo: clic para pasar de mes)
+      if (L.garageCal) {
+        const calCanvas = document.createElement('canvas');
+        calCanvas.width = 768; calCanvas.height = 1080;
+        const calTex = new THREE.CanvasTexture(calCanvas);
+        calTex.anisotropy = 4;
+
+        const nowD = new Date();
+        let calYear = nowD.getFullYear();
+        let calMonth = nowD.getMonth(); // 0..11
+        let calPhotoImg = null;
+        const MONTH_NAMES = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+
+        function drawGarageCalendar() {
+          const g = calCanvas.getContext('2d');
+          const W = 768, H = 1080;
+          g.fillStyle = '#0d111a'; g.fillRect(0, 0, W, H);
+
+          // Espiral metalica de calendario de taller arriba
+          g.fillStyle = '#1e293b'; g.fillRect(0, 0, W, 38);
+          for (let rx = 44; rx < W - 30; rx += 52) {
+            g.fillStyle = '#090d16';
+            g.beginPath(); g.arc(rx, 38, 10, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#cbd5e1'; g.lineWidth = 5;
+            g.beginPath(); g.arc(rx, 20, 12, Math.PI * 0.85, Math.PI * 2.15); g.stroke();
+          }
+
+          // Cabecera roja estilo calendario Pirelli / Taller Motorsport
+          g.fillStyle = '#b91c1c'; g.fillRect(24, 54, W - 48, 66);
+          g.fillStyle = '#ffffff'; g.font = '900 34px Segoe UI'; g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillText('UNES · ADICTOS AL GAS', 44, 88);
+          g.fillStyle = '#fde047'; g.font = '900 28px Segoe UI'; g.textAlign = 'right';
+          g.fillText(`TALLER ${calYear}`, W - 44, 88);
+
+          // Foto principal 4:3 de la Pit Girl + GT clasico en Monaco
+          g.fillStyle = '#111827'; g.fillRect(24, 130, W - 48, 520);
+          if (calPhotoImg) {
+            const sc = Math.max((W - 48) / calPhotoImg.width, 520 / calPhotoImg.height);
+            const nw = calPhotoImg.width * sc, nh = calPhotoImg.height * sc;
+            g.save();
+            g.beginPath(); g.rect(24, 130, W - 48, 520); g.clip();
+            g.drawImage(calPhotoImg, 24 + ((W - 48) - nw) / 2, 130 + (520 - nh) / 2, nw, nh);
+            g.restore();
+          }
+          g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 4;
+          g.strokeRect(24, 130, W - 48, 520);
+
+          // Hoja del mes actual (papel crema/blanco de taller limpio)
+          g.fillStyle = '#f8fafc'; g.fillRect(24, 662, W - 48, 392);
+          g.fillStyle = '#111827'; g.fillRect(24, 662, W - 48, 56);
+          g.fillStyle = '#fde047'; g.font = '900 32px Segoe UI'; g.textAlign = 'left';
+          g.fillText(`${MONTH_NAMES[calMonth]} ${calYear}`, 46, 692);
+          g.fillStyle = '#94a3b8'; g.font = '700 20px Segoe UI'; g.textAlign = 'right';
+          g.fillText('EDICIÓN BOXES · CLIC MES SIG.', W - 46, 692);
+
+          // Dias de la semana (Lunes a Domingo)
+          const daysHdr = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+          const colW = (W - 76) / 7;
+          daysHdr.forEach((dh, i) => {
+            g.fillStyle = i >= 5 ? '#dc2626' : '#475569';
+            g.font = '900 24px Segoe UI'; g.textAlign = 'center';
+            g.fillText(dh, 38 + colW * (i + 0.5), 746);
+          });
+
+          const firstDay = new Date(calYear, calMonth, 1);
+          const startCol = (firstDay.getDay() + 6) % 7; // Lunes = 0
+          const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+          const isCurMonth = (calYear === nowD.getFullYear() && calMonth === nowD.getMonth());
+          const todayNum = nowD.getDate();
+
+          let row = 0, col = startCol;
+          for (let d = 1; d <= daysInMonth; d++) {
+            const cx = 38 + colW * (col + 0.5);
+            const cy = 794 + row * 46;
+            if (isCurMonth && d === todayNum) {
+              g.fillStyle = '#e11d48';
+              g.beginPath(); g.arc(cx, cy, 20, 0, Math.PI * 2); g.fill();
+              g.fillStyle = '#ffffff';
+            } else {
+              g.fillStyle = col >= 5 ? '#b91c1c' : '#0f172a';
+            }
+            g.font = '800 26px Segoe UI'; g.textAlign = 'center';
+            g.fillText(String(d), cx, cy + 2);
+            col += 1;
+            if (col >= 7) { col = 0; row += 1; }
+          }
+          calTex.needsUpdate = true;
+        }
+
+        function flipCalendarMonth() {
+          calMonth += 1;
+          if (calMonth > 11) { calMonth = 0; calYear += 1; }
+          drawGarageCalendar();
+        }
+
+        const imCal = new Image();
+        imCal.onload = () => { calPhotoImg = imCal; drawGarageCalendar(); };
+        imCal.src = L.garageCal;
+        drawGarageCalendar();
+
+        // Colgar el Calendario de Taller en 2 paredes libres: Muro de Boxes (Este) y Sala Simulador
+        [
+          { x: 14.35, y: 3.10, z: -6.86, rotY: 0 },
+          { x: 24.84, y: 3.10, z: 14.45, rotY: -Math.PI / 2 },
+        ].forEach(slot => {
+          const grp = new THREE.Group();
+          grp.position.set(slot.x, slot.y, slot.z);
+          grp.rotation.y = slot.rotY;
+          const board = new THREE.Mesh(new THREE.BoxGeometry(1.74, 2.44, 0.06), darkMetalMat);
+          grp.add(board);
+          const poster = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.66, 2.34),
+            new THREE.MeshBasicMaterial({ map: calTex })
+          );
+          poster.position.z = 0.036;
+          grp.add(poster);
+          registerInteractable(poster, '[E / Clic] 📅 Pasar página del Calendario de Taller UNES', flipCalendarMonth);
+          scene.add(grp);
+        });
+      }
+
+      // 10) POSTERS DE BOXES / PIT BABES (11 verticales + 3 horizontales respetando proporcion nativa exacta)
+      if (window.UNES_POSTERS) {
+        const vList = window.UNES_POSTERS.vertical || [];
+        const hList = window.UNES_POSTERS.horizontal || [];
+        const allPosters = [...vList, ...hList];
+
+        function openPosterLightbox(startIdx) {
+          let cur = startIdx;
+          function render() {
+            const p = allPosters[cur];
+            if (!p) return;
+            openModal(`🖼️ Póster de Taller (${cur + 1} / ${allPosters.length})`, `
+              <div style="text-align:center;">
+                <img src="${p.dataUri}" alt="Póster Paddock" style="max-width:100%; max-height:64vh; border-radius:10px; border:2px solid rgba(255,255,255,0.18); box-shadow:0 14px 40px rgba(0,0,0,0.75);">
+                <div style="margin-top:12px; display:flex; justify-content:center; gap:10px;">
+                  <button type="button" class="tab-btn" id="btn-poster-prev">◀ Anterior</button>
+                  <button type="button" class="tab-btn active" id="btn-poster-next">Siguiente ▶</button>
+                </div>
+              </div>
+            `);
+            const bp = document.getElementById('btn-poster-prev');
+            const bn = document.getElementById('btn-poster-next');
+            if (bp) bp.addEventListener('click', () => { cur = (cur - 1 + allPosters.length) % allPosters.length; render(); });
+            if (bn) bn.addEventListener('click', () => { cur = (cur + 1) % allPosters.length; render(); });
+          }
+          render();
+        }
+
+        function mountWallPoster(item, slot, allIdx) {
+          if (!item) return;
+          const ratio = item.ratio || (item.w && item.h ? item.w / item.h : 0.7);
+          let pw = slot.maxW;
+          let ph = pw / ratio;
+          if (ph > slot.maxH) {
+            ph = slot.maxH;
+            pw = ph * ratio;
+          }
+          const img = new Image();
+          const tex = new THREE.Texture(img);
+          tex.anisotropy = 4;
+          tex.minFilter = THREE.LinearFilter;
+          img.onload = () => { tex.needsUpdate = true; };
+          img.src = item.dataUri;
+
+          const grp = new THREE.Group();
+          grp.position.set(slot.x, slot.y, slot.z);
+          grp.rotation.y = slot.rotY;
+
+          const backing = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.12, ph + 0.12, 0.05), darkMetalMat);
+          grp.add(backing);
+          const art = new THREE.Mesh(
+            new THREE.PlaneGeometry(pw, ph),
+            new THREE.MeshBasicMaterial({ map: tex })
+          );
+          art.position.z = 0.032;
+          grp.add(art);
+          art.userData.maxDist = 11;
+          registerInteractable(art, '[E / Clic] 🖼️ Ver Póster ampliado', () => openPosterLightbox(allIdx));
+          scene.add(grp);
+        }
+
+        // 16 huecos verticales repartidos por LAS 6 SALAS del Paddock
+        const verticalSlots = [
+          // 1) HALL CENTRAL — Pared sur flanqueando el arco hacia el Motorhome
+          { x: -7.60, y: 3.35, z: 13.86, rotY: Math.PI,      maxW: 2.35, maxH: 3.45 },
+          { x:  7.60, y: 3.35, z: 13.86, rotY: Math.PI,      maxW: 2.35, maxH: 3.45 },
+          // 2) SHOWROOM & PODIO 3D — Esquinas exteriores de la pared del Podio
+          { x: -11.00, y: 3.40, z: -25.82, rotY: 0,          maxW: 1.85, maxH: 2.85 },
+          { x:  11.00, y: 3.40, z: -25.82, rotY: 0,          maxW: 1.85, maxH: 2.85 },
+          // 3) GALERIA DE CIRCUITOS (Oeste) — Flanqueando el mural UNES 2026 del fondo
+          { x: -30.82, y: 3.30, z: -5.85, rotY: Math.PI / 2, maxW: 2.05, maxH: 3.10 },
+          { x: -30.82, y: 3.30, z:  5.85, rotY: Math.PI / 2, maxW: 2.05, maxH: 3.10 },
+          // 4) MURO DE BOXES (Este) — Paredes Sur, Norte y fondo Este
+          { x: 14.30, y: 3.25, z:  6.86, rotY: Math.PI,      maxW: 2.35, maxH: 3.45 },
+          { x: 28.05, y: 3.25, z:  6.86, rotY: Math.PI,      maxW: 2.35, maxH: 3.45 },
+          { x: 28.05, y: 3.25, z: -6.86, rotY: 0,            maxW: 2.35, maxH: 3.45 },
+          { x: 30.84, y: 3.25, z: -5.45, rotY: -Math.PI / 2, maxW: 2.05, maxH: 3.05 },
+          { x: 30.84, y: 3.25, z:  5.45, rotY: -Math.PI / 2, maxW: 2.05, maxH: 3.05 },
+          // 5) MOTORHOME DEL PILOTO (Sur) — Pared interior norte a ambos lados del arco
+          { x: -7.60, y: 3.30, z: 14.54, rotY: 0,            maxW: 2.25, maxH: 3.30 },
+          { x:  7.60, y: 3.30, z: 14.54, rotY: 0,            maxW: 2.25, maxH: 3.30 },
+          // 6) SALA DE SIMULADOR — Paredes Norte, Sur y Este fondo
+          { x: 23.60, y: 3.20, z: 11.98, rotY: 0,            maxW: 1.95, maxH: 2.90 },
+          { x: 23.60, y: 3.20, z: 24.82, rotY: Math.PI,      maxW: 1.95, maxH: 2.90 },
+          { x: 24.84, y: 3.20, z: 22.35, rotY: -Math.PI / 2, maxW: 2.05, maxH: 3.00 },
+        ];
+
+        // 7 huecos horizontales repartidos por Hall, Showroom, Circuitos y Boxes
+        const horizontalSlots = [
+          { x:  10.85, y: 5.80, z:  10.60, rotY: -Math.PI / 2, maxW: 2.85, maxH: 1.85 }, // Hall Este (sobre banner)
+          { x: -11.85, y: 5.95, z: -16.40, rotY:  Math.PI / 2, maxW: 3.10, maxH: 1.95 }, // Showroom Oeste (sobre autos)
+          { x:  11.85, y: 5.95, z: -16.40, rotY: -Math.PI / 2, maxW: 3.10, maxH: 1.95 }, // Showroom Este (sobre autos)
+          { x: -21.80, y: 5.95, z:  -6.86, rotY:  0,           maxW: 3.00, maxH: 1.95 }, // Galeria Circuitos Norte
+          { x: -21.80, y: 5.95, z:   6.86, rotY:  Math.PI,     maxW: 3.00, maxH: 1.95 }, // Galeria Circuitos Sur
+          { x:  21.00, y: 6.36, z:   6.86, rotY:  Math.PI,     maxW: 2.95, maxH: 1.72 }, // Boxes Sur (sobre Top Historico)
+          { x:  21.00, y: 6.36, z:  -6.86, rotY:  0,           maxW: 2.95, maxH: 1.72 }, // Boxes Norte (sobre Ultimas Carreras)
+        ];
+
+        verticalSlots.forEach((sl, i) => {
+          if (vList[i]) mountWallPoster(vList[i], sl, i);
+        });
+        horizontalSlots.forEach((sl, i) => {
+          if (hList[i]) mountWallPoster(hList[i], sl, vList.length + i);
+        });
+      }
+    })();
+
+    // 3G-bis. 6ª SALA: COCKPIT PROFESIONAL DE SIMRACING 3D + TRIPLE MONITOR CURVO (PSICOTECNICO AMS2)
+    (function buildSimulatorRoom3D() {
+      // Cartel neón encima del arco de entrada (visto desde el Motorhome mirando al Este)
+      const signSim = makeSignMesh('🎮 SIMULADOR · +5 SR', '#00ffcc', 4.1, 0.95);
+      signSim.position.set(10.88, 6.0, 16.33);
+      signSim.rotation.y = -Math.PI / 2;
+      scene.add(signSim);
+
+      // Pantalla informativa en pared Norte de la Sala de Simulador (reglas del Psicotecnico)
+      const screenSimInfo = createDynamicScreen(7.6, 3.6, 18.2, 3.35, 11.98, 0, '[E / Clic] Sentarse en el Simulador · Psicotécnico (+5 SR)', () => openSimulatorGame());
+      {
+        const c = screenSimInfo.canvas;
+        const g = c.getContext('2d');
+        const W = c.width, H = c.height;
+        g.fillStyle = '#070b14'; g.fillRect(0, 0, W, H);
+        const bg = g.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, 'rgba(0,255,204,0.16)');
+        bg.addColorStop(0.5, 'rgba(168,85,247,0.14)');
+        bg.addColorStop(1, 'rgba(7,11,20,0.96)');
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#00ffcc'; g.fillRect(0, 0, W, 10);
+        g.fillStyle = '#00ffcc'; g.font = '900 34px Segoe UI'; g.textAlign = 'center';
+        g.fillText('🪪 CENTRO DE ENTRENAMIENTO · PSICOTÉCNICO AMS2', W / 2, 74, W - 76);
+        g.fillStyle = '#ffffff'; g.font = '700 22px Segoe UI';
+        g.fillText('Supera las pruebas de reflejos, frenada y precisión para ganar hasta +5 SR comodín', W / 2, 126, W - 76);
+
+        const cards = [
+          ['🚦 REFLEJOS', 'Salida de semáforo\ncon milisegundos reales', '#00ffcc'],
+          ['🛑 FRENADA', 'Clava el punto exacto\nsin pasarte de la línea', '#facc15'],
+          ['🎯 TRAZADA', 'Mantén el coche dentro\ndel trazado dinámico', '#c084fc'],
+          ['🏆 +5 SR', 'Se suman al instante\na tu Safety Rating', '#34d399'],
+        ];
+        cards.forEach((cd, i) => {
+          const cx = 42 + i * 242;
+          g.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          g.strokeStyle = cd[2]; g.lineWidth = 3;
+          g.beginPath(); g.roundRect(cx, 174, 224, 240, 14); g.fill(); g.stroke();
+          g.fillStyle = cd[2]; g.font = '900 24px Segoe UI';
+          g.fillText(cd[0], cx + 112, 230, 200);
+          g.fillStyle = '#e2e8f0'; g.font = '700 17px Segoe UI';
+          const lines = cd[1].split('\n');
+          g.fillText(lines[0], cx + 112, 294, 196);
+          g.fillText(lines[1], cx + 112, 326, 196);
+        });
+
+        g.fillStyle = '#fde047'; g.font = '900 26px Segoe UI';
+        g.fillText('▶ Acércate al Cockpit y pulsa E o Clic para empezar el Psicotécnico', W / 2, 508, W - 76);
+        screenSimInfo.tex.needsUpdate = true;
+      }
+
+      // COCKPIT 3D PROFESIONAL DE SIMRACING (perfil 8020 + baquet + pedalera + DD + volante F1 + triple monitor curvo)
+      const rig = new THREE.Group();
+      // Colocado en el centro-este de la sala, en angulo 3/4 con los 3 monitores mirando hacia el jugador
+      rig.position.set(20.2, 0, 18.4);
+      rig.rotation.y = Math.PI * 0.42;
+      scene.add(rig);
+
+      const aluMat     = new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.35, metalness: 0.82 });
+      const steelMat   = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.92 });
+      const carbonMat  = new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.42, metalness: 0.45 });
+      const seatFabMat = new THREE.MeshStandardMaterial({ color: 0x1b202e, roughness: 0.85, metalness: 0.05 });
+      const harnessMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55, metalness: 0.1 });
+
+      function rigPart(geo, mat, x, y, z, rx, ry, rz) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true; m.receiveShadow = true;
+        rig.add(m);
+        return m;
+      }
+
+      // 1) Plataforma iluminada carbono con ribete neon cian
+      rigPart(new THREE.BoxGeometry(2.6, 0.14, 3.6), carbonMat, 0, 0.07, 0);
+      rigPart(new THREE.BoxGeometry(2.66, 0.035, 0.04), trimNeonTealMat, 0, 0.145, -1.80);
+      rigPart(new THREE.BoxGeometry(2.66, 0.035, 0.04), trimNeonTealMat, 0, 0.145,  1.80);
+      rigPart(new THREE.BoxGeometry(0.04, 0.035, 3.64), trimPurpleMat, -1.30, 0.145, 0);
+      rigPart(new THREE.BoxGeometry(0.04, 0.035, 3.64), trimPurpleMat,  1.30, 0.145, 0);
+
+      // 2) Chasis de aluminio perfil 8020 negro (el conductor mira hacia +Z local, hacia los monitores en z=+1.1)
+      rigPart(new THREE.BoxGeometry(0.10, 0.14, 2.35), aluMat, -0.38, 0.21, -0.05);
+      rigPart(new THREE.BoxGeometry(0.10, 0.14, 2.35), aluMat,  0.38, 0.21, -0.05);
+      rigPart(new THREE.BoxGeometry(0.86, 0.10, 0.10), aluMat, 0, 0.21, -1.18);
+      rigPart(new THREE.BoxGeometry(0.86, 0.10, 0.10), aluMat, 0, 0.21,  1.08);
+      rigPart(new THREE.BoxGeometry(0.86, 0.08, 0.10), aluMat, 0, 0.21, -0.35);
+
+      // 3) Asiento Baquet Deportivo con orejeras y arneses rojos (z = -0.68)
+      rigPart(new THREE.BoxGeometry(0.56, 0.14, 0.56), seatFabMat, 0, 0.38, -0.58);           // Cojin base
+      rigPart(new THREE.BoxGeometry(0.09, 0.24, 0.58), seatFabMat, -0.27, 0.46, -0.58, 0, 0, 0.16);
+      rigPart(new THREE.BoxGeometry(0.09, 0.24, 0.58), seatFabMat,  0.27, 0.46, -0.58, 0, 0, -0.16);
+      rigPart(new THREE.BoxGeometry(0.54, 0.88, 0.12), seatFabMat, 0, 0.82, -0.92, -0.24);    // Respaldo inclinado
+      rigPart(new THREE.BoxGeometry(0.10, 0.72, 0.20), seatFabMat, -0.27, 0.78, -0.84, -0.24, 0.22); // Orejera izq
+      rigPart(new THREE.BoxGeometry(0.10, 0.72, 0.20), seatFabMat,  0.27, 0.78, -0.84, -0.24, -0.22);// Orejera der
+      rigPart(new THREE.BoxGeometry(0.36, 0.22, 0.14), seatFabMat, 0, 1.32, -1.03, -0.15);    // Reposacabezas
+      // Arneses rojos sobre el respaldo
+      rigPart(new THREE.BoxGeometry(0.065, 0.58, 0.025), harnessMat, -0.13, 0.88, -0.84, -0.24);
+      rigPart(new THREE.BoxGeometry(0.065, 0.58, 0.025), harnessMat,  0.13, 0.88, -0.84, -0.24);
+
+      // 4) Pedalera metalica profesional inclinada (3 pedales + cilindro freno rojo) en z = +0.82
+      rigPart(new THREE.BoxGeometry(0.76, 0.05, 0.48), aluMat, 0, 0.34, 0.82, -0.28);
+      [-0.20, 0, 0.20].forEach((px, idx) => {
+        rigPart(new THREE.BoxGeometry(0.04, 0.28, 0.03), steelMat, px, 0.50, 0.88, 0.22);
+        rigPart(new THREE.BoxGeometry(idx === 2 ? 0.08 : 0.10, 0.15, 0.022), steelMat, px, 0.62, 0.84, 0.22);
+      });
+      rigPart(new THREE.CylinderGeometry(0.032, 0.032, 0.18, 12), harnessMat, 0, 0.49, 0.96, Math.PI / 2);
+
+      // 5) Torres de soporte + Base Direct Drive + Volante F1/GT con tira LED de RPM
+      rigPart(new THREE.BoxGeometry(0.10, 0.84, 0.12), aluMat, -0.38, 0.65, 0.26);
+      rigPart(new THREE.BoxGeometry(0.10, 0.84, 0.12), aluMat,  0.38, 0.65, 0.26);
+      rigPart(new THREE.BoxGeometry(0.86, 0.09, 0.26), aluMat, 0, 1.02, 0.26, 0.18);
+      // Motor Direct Drive + eje + volante mariposa F1
+      rigPart(new THREE.BoxGeometry(0.20, 0.20, 0.30), aluMat, 0, 1.15, 0.34, 0.18);
+      rigPart(new THREE.CylinderGeometry(0.036, 0.036, 0.18, 16), harnessMat, 0, 1.13, 0.14, Math.PI / 2 + 0.18);
+      const wheelGrp = new THREE.Group();
+      wheelGrp.position.set(0, 1.11, 0.04);
+      wheelGrp.rotation.x = 0.18;
+      rig.add(wheelGrp);
+      const wBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.035), carbonMat);
+      wheelGrp.add(wBody);
+      [-0.175, 0.175].forEach(gx => {
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.17, 12), seatFabMat);
+        grip.position.set(gx, -0.01, 0);
+        wheelGrp.add(grip);
+      });
+      // Barra LED de RPM brillante + mini pantalla telemetria en el volante
+      const wDash = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.065), new THREE.MeshBasicMaterial({ color: 0x00ffcc }));
+      wDash.position.set(0, 0.01, -0.02);
+      wDash.rotation.y = Math.PI;
+      wheelGrp.add(wDash);
+      const wRpm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.012), trimNeonTealMat);
+      wRpm.position.set(0, 0.068, -0.02);
+      wheelGrp.add(wRpm);
+
+      // 6) Soporte + GRAN PANTALLA ULTRAWIDE CURVA 49" (z = +1.18, envolviendo al piloto!)
+      rigPart(new THREE.BoxGeometry(0.09, 1.56, 0.09), aluMat, -0.78, 0.92, 1.24);
+      rigPart(new THREE.BoxGeometry(0.09, 1.56, 0.09), aluMat,  0.78, 0.92, 1.24);
+      rigPart(new THREE.BoxGeometry(2.55, 0.08, 0.08), aluMat, 0, 1.50, 1.22);
+
+      function makeUltrawideTex() {
+        const c = document.createElement('canvas');
+        c.width = 2048; c.height = 600;
+        const g = c.getContext('2d');
+        g.fillStyle = '#060a14'; g.fillRect(0, 0, 2048, 600);
+        const bg = g.createLinearGradient(0, 0, 2048, 600);
+        bg.addColorStop(0, 'rgba(56,189,248,0.16)');
+        bg.addColorStop(0.5, 'rgba(0,255,204,0.20)');
+        bg.addColorStop(1, 'rgba(168,85,247,0.18)');
+        g.fillStyle = bg; g.fillRect(0, 0, 2048, 600);
+        g.strokeStyle = '#00ffcc'; g.lineWidth = 10; g.strokeRect(10, 10, 2028, 580);
+
+        // Panel Izquierdo: Telemetria en vivo
+        g.fillStyle = '#38bdf8'; g.font = '900 34px Segoe UI'; g.textAlign = 'left';
+        g.fillText('📊 TELEMETRÍA EN VIVO', 52, 74);
+        [
+          { col: '#22c55e', off: 205, amp: 44, lbl: 'ACELERADOR 98%' },
+          { col: '#ef4444', off: 345, amp: 32, lbl: 'FRENO 0%' },
+          { col: '#00ffcc', off: 480, amp: 24, lbl: 'TRAZADA IDEAL' },
+        ].forEach(cv => {
+          g.strokeStyle = cv.col; g.lineWidth = 6; g.beginPath();
+          for (let x = 52; x <= 560; x += 18) {
+            const y = cv.off + Math.sin(x * 0.025 + cv.off) * cv.amp;
+            if (x === 52) g.moveTo(x, y); else g.lineTo(x, y);
+          }
+          g.stroke();
+          g.fillStyle = cv.col; g.font = '800 24px Segoe UI';
+          g.fillText(cv.lbl, 52, cv.off - 38);
+        });
+
+        // Centro: Semaforo F1 + Psicotecnico AMS2
+        for (let l = 0; l < 5; l++) {
+          g.fillStyle = l < 3 ? '#ef4444' : '#22c55e';
+          g.beginPath(); g.arc(824 + l * 100, 92, 26, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = '#ffffff'; g.font = '900 72px Segoe UI'; g.textAlign = 'center';
+        g.fillText('PSICOTÉCNICO AMS2', 1024, 240);
+        g.fillStyle = '#00ffcc'; g.font = '900 40px Segoe UI';
+        g.fillText('SIMULADOR ULTRAWIDE · GANA HASTA +5 SR', 1024, 315);
+        g.fillStyle = 'rgba(0, 255, 204, 0.22)';
+        g.strokeStyle = '#00ffcc'; g.lineWidth = 5;
+        g.beginPath(); g.roundRect(720, 385, 608, 102, 20); g.fill(); g.stroke();
+        g.fillStyle = '#fef08a'; g.font = '900 36px Segoe UI';
+        g.fillText('▶ PULSA E O CLIC PARA SENTARTE', 1024, 448);
+
+        // Panel Derecho: Pruebas del test
+        g.fillStyle = '#c084fc'; g.font = '900 34px Segoe UI'; g.textAlign = 'left';
+        g.fillText('🪪 PRUEBAS DEL TEST SR', 1480, 74);
+        [
+          '1. 🚦 Salida de Semáforo',
+          '2. 🛑 Frenada de Precisión',
+          '3. 🎯 Seguimiento de Trazada',
+          '4. 👀 Visión Periférica',
+          '5. 🏆 Bonificación +5 SR',
+        ].forEach((t, i) => {
+          g.fillStyle = i === 4 ? '#fde047' : '#f1f5f9';
+          g.font = '800 30px Segoe UI';
+          g.fillText(t, 1480, 168 + i * 82);
+        });
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // Pantalla curva panoramica usando CylinderGeometry abierta (cara interior mirando al asiento!)
+      const uwRadius = 2.05;
+      const uwArc = 1.42; // ~81 grados envolventes de monitor 49" super ultrawide
+      const uwCenterZ = 1.15 - uwRadius; // Punto central del arco detras del asiento para curvar hacia el piloto
+      const uwTex = makeUltrawideTex();
+      const uwScreenGeo = new THREE.CylinderGeometry(uwRadius, uwRadius, 0.90, 40, 1, true, -uwArc / 2, uwArc);
+      // Invertir horizontalmente las UV para que el texto se lea de izquierda a derecha desde dentro de la curva
+      uwScreenGeo.scale(-1, 1, 1);
+      const uwScreen = new THREE.Mesh(
+        uwScreenGeo,
+        new THREE.MeshBasicMaterial({ map: uwTex, side: THREE.FrontSide })
+      );
+      uwScreen.position.set(0, 1.54, uwCenterZ);
+      rig.add(uwScreen);
+
+      // Carcasa trasera curva en negro mate + tira Ambilight RGB cian
+      const uwBackGeo = new THREE.CylinderGeometry(uwRadius + 0.045, uwRadius + 0.045, 0.96, 40, 1, true, -(uwArc + 0.04) / 2, uwArc + 0.04);
+      const uwBack = new THREE.Mesh(uwBackGeo, aluMat);
+      uwBack.position.set(0, 1.54, uwCenterZ);
+      rig.add(uwBack);
+
+      const uwGlowGeo = new THREE.CylinderGeometry(uwRadius + 0.06, uwRadius + 0.06, 0.06, 36, 1, true, -uwArc / 2, uwArc);
+      const uwGlow = new THREE.Mesh(uwGlowGeo, trimNeonTealMat);
+      uwGlow.position.set(0, 1.54, uwCenterZ);
+      rig.add(uwGlow);
+
+      // Exponer referencias del Cockpit y camara de asiento del piloto para sentarse en el baquet
+      rig.updateMatrixWorld(true);
+      window._SIM_RIG = {
+        rig,
+        wheelGrp,
+        seatCamPos: rig.localToWorld(new THREE.Vector3(0, 1.38, -0.58)),
+        seatLookAt: rig.localToWorld(new THREE.Vector3(0, 1.24,  1.15)),
+      };
+
+      // Hitbox invisible que envuelve el Cockpit + Monitor Ultrawide para pulsar E / Clic
+      const rigHit = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 2.2, 3.2),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      rigHit.position.set(0, 1.1, 0.15);
+      rig.add(rigHit);
+      registerInteractable(rigHit, '[E / Clic] 🎮 Sentarse en el Simulador · Psicotécnico (+5 SR)', () => openSimulatorGame());
     })();
 
     // 3H. MOTOR REALISTA DE PILOTOS (FOTORREALISTAS HD + FOTO PROPIA FIA + MODELOS 3D .GLB)
@@ -3718,16 +4294,88 @@
         });
       }
 
+      let pausedBySim = false;
       updateUI();
       return {
         autoStartOnEnter() {
           if (tracks.length > 0 && currentIdx < 0 && !isPlaying) playNext();
+        },
+        pauseForSim() {
+          if (isPlaying && !audio.paused) {
+            pausedBySim = true;
+            audio.pause();
+            isPlaying = false;
+            updateUI();
+          } else {
+            pausedBySim = false;
+          }
+        },
+        resumeAfterSim() {
+          if (pausedBySim) {
+            pausedBySim = false;
+            audio.play().then(() => { isPlaying = true; updateUI(); }).catch(() => {});
+          }
         },
         toggleMute,
         closePopover() { togglePopover(false); },
         isPopoverOpen() { return popoverEl.classList.contains('open'); },
       };
     })();
+
+    // =========================================================================
+    // 5D. LANZADOR DEL SIMULADOR (PSICOTECNICO.HTML EMBEBIDO + PAUSA DE RADIO)
+    // =========================================================================
+    const simOverlayEl = document.getElementById('sim-overlay');
+    const simIframeEl  = document.getElementById('sim-iframe');
+    const simOpenTabEl = document.getElementById('sim-open-tab');
+    let simOpen = false;
+    let simPrevCam = null;
+
+    function getPsicotecnicoUrl() {
+      if (window.location.protocol === 'file:') {
+        return '../web_publica/psicotecnico.html';
+      }
+      return '../psicotecnico.html';
+    }
+
+    function openSimulatorGame() {
+      closeModal();
+      closeWardrobeStudio();
+      musicPlayer.closePopover();
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+      if (!simOpen) {
+        simPrevCam = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch };
+      }
+      const url = getPsicotecnicoUrl();
+      if (simOpenTabEl) simOpenTabEl.href = url;
+      if (simIframeEl) simIframeEl.src = url;
+      if (simOverlayEl) simOverlayEl.classList.add('open');
+      simOpen = true;
+      document.getElementById('hud-top').style.opacity = '0';
+      document.getElementById('hud-bottom').style.opacity = '0';
+      document.getElementById('hud-bottom').style.pointerEvents = 'none';
+      musicPlayer.pauseForSim();
+    }
+
+    function closeSimulatorGame() {
+      if (!simOpen) return;
+      simOpen = false;
+      if (simOverlayEl) simOverlayEl.classList.remove('open');
+      if (simIframeEl) simIframeEl.src = 'about:blank';
+      document.getElementById('hud-top').style.opacity = '';
+      document.getElementById('hud-bottom').style.opacity = '';
+      document.getElementById('hud-bottom').style.pointerEvents = '';
+      if (simPrevCam) {
+        camera.position.set(simPrevCam.x, 1.72, simPrevCam.z);
+        yaw = simPrevCam.yaw;
+        pitch = simPrevCam.pitch;
+      }
+      musicPlayer.resumeAfterSim();
+    }
+
+    document.getElementById('btn-sim-close').addEventListener('click', closeSimulatorGame);
 
     // =========================================================================
     // 6. MOVIMIENTO PRIMERA PERSONA (WASD + RATON / DRAG + TELETRANSPORTE)
@@ -3746,6 +4394,7 @@
       gallery:   { x: -16, z: 0,     yaw: Math.PI / 2,    label: '🖼️ Galería de Circuitos' },
       pitwall:   { x: 16,  z: 0,     yaw: -Math.PI / 2,   label: '📺 Muro de Boxes' },
       motorhome: { x: 0,   z: 19.5,  yaw: Math.PI,        label: '👤 Motorhome del Piloto' },
+      simulator: { x: 14.5, z: 18.2, yaw: -Math.PI / 2,   label: '🎮 Sala de Simulador' },
     };
 
     function teleportTo(roomKey) {
@@ -4061,11 +4710,12 @@
       if (e.code === 'KeyH' && !typing) {
         toggleDockHidden();
       }
-      if (e.code === 'KeyE' && !typing && !modalEl.classList.contains('open') && !wardrobeOpen && currentHovered) {
+      if (e.code === 'KeyE' && !typing && !simOpen && !modalEl.classList.contains('open') && !wardrobeOpen && currentHovered) {
         currentHovered.userData.onActivate();
       }
       if (e.code === 'Escape') {
-        if (musicPlayer.isPopoverOpen()) musicPlayer.closePopover();
+        if (simOpen) closeSimulatorGame();
+        else if (musicPlayer.isPopoverOpen()) musicPlayer.closePopover();
         else if (wardrobeOpen) closeWardrobeStudio();
         else if (modalEl.classList.contains('open')) closeModal();
       }
@@ -4124,24 +4774,29 @@
       }
     });
 
-    // Comprobar colision simple dentro de la planta de 5 salas
+    // Comprobar colision simple dentro de la planta de 6 salas
     function isInsidePaddock(x, z) {
       const inHall = (x >= -10.3 && x <= 10.3 && z >= -3.5 && z <= 13.6);
       const inSouthDoor = (x >= -3.4 && x <= 3.4 && z >= 13.0 && z <= 15.2);
       const inMotorhome = (x >= -10.3 && x <= 10.3 && z >= 14.8 && z <= 29.3);
+      const inSimDoor = (x >= 9.8 && x <= 12.6 && z >= 14.9 && z <= 17.8);
+      const inSimRoom = (x >= 11.9 && x <= 24.4 && z >= 12.3 && z <= 24.4);
       const inShowroom = (x >= -11.2 && x <= 11.2 && z >= -25.0 && z <= -2.5);
       const inGallery = (x >= -30.2 && x <= -9.5 && z >= -6.3 && z <= 6.3);
       const inPitwall = (x >= 9.5 && x <= 30.2 && z >= -6.3 && z <= 6.3);
-      if (!(inHall || inSouthDoor || inMotorhome || inShowroom || inGallery || inPitwall)) return false;
+      if (!(inHall || inSouthDoor || inMotorhome || inSimDoor || inSimRoom || inShowroom || inGallery || inPitwall)) return false;
       // Evitar meterse dentro de la plataforma del coche 3D
       if (Math.hypot(x - 0, z - (-12.2)) < 4.0) return false;
       // Evitar meterse dentro de los escalones del podio
       if (x >= -5.0 && x <= 5.0 && z <= -20.8) return false;
+      // Evitar meterse dentro de la plataforma del Cockpit SimRacing
+      if (Math.hypot(x - 20.2, z - 18.4) < 2.2) return false;
       return true;
     }
 
     function detectRoomLabel(x, z) {
       if (z < -4.5) return '🏆 Showroom & Podio 3D';
+      if (x > 11.2 && z > 11.0) return '🎮 Sala de Simulador · Psicotécnico';
       if (z > 14.2) {
         const nm = STATE.selectedPilotStats ? STATE.selectedPilotStats.nombre : 'Piloto';
         return `👤 Motorhome · ${nm}`;
@@ -4189,6 +4844,17 @@
         const t = clock.elapsedTime * 0.18;
         camera.position.set(Math.sin(t) * 6.5, 2.5, -5.5 + Math.cos(t) * 4.5);
         camera.lookAt(0, 1.3, -13.5);
+      } else if (simOpen && window._SIM_RIG) {
+        // Camara sentada en el asiento baquet del Cockpit mirando al volante F1 y monitor Ultrawide
+        camera.position.lerp(window._SIM_RIG.seatCamPos, Math.min(1, dt * 6));
+        camera.lookAt(window._SIM_RIG.seatLookAt);
+        // Micro-giro realista del volante F1 mientras estas sentado en el simulador
+        if (window._SIM_RIG.wheelGrp) {
+          window._SIM_RIG.wheelGrp.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
+        }
+        currentHovered = null;
+        crosshairEl.classList.remove('active');
+        promptEl.classList.remove('show');
       } else if (wardrobeOpen) {
         // Camara de estudio del Vestuario 3D (piloto encuadrado en la mitad izquierda libre)
         camera.position.lerp(new THREE.Vector3(-8.45, 1.44, 26.45), Math.min(1, dt * 7));
@@ -4206,7 +4872,7 @@
           yaw = tpAnim.startYaw + (tpAnim.endYaw - tpAnim.startYaw) * ease;
           pitch *= (1 - ease);
           if (tpAnim.t >= 1) tpAnim = null;
-        } else if (!modalEl.classList.contains('open')) {
+        } else if (!modalEl.classList.contains('open') && !simOpen) {
           const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 9.5 : 5.8;
           let fwd = 0, str = 0;
           if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
