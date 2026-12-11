@@ -695,6 +695,8 @@
       selectedPilotStats: null,
       remoteAvatars: {},
       remoteHasPass: {},
+      thefts: [],          // Robos de trofeos activos (48h) desde sd_trophy_thefts_active
+      theftsOnline: false, // true si la vista de robos existe en Supabase
       auth: { mode: 'guest', pilot: null, passHash: '', onlineRpc: false },
     };
 
@@ -804,13 +806,20 @@
 
     async function loadLiveClubData() {
       try {
-        const [srvRows, pilots, races, results, remoteAvs] = await Promise.all([
+        const [srvRows, pilots, races, results, remoteAvs, theftRows] = await Promise.all([
           sbFetch('sd_server_status?select=*&limit=3').catch(() => []),
           sbFetch('sd_pilots?select=steamid,nombre,sr,puntos_totales,carreras,victorias,podios,poles,vueltas_rapidas&order=puntos_totales.desc&limit=80').catch(() => []),
           sbFetch('sd_races?select=*&order=start_time.desc&limit=40').catch(() => []),
           sbFetch('sd_race_results?select=race_uid,stage,steamid,nombre,position,best_lap_ms,points_smippa,is_pole,is_fastest_lap,vehicle_name,state&stage=eq.race1&order=id.desc&limit=800').catch(() => []),
-          sbFetch('sd_pilot_avatars_public?select=steamid,pilot_name,avatar_json,has_password&limit=200').catch(() => null)
+          sbFetch('sd_pilot_avatars_public?select=steamid,pilot_name,avatar_json,has_password&limit=200').catch(() => null),
+          sbFetch('sd_trophy_thefts_active?select=*&order=stolen_at.desc&limit=300').catch(() => null)
         ]);
+
+        // Robos de trofeos activos (si ya se ejecuto supabase_trophy_thefts.sql)
+        if (Array.isArray(theftRows)) {
+          STATE.theftsOnline = true;
+          STATE.thefts = theftRows;
+        }
 
         // Cargar avatares compartidos online desde Supabase (si la vista ya esta creada)
         if (Array.isArray(remoteAvs)) {
@@ -1479,6 +1488,25 @@
     // Grupo dinamico donde se construyen los trofeos 3D reales del piloto elegido
     const pilotTrophiesGroup = new THREE.Group();
     scene.add(pilotTrophiesGroup);
+
+    // Efectos estaticos de la vitrina: huecos de trofeos robados, cristales en el suelo y Mesa del Botin
+    const vitrinaFxGroup = new THREE.Group();
+    scene.add(vitrinaFxGroup);
+
+    // Capa de cristal roto (grietas en canvas) superpuesta al cristal frontal, oculta por defecto
+    const GLASS_W = 12.8, GLASS_H = 3.5, GLASS_CY = 2.75;
+    const glassCrackCanvas = document.createElement('canvas');
+    glassCrackCanvas.width = 2048; glassCrackCanvas.height = 560;
+    const glassCrackTex = new THREE.CanvasTexture(glassCrackCanvas);
+    glassCrackTex.anisotropy = 4;
+    const glassCrackMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(GLASS_W, GLASS_H),
+      new THREE.MeshBasicMaterial({ map: glassCrackTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    );
+    glassCrackMesh.position.set(0, GLASS_CY, 30.105);
+    glassCrackMesh.rotation.y = Math.PI;
+    glassCrackMesh.visible = false;
+    scene.add(glassCrackMesh);
 
     // Cartel cabecera encima de la vitrina (Nombre + Licencia + Medallero, proporcion real 6:1 sin estirar)
     const screenPilotHeader = createDynamicScreen(11.6, 1.9, 0, 5.85, 31.7, Math.PI, '[E / Clic] Cambiar Piloto', () => openPilotPickerModal());
@@ -2744,7 +2772,7 @@
       return fallbackOrder[slotIdx % fallbackOrder.length];
     }
 
-    function add3DTrophy(x, y, z, colorHex, accentCss, style, meta) {
+    function add3DTrophy(x, y, z, colorHex, accentCss, style, meta, stealInfo) {
       const tg = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
         color: colorHex,
@@ -2918,18 +2946,28 @@
       }
 
       // Hitbox individual para ver la carrera exacta de este trofeo al apuntarlo
-      const hitLabel = meta && meta.raceUid
+      let hitLabel = meta && meta.raceUid
         ? `[E / Clic] ${meta.badge || '🏆'} ${trackShort} (${subShort}${meta.date ? ' · ' + meta.date : ''})`
         : `[E / Clic] Ver Historial de ${STATE.selectedPilotStats ? STATE.selectedPilotStats.nombre : 'Piloto'}`;
+      if (stealInfo && canStealFrom(stealInfo.victimSid)) hitLabel += '   ·   [R] 🦝 Robar 48h';
       const hitMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.76, 0.92, 0.50),
         new THREE.MeshBasicMaterial({ visible: false })
       );
       hitMesh.position.set(0, 0.46, 0);
       hitMesh.userData.maxDist = 7.5;
+      if (stealInfo) {
+        stealInfo.style = style;
+        stealInfo.colorHex = colorHex;
+        stealInfo.accentCss = accentCss;
+        stealInfo.meta = meta;
+        hitMesh.userData.stealInfo = stealInfo;
+      }
       tg.add(hitMesh);
       registerInteractable(hitMesh, hitLabel, () => {
-        if (meta && meta.raceUid) openSingleRaceModal(meta.raceUid, STATE.selectedPilotStats && STATE.selectedPilotStats.steamid, meta);
+        const hlSid = (meta && meta.highlightSid) || (STATE.selectedPilotStats && STATE.selectedPilotStats.steamid);
+        if (meta && meta.raceUid && STATE.races.some(r => r.race_uid === meta.raceUid)) openSingleRaceModal(meta.raceUid, hlSid, meta, stealInfo);
+        else if (stealInfo && canStealFrom(stealInfo.victimSid)) openStealConfirmModal(stealInfo);
         else openPilotProfileModal();
       });
       trophyHitMeshes.push(hitMesh);
@@ -2939,6 +2977,297 @@
       tg.userData.spinMode = spinMode;
       tg.userData.baseRotY = Math.PI;
       pilotTrophiesGroup.add(tg);
+    }
+
+    // =========================================================================
+    // ROBO DE TROFEOS (48h): huecos en la vitrina, cristal roto y Mesa del Botin
+    // =========================================================================
+    const THEFT_HOURS = 48;
+    let vitrinaFxTextures = [];
+    let lastVitrinaTheftSig = '';
+
+    function getActiveThefts() {
+      const now = Date.now();
+      return (STATE.thefts || []).filter(t => t && new Date(t.expires_at).getTime() > now);
+    }
+    function theftsAgainst(sid) { return getActiveThefts().filter(t => String(t.victim_steamid) === String(sid)); }
+    function theftsBy(sid) { return getActiveThefts().filter(t => String(t.thief_steamid) === String(sid)); }
+    function canStealFrom(victimSid) {
+      return STATE.auth.mode === 'pilot' && !!STATE.auth.pilot && String(STATE.auth.pilot.steamid) !== String(victimSid);
+    }
+    function fmtTheftRemaining(expiresAt) {
+      const ms = new Date(expiresAt).getTime() - Date.now();
+      if (!(ms > 0)) return 'unos instantes';
+      const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+      if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${Math.max(1, m)}m`;
+    }
+    function theftSignatureFor(sid) {
+      return getActiveThefts()
+        .filter(t => String(t.victim_steamid) === String(sid) || String(t.thief_steamid) === String(sid))
+        .map(t => String(t.id)).sort().join(',');
+    }
+    function seededRand(seed) {
+      let a = (Number(seed) || 1) >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function clearVitrinaFx() {
+      while (vitrinaFxGroup.children.length > 0) {
+        const ch = vitrinaFxGroup.children[0];
+        ch.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+        vitrinaFxGroup.remove(ch);
+      }
+      vitrinaFxTextures.forEach(t => t.dispose());
+      vitrinaFxTextures = [];
+    }
+
+    function makeTheftCardTexture(line1, line2, line3, w, h) {
+      const c = document.createElement('canvas');
+      c.width = w || 320; c.height = h || 150;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1a0b0f'; g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = '#ef4444'; g.lineWidth = 6; g.strokeRect(3, 3, c.width - 6, c.height - 6);
+      // Cinta policial diagonal
+      g.save();
+      g.globalAlpha = 0.16; g.fillStyle = '#facc15';
+      for (let i = -c.height; i < c.width; i += 36) {
+        g.beginPath(); g.moveTo(i, c.height); g.lineTo(i + 18, c.height); g.lineTo(i + 18 + c.height, 0); g.lineTo(i + c.height, 0); g.fill();
+      }
+      g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#f87171'; g.font = `900 ${Math.round(c.height * 0.24)}px Segoe UI`;
+      g.fillText(line1 || '', c.width / 2, c.height * 0.27);
+      g.fillStyle = '#ffffff'; g.font = `800 ${Math.round(c.height * 0.15)}px Segoe UI`;
+      g.fillText(String(line2 || '').slice(0, 26), c.width / 2, c.height * 0.57);
+      g.fillStyle = '#fde047'; g.font = `700 ${Math.round(c.height * 0.13)}px Segoe UI`;
+      g.fillText(String(line3 || '').slice(0, 30), c.width / 2, c.height * 0.81);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      vitrinaFxTextures.push(tex);
+      return tex;
+    }
+
+    // Hueco donde estaba el trofeo robado: marca de polvo + cartel "ROBADO" + hitbox con info
+    function addStolenSlotMarker(x, y, z, theft) {
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+      const dust = new THREE.Mesh(
+        new THREE.CircleGeometry(0.2, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })
+      );
+      dust.rotation.x = -Math.PI / 2; dust.position.y = 0.006;
+      grp.add(dust);
+      const card = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.62, 0.29),
+        new THREE.MeshBasicMaterial({ map: makeTheftCardTexture('🦝 ROBADO', `por ${theft.thief_name || 'un ladrón'}`, `vuelve en ${fmtTheftRemaining(theft.expires_at)}`) })
+      );
+      card.position.set(0, 0.2, -0.05);
+      card.rotation.y = Math.PI;
+      grp.add(card);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.46;
+      hit.userData.maxDist = 7.5;
+      grp.add(hit);
+      registerInteractable(hit, `[E / Clic] 🦝 Robado por ${theft.thief_name || 'un ladrón'} · vuelve en ${fmtTheftRemaining(theft.expires_at)}`, () => openTheftInfoModal(theft));
+      trophyHitMeshes.push(hit);
+      vitrinaFxGroup.add(grp);
+    }
+
+    // Grietas del cristal en canvas (impactos centrados en cada trofeo robado) + cristales en el suelo
+    function updateGlassDamage(impacts) {
+      const broken = impacts.length > 0;
+      glassCrackMesh.visible = broken;
+      glassFront.material.opacity = broken ? 0.05 : 0.10;
+      if (!broken) return;
+
+      const c = glassCrackCanvas, g = c.getContext('2d');
+      const W = c.width, H = c.height;
+      const pxPerM = W / GLASS_W;
+      g.clearRect(0, 0, W, H);
+      // Velo blanquecino general de cristal dañado
+      g.fillStyle = 'rgba(200,220,255,0.035)'; g.fillRect(0, 0, W, H);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+
+      impacts.forEach(imp => {
+        const rnd = seededRand(imp.seed);
+        // Plano girado 180º: u=0 del canvas cae en x=+6.4 mundial
+        const cx = (0.5 - imp.x / GLASS_W) * W;
+        const cy = (0.5 - (imp.y - GLASS_CY) / GLASS_H) * H;
+        const holeR = (0.22 + rnd() * 0.08) * pxPerM;
+
+        // Radios de la grieta
+        const nRays = 13 + Math.floor(rnd() * 7);
+        const rays = [];
+        for (let r = 0; r < nRays; r++) {
+          const ang = (r / nRays) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+          const len = (0.9 + rnd() * 1.8) * pxPerM;
+          const pts = [];
+          let px = cx + Math.cos(ang) * holeR, py = cy + Math.sin(ang) * holeR;
+          pts.push([px, py]);
+          const steps = 6 + Math.floor(rnd() * 4);
+          for (let s = 1; s <= steps; s++) {
+            const d = holeR + (len - holeR) * (s / steps);
+            const a2 = ang + (rnd() - 0.5) * 0.22;
+            px = cx + Math.cos(a2) * d; py = cy + Math.sin(a2) * d;
+            pts.push([px, py]);
+          }
+          rays.push(pts);
+          for (let s = 1; s < pts.length; s++) {
+            g.strokeStyle = `rgba(235,245,255,${0.85 - s * 0.07})`;
+            g.lineWidth = Math.max(0.8, 3.4 - s * 0.35);
+            g.beginPath(); g.moveTo(pts[s - 1][0], pts[s - 1][1]); g.lineTo(pts[s][0], pts[s][1]); g.stroke();
+          }
+          // Ramificaciones secundarias
+          if (rnd() < 0.6) {
+            const bi = 2 + Math.floor(rnd() * (pts.length - 3));
+            const [bx, by] = pts[bi];
+            const ba = ang + (rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.5);
+            const bl = (0.2 + rnd() * 0.45) * pxPerM;
+            g.strokeStyle = 'rgba(235,245,255,0.45)'; g.lineWidth = 1.2;
+            g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl); g.stroke();
+          }
+        }
+        // Anillos concentricos telaraña
+        [1, 2, 3].forEach(ring => {
+          g.strokeStyle = `rgba(235,245,255,${0.6 - ring * 0.13})`;
+          g.lineWidth = 1.6;
+          g.beginPath();
+          rays.forEach((pts, ri) => {
+            const p = pts[Math.min(pts.length - 1, ring + (ri % 2))];
+            if (ri === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
+          });
+          g.closePath(); g.stroke();
+        });
+        // Agujero central con borde dentado (por donde se llevaron el trofeo)
+        g.beginPath();
+        const nH = 11;
+        for (let k = 0; k <= nH; k++) {
+          const a = (k / nH) * Math.PI * 2;
+          const rr = holeR * (0.6 + rnd() * 0.55);
+          const hx = cx + Math.cos(a) * rr, hy = cy + Math.sin(a) * rr;
+          if (k === 0) g.moveTo(hx, hy); else g.lineTo(hx, hy);
+        }
+        g.closePath();
+        g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(); g.restore();
+        g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 3; g.stroke();
+        // Esquirlas brillantes alrededor del agujero
+        g.fillStyle = 'rgba(220,235,255,0.22)';
+        for (let k = 0; k < 7; k++) {
+          const a = rnd() * Math.PI * 2, d = holeR * (1.05 + rnd() * 0.9);
+          const sx = cx + Math.cos(a) * d, sy = cy + Math.sin(a) * d;
+          g.beginPath(); g.moveTo(sx, sy);
+          g.lineTo(sx + (rnd() - 0.5) * 40, sy + (rnd() - 0.5) * 40);
+          g.lineTo(sx + (rnd() - 0.5) * 40, sy + (rnd() - 0.5) * 40);
+          g.closePath(); g.fill();
+        }
+      });
+      glassCrackTex.needsUpdate = true;
+
+      // Cristales esparcidos por el suelo delante de la vitrina y sobre el estante saqueado
+      const shardMat = new THREE.MeshStandardMaterial({
+        color: 0xdbeafe, transparent: true, opacity: 0.6, roughness: 0.04, metalness: 0.35,
+        emissive: 0x93c5fd, emissiveIntensity: 0.18, side: THREE.DoubleSide
+      });
+      impacts.forEach(imp => {
+        const rnd = seededRand(imp.seed * 7 + 3);
+        for (let k = 0; k < 16; k++) {
+          const s = 0.04 + rnd() * 0.12;
+          const shape = new THREE.Shape();
+          shape.moveTo(0, 0);
+          shape.lineTo(s * (0.6 + rnd()), s * (rnd() - 0.3));
+          shape.lineTo(s * (rnd() - 0.2), s * (0.7 + rnd()));
+          shape.closePath();
+          const shard = new THREE.Mesh(new THREE.ShapeGeometry(shape), shardMat);
+          const onShelf = k < 4;
+          shard.position.set(
+            imp.x + (rnd() - 0.5) * (onShelf ? 0.7 : 2.2),
+            onShelf ? imp.shelfY + 0.008 : 0.012 + rnd() * 0.004,
+            onShelf ? 30.3 + rnd() * 0.3 : 29.05 + rnd() * 1.0
+          );
+          shard.rotation.set(-Math.PI / 2 + (rnd() - 0.5) * 0.25, 0, rnd() * Math.PI * 2);
+          vitrinaFxGroup.add(shard);
+        }
+      });
+    }
+
+    // Mesa del Botin delante de la vitrina del ladron con los trofeos que tiene robados
+    function buildLootTable(stats) {
+      const loot = theftsBy(stats.steamid);
+      if (loot.length === 0) return;
+      const tableW = Math.max(1.4, loot.length * 1.0 + 0.4);
+      const table = new THREE.Mesh(new THREE.BoxGeometry(tableW, 1.0, 0.8), darkMetalMat);
+      table.position.set(0, 0.5, 28.75);
+      vitrinaFxGroup.add(table);
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(tableW + 0.04, 0.04, 0.84),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.8 })
+      );
+      trim.position.set(0, 1.0, 28.75);
+      vitrinaFxGroup.add(trim);
+      const first = loot[0];
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(1.3, tableW - 0.1), 0.6),
+        new THREE.MeshBasicMaterial({ map: makeTheftCardTexture('🦝 MESA DEL BOTÍN', `Robado a ${first.victim_name || 'otro piloto'}`, `lo devuelve en ${fmtTheftRemaining(first.expires_at)}`, 360, 166) })
+      );
+      sign.position.set(0, 0.55, 28.75 - 0.405);
+      sign.rotation.y = Math.PI;
+      vitrinaFxGroup.add(sign);
+
+      loot.forEach((th, i) => {
+        const m = Object.assign({}, th.trophy_meta || {});
+        const x = loot.length === 1 ? 0 : (-(loot.length - 1) / 2 + i) * 1.0;
+        const meta = Object.assign(m, {
+          badge: `🦝 Botín robado a ${th.victim_name || 'otro piloto'}`,
+          highlightSid: th.victim_steamid,
+        });
+        add3DTrophy(x, 1.02, 28.75, Number(m.colorHex) || 0xfacc15, m.accentCss || '#facc15', m.style || 'gp_chalice', meta);
+      });
+    }
+
+    function refreshVitrina() {
+      if (!STATE.selectedPilotStats) return;
+      rebuildPilotTrophies3D(STATE.selectedPilotStats);
+      drawPilotRoomScreens();
+    }
+
+    function playGlassBreakSound() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const dur = 1.3;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          const t = i / ctx.sampleRate;
+          const crackle = Math.random() < (0.03 + 0.5 * Math.exp(-t * 9)) ? 1 : 0.2;
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 4.5) * crackle;
+        }
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+        const gain = ctx.createGain(); gain.gain.value = 0.55;
+        src.connect(hp); hp.connect(gain); gain.connect(ctx.destination);
+        src.start();
+        for (let k = 0; k < 8; k++) {
+          const o = ctx.createOscillator(), og = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = 2800 + Math.random() * 4500;
+          const st = ctx.currentTime + 0.08 + Math.random() * 0.8;
+          og.gain.setValueAtTime(0.0001, ctx.currentTime);
+          og.gain.setValueAtTime(0.09, st);
+          og.gain.exponentialRampToValueAtTime(0.0001, st + 0.22);
+          o.connect(og); og.connect(ctx.destination);
+          o.start(st); o.stop(st + 0.25);
+        }
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 2500);
+      } catch (_) {}
     }
 
     function rebuildPilotTrophies3D(stats) {
@@ -2951,7 +3280,24 @@
         trophyHitMeshes = [];
       }
       while (pilotTrophiesGroup.children.length > 0) pilotTrophiesGroup.remove(pilotTrophiesGroup.children[0]);
-      if (!stats) return;
+      clearVitrinaFx();
+      if (!stats) { updateGlassDamage([]); return; }
+
+      // Robos activos contra este piloto (trophy_key -> robo)
+      const victimSid = String(stats.steamid);
+      const stolenMap = {};
+      theftsAgainst(victimSid).forEach(t => { stolenMap[t.trophy_key] = t; });
+      const impacts = [];
+      function placeSlot(kind, idx, x, y, colHex, colCss, style, rc) {
+        const key = `${kind}:${rc.raceUid || ('h' + idx)}`;
+        const th = stolenMap[key];
+        if (th) {
+          addStolenSlotMarker(x, y, 30.88, th);
+          impacts.push({ x, y: y + 0.45, shelfY: y, seed: Number(th.id) || (idx + 1) * 97 });
+          return;
+        }
+        add3DTrophy(x, y, 30.88, colHex, colCss, style, rc, { key, kind, victimSid, victimName: stats.nombre });
+      }
 
       const winCount = Math.min(10, Number(stats.victorias || 0));
       const podCount = Math.min(10, Math.max(0, Number(stats.podios || 0) - Number(stats.victorias || 0)));
@@ -2969,7 +3315,7 @@
         const x = winCount === 1 ? 0 : (-span / 2 + i * (span / (winCount - 1)));
         const rc = winList[i] ? Object.assign({ badge: '🥇 Victoria P1' }, winList[i]) : { pos: 1, track: stats.favTrack || 'Campeonato UNES', vehicleClass: 'Victoria Histórica', badge: '🥇 Victoria P1' };
         const style = pickTrophyStyleForRace(rc, i, true);
-        add3DTrophy(x, 3.32, 30.88, 0xfacc15, '#facc15', style, rc);
+        placeSlot('win', i, x, 3.32, 0xfacc15, '#facc15', style, rc);
       }
 
       // Estante medio (y=2.12): Trofeos de Plata (P2) y Bronce (P3) variados
@@ -2984,17 +3330,17 @@
         const colHex = isSilver ? 0xe2e8f0 : 0xd97706;
         const colCss = isSilver ? '#e2e8f0' : '#f59e0b';
         const style = pickTrophyStyleForRace(rc, i, false);
-        add3DTrophy(x, 2.12, 30.88, colHex, colCss, style, rc);
+        placeSlot('pod', i, x, 2.12, colHex, colCss, style, rc);
       }
 
       // Estante inferior (y=0.95): Ruedas Pirelli Amarillas (Poles) a la izq + Ruedas Moradas (Vueltas Rapidas) a la der
       for (let i = 0; i < poleCount; i++) {
         const rc = poleList[i] ? Object.assign({ badge: '⚡ Pole Position' }, poleList[i]) : { track: 'Pole UNES', vehicleClass: 'Clasificación', badge: '⚡ Pole Position' };
-        add3DTrophy(-5.2 + i * 1.08, 0.95, 30.88, 0xfacc15, '#facc15', 'pirelli_pole', rc);
+        placeSlot('pole', i, -5.2 + i * 1.08, 0.95, 0xfacc15, '#facc15', 'pirelli_pole', rc);
       }
       for (let i = 0; i < vrCount; i++) {
         const rc = vrList[i] ? Object.assign({ badge: '⏱️ Vuelta Rápida' }, vrList[i]) : { track: 'Vuelta Rápida', vehicleClass: 'Carrera', badge: '⏱️ Vuelta Rápida' };
-        add3DTrophy(5.2 - i * 1.08, 0.95, 30.88, 0xc084fc, '#c084fc', 'fastest_lap', rc);
+        placeSlot('vr', i, 5.2 - i * 1.08, 0.95, 0xc084fc, '#c084fc', 'fastest_lap', rc);
       }
 
       // Si aun no tiene ningun trofeo, poner 1 placa conmemorativa de bienvenida del club
@@ -3005,6 +3351,11 @@
           date: 'Temporada Activa'
         });
       }
+
+      // Cristal roto si le han robado algo + Mesa del Botin si este piloto es un ladron
+      updateGlassDamage(impacts);
+      buildLootTable(stats);
+      lastVitrinaTheftSig = theftSignatureFor(stats.steamid);
     }
 
     function computePilotDeepStats(pilot) {
@@ -3116,8 +3467,19 @@
           g.fillStyle = '#fde047'; g.font = '800 34px Segoe UI';
           g.fillText(`🥇 ${st.victorias} Victorias   •   🏆 ${st.podios} Podios   •   ⚡ ${st.poles} Poles   •   ⏱️ ${st.vueltas_rapidas} VR`, W / 2, 188);
         }
-        g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
-        g.fillText('Acércate a cualquier trofeo para ver su carrera  •  Pulsa aquí arriba para cambiar de piloto', W / 2, 232);
+        const robbed = st ? theftsAgainst(st.steamid) : [];
+        const loot = st ? theftsBy(st.steamid) : [];
+        if (robbed.length > 0) {
+          const names = [...new Set(robbed.map(t => t.thief_name || 'un ladrón'))].join(', ');
+          g.fillStyle = '#f87171'; g.font = '900 24px Segoe UI';
+          g.fillText(`💥 VITRINA ASALTADA · ${robbed.length} trofeo${robbed.length > 1 ? 's' : ''} robado${robbed.length > 1 ? 's' : ''} por ${names}`.slice(0, 95), W / 2, 232);
+        } else if (loot.length > 0) {
+          g.fillStyle = '#fca5a5'; g.font = '800 23px Segoe UI';
+          g.fillText(`🦝 Tiene en su Mesa del Botín un trofeo robado a ${loot[0].victim_name || 'otro piloto'} (lo devuelve en ${fmtTheftRemaining(loot[0].expires_at)})`.slice(0, 100), W / 2, 232);
+        } else {
+          g.fillStyle = '#94a3b8'; g.font = '600 22px Segoe UI';
+          g.fillText('Acércate a cualquier trofeo para ver su carrera  •  [R] Robar un trofeo 48h  •  Pulsa aquí para cambiar de piloto', W / 2, 232);
+        }
         screenPilotHeader.tex.needsUpdate = true;
       }
 
@@ -3590,7 +3952,7 @@
       `);
     }
 
-    function openSingleRaceModal(raceUid, highlightSteamId, meta) {
+    function openSingleRaceModal(raceUid, highlightSteamId, meta, stealInfo) {
       const rc = STATE.races.find(r => r.race_uid === raceUid);
       if (!rc) { openPilotProfileModal(); return; }
       const rows = STATE.raceResults
@@ -3610,6 +3972,9 @@
             <strong>Pilotos:</strong> ${rows.length}
           </div>
           <button type="button" class="tab-btn active" id="btn-back-pilot-modal">👤 Ver Expediente del Piloto</button>
+          ${stealInfo && !(STATE.auth.mode === 'pilot' && STATE.auth.pilot && String(STATE.auth.pilot.steamid) === String(stealInfo.victimSid))
+            ? `<button type="button" class="tab-btn" id="btn-steal-trophy" style="background:rgba(239,68,68,0.18); border-color:#ef4444; color:#fecaca;">🦝 Robar este trofeo (48h)</button>`
+            : ''}
         </div>
         <table class="data-table">
           <thead><tr><th>Pos</th><th>Piloto</th><th>Vehículo</th><th>Mejor Vuelta</th><th>Puntos</th></tr></thead>
@@ -3630,6 +3995,113 @@
       `);
       const backBtn = document.getElementById('btn-back-pilot-modal');
       if (backBtn) backBtn.addEventListener('click', () => openPilotProfileModal());
+      const stealBtn = document.getElementById('btn-steal-trophy');
+      if (stealBtn) stealBtn.addEventListener('click', () => openStealConfirmModal(stealInfo));
+    }
+
+    function openStealConfirmModal(info) {
+      if (!info) return;
+      if (STATE.auth.mode !== 'pilot' || !STATE.auth.pilot) {
+        openModal('🦝 Robar trofeo', `
+          <p>Para robar trofeos tienes que entrar al Paddock con <strong>tu nombre de piloto y contraseña</strong> (los invitados solo pueden mirar).</p>
+          <button type="button" class="tab-btn active" id="btn-steal-login">👤 Iniciar sesión</button>
+        `);
+        const b = document.getElementById('btn-steal-login');
+        if (b) b.addEventListener('click', () => { closeModal(); reopenLoginSplash(); });
+        return;
+      }
+      if (!canStealFrom(info.victimSid)) {
+        openModal('🦝 Robar trofeo', '<p>No puedes robarte a ti mismo 😅</p>');
+        return;
+      }
+      const m = info.meta || {};
+      const trophyName = `${m.badge || '🏆 Trofeo'} · ${(m.track || 'Circuito').replace(/_/g, ' ')}`;
+      const myLoot = theftsBy(STATE.auth.pilot.steamid);
+      const victimRobbed = theftsAgainst(info.victimSid);
+      let blockMsg = '';
+      if (myLoot.length > 0) {
+        blockMsg = `Ya tienes en tu poder un trofeo de <strong>${esc(myLoot[0].victim_name)}</strong>. Podrás volver a robar dentro de <strong>${fmtTheftRemaining(myLoot[0].expires_at)}</strong>.`;
+      } else if (victimRobbed.length >= 3) {
+        blockMsg = 'Esta vitrina ya está saqueada (máximo 3 trofeos robados a la vez).';
+      }
+      openModal('🦝 Robar trofeo', `
+        <p style="font-size:1.02rem; margin-bottom:10px;">
+          Vas a romper el cristal de la vitrina de <strong>${esc(info.victimName)}</strong> y llevarte
+          <strong class="pill-gold">${esc(trophyName)}</strong> durante <strong>${THEFT_HOURS} horas</strong>.
+        </p>
+        <ul style="margin:0 0 12px 18px; line-height:1.55; color:#cbd5e1;">
+          <li>Su vitrina se quedará con el <strong>cristal roto</strong> y un cartel con tu nombre.</li>
+          <li>El trofeo aparecerá en tu <strong>Mesa del Botín</strong>, delante de tu vitrina.</li>
+          <li>Pasadas ${THEFT_HOURS}h vuelve solo a su sitio. Solo puedes tener <strong>1 trofeo robado</strong> a la vez.</li>
+        </ul>
+        ${blockMsg ? `<p style="color:#fca5a5; margin-bottom:10px;">⛔ ${blockMsg}</p>` : ''}
+        <p id="steal-err" style="color:#f87171; margin:8px 0; display:none;"></p>
+        <button type="button" class="tab-btn active" id="btn-do-steal" ${blockMsg ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : 'style="background:#b91c1c; border-color:#ef4444; color:#fff;"'}>🔨 Romper cristal y robar</button>
+      `);
+      const doBtn = document.getElementById('btn-do-steal');
+      if (doBtn && !blockMsg) doBtn.addEventListener('click', () => attemptStealTrophy(info, doBtn, document.getElementById('steal-err')));
+    }
+
+    async function attemptStealTrophy(info, btn, errEl) {
+      const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; } };
+      const m = info.meta || {};
+      btn.disabled = true;
+      const oldTxt = btn.textContent;
+      btn.textContent = '⏳ Forzando la vitrina...';
+      const thief = STATE.auth.pilot;
+      let res;
+      try {
+        res = await sbRpc('paddock_steal_trophy', {
+          p_thief_steamid: String(thief.steamid),
+          p_pass_hash: STATE.auth.passHash,
+          p_thief_name: thief.nombre || '',
+          p_victim_steamid: String(info.victimSid),
+          p_victim_name: info.victimName || '',
+          p_trophy_key: info.key,
+          p_trophy_meta: {
+            track: m.track || '', vehicleClass: m.vehicleClass || '', car: m.car || '', pos: m.pos || null,
+            date: m.date || '', raceUid: m.raceUid || '', lapMs: m.lapMs || 0, badge: m.badge || '',
+            kind: info.kind, style: info.style, colorHex: info.colorHex, accentCss: info.accentCss
+          }
+        });
+      } catch (_) {
+        res = { ok: false, error: 'Sin conexión con Supabase. Inténtalo de nuevo.' };
+      }
+      if (res && res._rpcMissing) {
+        showErr('El robo de trofeos aún no está activado: el Admin tiene que ejecutar supabase_trophy_thefts.sql en Supabase.');
+        btn.disabled = false; btn.textContent = oldTxt;
+        return;
+      }
+      if (!res || !res.ok || !res.theft) {
+        showErr((res && res.error) || 'No se pudo robar el trofeo.');
+        btn.disabled = false; btn.textContent = oldTxt;
+        return;
+      }
+      STATE.theftsOnline = true;
+      STATE.thefts = [res.theft].concat((STATE.thefts || []).filter(t => String(t.id) !== String(res.theft.id)));
+      playGlassBreakSound();
+      refreshVitrina();
+      openModal('💥 ¡CRASH! Cristal roto', `
+        <p style="font-size:1.05rem; margin-bottom:10px;">Te has llevado <strong class="pill-gold">${esc(m.badge || '🏆 Trofeo')} · ${esc((m.track || '').replace(/_/g, ' '))}</strong> de la vitrina de <strong>${esc(info.victimName)}</strong>.</p>
+        <p style="color:#cbd5e1;">Ya está en tu <strong>Mesa del Botín</strong>. Volverá a su vitrina en <strong>${THEFT_HOURS} horas</strong>... a no ser que te pillen 😏</p>
+      `);
+    }
+
+    function openTheftInfoModal(theft) {
+      const m = theft.trophy_meta || {};
+      const when = theft.stolen_at ? new Date(theft.stolen_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+      openModal('🦝 Trofeo robado', `
+        <p style="font-size:1.02rem; margin-bottom:10px;">
+          Aquí estaba <strong class="pill-gold">${esc(m.badge || '🏆 Trofeo')} · ${esc((m.track || 'Circuito').replace(/_/g, ' '))}</strong>.
+        </p>
+        <table class="data-table">
+          <tr><th>Ladrón</th><td><strong style="color:#f87171;">${esc(theft.thief_name || 'Desconocido')}</strong></td></tr>
+          <tr><th>Víctima</th><td>${esc(theft.victim_name || '-')}</td></tr>
+          <tr><th>Robado el</th><td>${esc(when)}</td></tr>
+          <tr><th>Vuelve en</th><td class="pill-gold">${fmtTheftRemaining(theft.expires_at)}</td></tr>
+        </table>
+        <p style="margin-top:10px; color:#94a3b8;">Mientras tanto, el trofeo está expuesto en la Mesa del Botín de ${esc(theft.thief_name || 'el ladrón')}.</p>
+      `);
     }
 
     function openPilotsModal() {
@@ -4713,6 +5185,9 @@
       if (e.code === 'KeyE' && !typing && !simOpen && !modalEl.classList.contains('open') && !wardrobeOpen && currentHovered) {
         currentHovered.userData.onActivate();
       }
+      if (e.code === 'KeyR' && !typing && !simOpen && !modalEl.classList.contains('open') && !wardrobeOpen && currentHovered && currentHovered.userData.stealInfo) {
+        openStealConfirmModal(currentHovered.userData.stealInfo);
+      }
       if (e.code === 'Escape') {
         if (simOpen) closeSimulatorGame();
         else if (musicPlayer.isPopoverOpen()) musicPlayer.closePopover();
@@ -4923,6 +5398,17 @@
     // Arrancar escena + carga de datos en vivo
     refreshAll3DScreens();
     loadLiveClubData();
+
+    // Refresco periodico de robos de trofeos: detecta robos nuevos de otros pilotos y devoluciones a las 48h
+    setInterval(async () => {
+      const sid = STATE.selectedPilotStats && STATE.selectedPilotStats.steamid;
+      if (STATE.theftsOnline) {
+        const rows = await sbFetch('sd_trophy_thefts_active?select=*&order=stolen_at.desc&limit=300').catch(() => null);
+        if (Array.isArray(rows)) STATE.thefts = rows;
+      }
+      if (sid && theftSignatureFor(sid) !== lastVitrinaTheftSig) refreshVitrina();
+    }, 90000);
+
     animate();
   })();
   </script>
