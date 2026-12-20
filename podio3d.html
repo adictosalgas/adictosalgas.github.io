@@ -216,9 +216,17 @@
       .hud-btn, .hud-select { padding: 7px 10px; font-size: 0.73rem; }
       .hud-brand { padding: 6px 10px; }
     }
+    body.is-embedded .hud-back-web { display: none !important; }
+    .hud-fullscreen { display: none; }
+    body.is-embedded .hud-fullscreen { display: inline-flex; }
   </style>
 </head>
 <body>
+  <script>
+    if (window.self !== window.top || new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.body.classList.add('is-embedded');
+    }
+  </script>
   <canvas id="canvas-3d"></canvas>
 
   <div id="loader-overlay">
@@ -265,7 +273,8 @@
       <button type="button" class="hud-btn" id="btn-clear-pile" title="Barrer la montaña acumulada en el suelo">
         🧹 Limpiar
       </button>
-      <a href="index.html" class="hud-btn" title="Volver a la web principal">
+      <a href="podio3d.html" target="_top" class="hud-btn hud-fullscreen" title="Abrir a pantalla completa">⤢</a>
+      <a href="index.html" class="hud-btn hud-back-web" title="Volver a la web principal">
         ← Web
       </a>
     </div>

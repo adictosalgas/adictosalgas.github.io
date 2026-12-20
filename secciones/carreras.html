@@ -1,0 +1,23 @@
+<!-- SECCIÓN: CARRERAS -->
+<div class="filter-bar">
+  <select id="carreras-year" class="filter-select" title="Filtrar por año">
+    <option value="all">Año: Todos</option>
+  </select>
+  <select id="carreras-month" class="filter-select" title="Filtrar por mes">
+    <option value="all">Mes: Todos</option>
+  </select>
+  <select id="carreras-week" class="filter-select" title="Filtrar por semana (Lun–Dom)">
+    <option value="all">Semana: Todas</option>
+  </select>
+  <div class="filter-input-wrap">
+    <i data-lucide="search" style="width:16px;height:16px;color:#94a3b8;"></i>
+    <input type="text" id="carreras-search" placeholder="Buscar por piloto, circuito, coche o servidor...">
+  </div>
+  <select id="carreras-limit" class="filter-select">
+    <option value="20">Mostrar 20</option>
+    <option value="50">Mostrar 50</option>
+    <option value="100">Mostrar 100</option>
+    <option value="9999">Todo</option>
+  </select>
+</div>
+<div id="carreras-list"></div>

@@ -1,0 +1,66 @@
+<!-- SECCIÓN: CLASIFICACIÓN Y SALÓN DE PODIOS -->
+<div class="clasif-mode-bar">
+  <div class="pill-switch-group" id="clasif-mode-switch">
+    <button type="button" class="pill-switch-btn active" data-mode="tabla">📊 Clasificación</button>
+    <button type="button" class="pill-switch-btn gold-active" data-mode="salon">🏆 Salón de Podios</button>
+  </div>
+  <div class="pill-switch-group" id="salon-gran-switch" style="display:none;">
+    <button type="button" class="pill-switch-btn active" data-gran="week">🏁 Por Semanas</button>
+    <button type="button" class="pill-switch-btn" data-gran="month">🗓️ Por Meses</button>
+    <button type="button" class="pill-switch-btn" data-gran="year">📆 Por Años</button>
+  </div>
+</div>
+
+<div id="clasif-view-tabla">
+  <div class="filter-bar">
+    <select id="clasif-year" class="filter-select" title="Filtrar por año">
+      <option value="all">Año: Todos</option>
+    </select>
+    <select id="clasif-month" class="filter-select" title="Filtrar por mes">
+      <option value="all">Mes: Todos</option>
+    </select>
+    <select id="clasif-week" class="filter-select" title="Filtrar por semana (Lun–Dom)">
+      <option value="all">Semana: Todas</option>
+    </select>
+    <div class="filter-input-wrap">
+      <i data-lucide="search" style="width:16px;height:16px;color:#94a3b8;"></i>
+      <input type="text" id="clasif-search" placeholder="Filtrar piloto en la clasificación...">
+    </div>
+  </div>
+  <div id="clasif-podium-hero"></div>
+  <div class="glass-card">
+    <div class="table-wrap">
+      <table class="unes-table">
+        <thead>
+          <tr>
+            <th style="width:52px;">Pos</th>
+            <th>Piloto</th>
+            <th>Puntos</th>
+            <th>Carreras</th>
+            <th>Victorias</th>
+            <th>Podios</th>
+            <th>Poles</th>
+            <th>V. Rápidas</th>
+            <th>Media</th>
+            <th>SR Global</th>
+          </tr>
+        </thead>
+        <tbody id="clasif-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="clasif-view-salon" style="display:none;">
+  <div class="filter-bar" id="salon-filter-bar">
+    <select id="salon-year" class="filter-select" title="Filtrar Salón de Podios por año">
+      <option value="all">Año: Todos</option>
+    </select>
+    <div class="filter-input-wrap">
+      <i data-lucide="search" style="width:16px;height:16px;color:#94a3b8;"></i>
+      <input type="text" id="salon-search" placeholder="Buscar piloto en el Salón de Podios...">
+    </div>
+  </div>
+  <div id="salon-medallero"></div>
+  <div id="salon-grid" class="salon-grid"></div>
+</div>

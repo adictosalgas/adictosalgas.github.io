@@ -1,0 +1,165 @@
+<!-- SECCIÓN: INICIO (PORTADA Y NORMATIVA) -->
+<div class="glass-card inicio-hero" style="padding:16px 22px;">
+  <div class="inicio-hero-main">
+    <h1 class="inicio-title" style="margin-bottom:0;">Bienvenidos a <span>UNES · Adictos al Gas</span></h1>
+  </div>
+</div>
+
+<div class="inicio-live-grid">
+  <a href="?p=clasificacion" data-nav="clasificacion" class="inicio-live-card">
+    <div class="inicio-live-lbl" style="color:var(--gold);">🏆 Líder Semanal</div>
+    <div class="inicio-live-val" id="inicio-kpi-leader">Cargando...</div>
+    <div class="inicio-live-sub" id="inicio-kpi-leader-sub">Semana actual</div>
+  </a>
+  <a href="?p=carreras" data-nav="carreras" class="inicio-live-card">
+    <div class="inicio-live-lbl" style="color:var(--cyan);">🏁 Última Carrera</div>
+    <div class="inicio-live-val" id="inicio-kpi-lastrace">Cargando...</div>
+    <div class="inicio-live-sub" id="inicio-kpi-lastrace-sub">Resultados oficiales</div>
+  </a>
+  <a href="?p=ranking" data-nav="ranking" class="inicio-live-card">
+    <div class="inicio-live-lbl" style="color:#c084fc;">👥 Comunidad</div>
+    <div class="inicio-live-val" id="inicio-kpi-community">Cargando...</div>
+    <div class="inicio-live-sub" id="inicio-kpi-community-sub">Pilotos y vueltas</div>
+  </a>
+</div>
+
+<div class="glass-card">
+  <div class="info-card-pad" style="gap:0;">
+    <div class="inicio-info-bar">
+      <div class="pill-switch-group" id="inicio-info-switch">
+        <button type="button" class="pill-switch-btn active" onclick="switchInicioInfoTab(this, 'reglas')">🛡️ Reglas y Sanciones</button>
+        <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'campeonatos')">🏆 Liguilla</button>
+        <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'comandos')">⌨️ Comandos</button>
+        <button type="button" class="pill-switch-btn" onclick="switchInicioInfoTab(this, 'historia')">📖 Historia</button>
+      </div>
+      <span class="info-badge">Guía rápida</span>
+    </div>
+
+    <div class="inicio-info-pane active" data-ipane="reglas">
+      <div class="quick-rules-grid">
+        <div class="rule-item">
+          <span class="rule-ico">✅</span>
+          <div>
+            <h4>Vuelta limpia obligatoria en Qualy</h4>
+            <p>Debes completar al menos <strong>1 vuelta limpia</strong> (sin atajos ni golpes) en Clasificación; si no la haces antes de acabar Qualy, el servidor te desaloja al saltar a Carrera (los saltos manuales con <code>/a</code> o <code>/next</code> dan pase libre).</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">📊</span>
+          <div>
+            <h4>Safety Rating (SR) mínimo y Comodín</h4>
+            <p>Tu SR es el % real de vueltas limpias en P, Q y R. Si bajas del mínimo (habitualmente <strong>50%</strong>) te expulsa al empezar la carrera, salvo que tengas saldo del <strong>Psicotécnico</strong> (máx. +5 SR), que se gasta en tramos de 0.5 si ya hiciste vuelta limpia.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">🚩</span>
+          <div>
+            <h4>Sanciones por carreras (<code>🚩 Xc</code>)</h4>
+            <p>Las sanciones impuestas por administración suspenden X carreras. Puedes rodar en Práctica y Qualy para entrenar o subir SR, pero al terminar Qualy el sistema te expulsa <strong>2 minutos</strong> y descuenta 1 carrera pendiente hasta cumplirla.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">🏁</span>
+          <div>
+            <h4>Quórum y puntuación en carrera</h4>
+            <p>Las carreras puntúan cuando hay quórum mínimo en parrilla (por defecto <strong>≥ 2 pilotos</strong>). Para sumar puntos hay que cruzar meta o completar el % mínimo de vueltas respecto al ganador (por defecto <strong>70%</strong>).</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">👑</span>
+          <div>
+            <h4>Roles y exenciones</h4>
+            <p>Admins (<code>👑</code>), Socios (<code>⭐</code>) y Pilotos de Confianza (<code>🤝</code>) están exentos de expulsión por VL/SR en Qualy según configuración; las sanciones por carreras o Lista Negra aplican según moderación.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">⛔</span>
+          <div>
+            <h4>Fair Play, Lista Negra y Reclamaciones</h4>
+            <p>Respeta frenadas, banderas azules y reincorporaciones. Choques intencionados o ir en dirección contraria conllevan expulsión permanente (<strong>Lista Negra</strong>). Para reportar un incidente envía enlace a vídeo desde <a href="?p=contacto&motivo=Reclamaci%C3%B3n%20o%20incidente%20de%20carrera" data-nav="contacto" style="color:var(--cyan);font-weight:800;text-decoration:none;">Contacto</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inicio-info-pane" data-ipane="campeonatos">
+      <div class="quick-rules-grid">
+        <div class="rule-item">
+          <span class="rule-ico">🏁</span>
+          <div>
+            <h4>Liguilla Semanal (Lun–Dom)</h4>
+            <p>Un pique sano que empieza de cero cada lunes: lo primero es divertirse, los puntos son lo de menos.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">👑</span>
+          <div>
+            <h4>Salón de Podios</h4>
+            <p>Registro permanente de los campeones de cada semana, mes y año con medallero.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">🏅</span>
+          <div>
+            <h4>15 Rangos por Vueltas</h4>
+            <p>Sube de nivel acumulando vueltas: de 🐣 <em>Dominguero</em> a 🏆 <em>Adicto al Gas</em>.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-ico">🎛️</span>
+          <div>
+            <h4>Combos de la Comunidad</h4>
+            <p>Propón tu combo sin repetir los últimos 20 coches o circuitos para variar siempre.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inicio-info-pane" data-ipane="comandos">
+      <div class="cmd-grid">
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/sr</span>
+          <span class="cmd-desc">Tu Safety Rating y licencia actual.</span>
+        </div>
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/puntos</span>
+          <span class="cmd-desc">Tus puntos y estadísticas personales.</span>
+        </div>
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/top · /topM · /topH</span>
+          <span class="cmd-desc">Ranking semanal, mensual e histórico en el chat.</span>
+        </div>
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/info</span>
+          <span class="cmd-desc">Normas y requisitos de seguridad.</span>
+        </div>
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/lang es|en</span>
+          <span class="cmd-desc">Traducción automática privada del chat.</span>
+        </div>
+        <div class="cmd-pill-card">
+          <span class="cmd-code">/ayuda</span>
+          <span class="cmd-desc">Lista de comandos según tu rango.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="inicio-info-pane" data-ipane="historia">
+      <div class="inicio-quote" style="margin-bottom:0;max-width:100%;">
+        Todo empezó en 2021 con una frase en valenciano para invitar a mis hijos al simulador: <strong>«¿Fem unes voltetes?»</strong> (¿Nos damos unas vueltas?). Así nació <em>unesvoltetes</em>, hoy una comunidad de amigos en Discord que cada tarde (17:00h–20:00h) se conecta a desconectar, competir limpio y pasarlo bien en <strong>Automobilista 2</strong>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="glass-card" id="inicio-contacto-card">
+  <div class="info-card-pad" style="padding:14px 18px;">
+    <a href="?p=contacto" data-nav="contacto" class="contact-row" style="margin:0;text-decoration:none;color:inherit;">
+      <div>
+        <div class="contact-row-title">✉️ Contacto · Reclamaciones y Dudas</div>
+        <div class="contact-row-sub">Escríbenos directamente desde la web y te responderemos por correo.</div>
+      </div>
+      <span style="color:var(--cyan);font-weight:900;white-space:nowrap;">Escribir →</span>
+    </a>
+  </div>
+</div>

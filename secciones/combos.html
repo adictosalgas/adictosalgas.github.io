@@ -1,0 +1,53 @@
+<!-- SECCIÓN: PLANIFICACIÓN E HISTORIAL DE COMBOS -->
+<div class="clasif-mode-bar">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <a href="?p=editor-combos" data-nav="editor-combos" class="inicio-btn gold" style="text-decoration:none;padding:8px 14px;font-size:0.8rem;">
+      🔧 Configurar nuevo Combo →
+    </a>
+  </div>
+  <button type="button" class="btn-refresh-data" id="btn-refresh-combos" title="Recargar lista de combos desde Google Sheets">
+    <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Recargar Combos
+  </button>
+</div>
+
+<div class="filter-bar">
+  <div class="filter-input-wrap">
+    <i data-lucide="search" style="width:16px;height:16px;color:#94a3b8;"></i>
+    <input type="text" id="combos-search" placeholder="Buscar por piloto, circuito o vehículo...">
+  </div>
+  <div class="combos-stats-pills">
+    <button type="button" class="combo-kpi-pill k-all active" data-cfilter="all" id="ckpi-all">0 COMBOS</button>
+    <button type="button" class="combo-kpi-pill k-pending" data-cfilter="pending" id="ckpi-pending">0 PENDIENTES</button>
+    <button type="button" class="combo-kpi-pill k-used" data-cfilter="used" id="ckpi-used">0 CELEBRADOS</button>
+  </div>
+</div>
+
+<div class="combos-pager-bar" id="combos-pager-top">
+  <div class="pager-group">
+    <span>MOSTRAR:</span>
+    <button type="button" class="pager-btn active" data-csize="25">25</button>
+    <button type="button" class="pager-btn" data-csize="50">50</button>
+    <button type="button" class="pager-btn" data-csize="99999">Todos</button>
+  </div>
+  <div class="pager-group">
+    <button type="button" class="pager-btn" id="combos-prev-top">◀ Anterior</button>
+    <span id="combos-page-info-top" style="color:#e2e8f0;">Página 1</span>
+    <button type="button" class="pager-btn" id="combos-next-top">Siguiente ▶</button>
+  </div>
+</div>
+
+<div class="combos-board-panel">
+  <div id="combos-cards-grid" class="combos-cards-grid">
+    <div class="glass-card section-card-pad" style="grid-column:1/-1;text-align:center;color:#94a3b8;">
+      Cargando combos de la comunidad desde Google Sheets...
+    </div>
+  </div>
+</div>
+
+<div class="combos-pager-bar" id="combos-pager-bot" style="margin-top:14px;justify-content:center;">
+  <div class="pager-group">
+    <button type="button" class="pager-btn" id="combos-prev-bot">◀ Anterior</button>
+    <span id="combos-page-info-bot" style="color:#e2e8f0;">Página 1</span>
+    <button type="button" class="pager-btn" id="combos-next-bot">Siguiente ▶</button>
+  </div>
+</div>

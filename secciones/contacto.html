@@ -1,0 +1,64 @@
+<!-- SECCIÓN: CONTACTO -->
+<div class="v2-section-header-bar">
+  <div>
+    <h2>✉️ Contactar con UNES · Adictos al Gas</h2>
+    <p>Envía dudas, sugerencias, propuestas o reclamaciones de carrera directamente al equipo de administración.</p>
+  </div>
+</div>
+
+<div class="v2-contact-grid">
+  <div class="glass-card section-card-pad" style="margin-bottom:0;">
+    <form id="unes-contact-form" class="c-form" autocomplete="on">
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none;">
+      <div class="c-field">
+        <label class="c-label" for="cf-name">Nombre / Piloto *</label>
+        <input type="text" id="cf-name" name="nombre" class="c-input" required maxlength="80" placeholder="Tu nombre o nick en AMS2">
+      </div>
+      <div class="c-field">
+        <label class="c-label" for="cf-email">Tu Correo Electrónico *</label>
+        <input type="email" id="cf-email" name="email" class="c-input" required maxlength="120" placeholder="tuemail@ejemplo.com">
+      </div>
+      <div class="c-field">
+        <label class="c-label" for="cf-topic">Motivo</label>
+        <select id="cf-topic" name="motivo" class="c-select">
+          <option value="Duda general / Información">🏁 Duda general / Información</option>
+          <option value="Reclamación o incidente de carrera">🚩 Reclamación o incidente de carrera</option>
+          <option value="Propuesta de combo">🎛️ Propuesta de combo</option>
+          <option value="Solicitud de acceso al Discord">💬 Solicitud de acceso al Discord</option>
+          <option value="Sugerencia o problema técnico">🛠️ Sugerencia o problema técnico</option>
+        </select>
+      </div>
+      <div class="c-field">
+        <label class="c-label" for="cf-msg">Mensaje *</label>
+        <textarea id="cf-msg" name="mensaje" class="c-textarea" required minlength="10" maxlength="2500" placeholder="Cuéntanos en qué podemos ayudarte (si es una reclamación, indica circuito, fecha, pilotos implicados y facilita la URL de un vídeo que demuestre el incidente)..."></textarea>
+      </div>
+      <div id="cf-status" class="c-status"></div>
+      <button type="submit" id="cf-submit-btn" class="inicio-btn primary" style="width:100%;justify-content:center;padding:11px 16px;">
+        📨 Enviar Mensaje
+      </button>
+    </form>
+  </div>
+
+  <div class="glass-card section-card-pad" style="margin-bottom:0;">
+    <div class="section-heading"><span class="dot-accent"></span> Información útil</div>
+    <div class="v2-contact-info-list">
+      <div class="v2-contact-info-item">
+        <h4>💬 Acceso al Discord</h4>
+        <p>Si quieres unirte al servidor de Discord para correr por las tardes (17:00h–20:00h), selecciona <strong>Solicitud de acceso al Discord</strong> y déjanos tu correo o nick.</p>
+      </div>
+      <div class="v2-contact-info-item">
+        <h4>🚩 Reclamaciones</h4>
+        <p>Para revisar un incidente de carrera, indica fecha aproximada, circuito, pilotos implicados y acompaña el mensaje con un enlace a vídeo o repetición.</p>
+      </div>
+      <div class="v2-contact-info-item">
+        <h4>🔧 ¿Quieres proponer un combo?</h4>
+        <p>No hace falta enviarlo por correo: tienes disponible el configurador directo en línea.</p>
+        <div style="margin-top:8px;">
+          <a href="?p=editor-combos" data-nav="editor-combos" class="inicio-btn gold" style="font-size:0.78rem;padding:7px 12px;">
+            Ir a Configurar Combo →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

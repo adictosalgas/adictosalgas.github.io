@@ -1,0 +1,491 @@
+<!-- SECCIÓN: CONFIGURAR COMBO -->
+<div id="unes-combo-custom-container">
+    <div id="combo-form-wrapper">
+        
+
+        <div id="topActionButtons" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; max-width: 800px; margin-left: auto; margin-right: auto;">
+           
+            <h1 class="main-title">🚀 CONFIGURAR COMBO</h1>
+          <button type="button" class="recent-combos-btn" onclick="randomizeForm(event)" 
+                style="flex: 1; min-width: 50px; margin: 0; background: rgba(180, 22, 218, 0.15); border-color: var(--accent); color: #e0a0ff;">
+                🎲 RELLENAR ALEATORIAMENTE
+            </button>
+        </div>
+        <div id="recentPanel" class="recent-panel" style="max-width: 600px; margin: 0 auto 20px;"></div>
+
+        <form id="googleComboForm"
+            action="https://docs.google.com/forms/d/e/1FAIpQLSc-azaO0KOJwxWwlkApEtKJP4nJalklofgxqWz3WpGIa8pnZA/formResponse"
+            method="POST" target="hidden_iframe" onsubmit="return handleSubmit(event)">
+
+            <!-- Metadatos técnicos de Google Forms -->
+            <input type="hidden" name="fvv" value="1">
+            <input type="hidden" name="pageHistory" value="0">
+            <input type="hidden" name="fbzx" value="">
+
+            <!-- Fila Superior: Piloto + Preview -->
+            <div class="top-row">
+                <div class="pilot-info form-card"
+                    style="margin-bottom:0; display: flex; flex-direction: column; gap: 20px;">
+                    <div>
+                        <div class="section-header">👤 INFORMACIÓN QUIEN ERES</div>
+                        <div class="form-group">
+                            <label>Tu Alias (Discord) <span class="req">⦿</span></label>
+                            <input type="text" id="inAuthor" name="entry.1605793444" required
+                                placeholder="Escribe tu nombre..." oninput="syncPreview()">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="section-header">
+                            <span style="white-space:nowrap;">📶 COMBINACIÓN</span>
+                            <div id="blockedInfo" 
+                                 style="display: flex; align-items: center; gap: 7px; margin-left: auto; cursor: help; opacity: 0; transition: all 0.5s; flex-shrink: 0;" 
+                                 onmouseover="document.getElementById('blockedStats').style.opacity=1; document.getElementById('blockedStats').style.filter='none';" 
+                                 onmouseout="document.getElementById('blockedStats').style.opacity=0.45; document.getElementById('blockedStats').style.filter='grayscale(1)';"
+                                 title="Se bloquean las últimas combinaciones para evitar que se repitan demasiado seguido.">
+                                
+                                <span style="font-size: 1.05rem; color: var(--accent); font-weight: bold; text-shadow: 0 0 10px rgba(180, 22, 218, 0.4); line-height: 1;">ⓘ</span>
+                                
+                                <div id="blockedStats" style="display: flex; align-items: center; gap: 6px; opacity: 0.45; filter: grayscale(1); transition: all 0.3s;">
+                                    <span id="blockedNumber" style="font-size: 1.55rem; font-weight: 900; color: var(--accent); line-height: 1;">--</span>
+                                    <div style="display: flex; flex-direction: column; line-height: 1.1; font-size: 0.58rem; color: var(--text-dim); font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;">
+                                        <span>Pistas · Autos</span>
+                                        <span>Bloqueados</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <div>
+                                <label style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Circuito <span class="req">⦿</span> <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inTrack')">🎲</span></span>
+                                    <span id="trackCount" style="color: var(--text-dim); font-size: 0.7rem; font-weight: 600; opacity: 0.6;">-- disponibles</span>
+                                </label>
+                                <select id="inTrack" name="entry.1862948946" required onchange="syncPreview()">
+                                    <option value="">Cargando circuitos...</option>
+                                </select>
+                            </div>
+                            <div class="form-grid">
+                                <div>
+                                    <label>Clase de Rival <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inRival')">🎲</span></label>
+                                    <select id="inRival" name="entry.522028550" onchange="toggleMulticlass(); syncPreview()">
+                                        <option value="Identico">Identico</option>
+                                        <option value="Misma Clase">Misma Clase</option>
+                                        <option value="MultiClase (maximo 4 clases ↓ al final)">Multiclase</option>
+                                    </select>
+                                </div>
+                              <div>
+                                  <label style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span>Vehículo <span class="req">⦿</span> <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inCar')">🎲</span></span>
+                                        <span id="carCount" style="color: var(--text-dim); font-size: 0.7rem; font-weight: 600; opacity: 0.6;">-- disponibles</span>
+                                    </label>
+                                    <select id="inCar" name="entry.792361676" required onchange="syncPreview()">
+                                        <option value="">Cargando vehículos...</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <!-- Bloque Multiclase (Hasta 3 Clases Secundarias) -->
+                            <div id="multiclassBlock" style="display: none; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; border: 1px solid rgba(255, 204, 0, 0.3); margin-top: 15px; margin-bottom: 10px;">
+                                <label style="color: var(--primary); font-weight: 800; font-size: 0.8rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                                    <span>🚥 CLASES SECUNDARIAS MULTICLASE (MÁXIMO 3)</span>
+                                    <span class="dice-btn" title="Aleatorio clases secundarias" onclick="randomizeMulticlass()">🎲</span>
+                                </label>
+                                <div class="form-grid grid-2" style="gap: 10px;">
+                                    <div>
+                                        <label style="font-size: 0.75rem;">Clase Secundaria 1</label>
+                                        <select id="inMc1" name="entry.181933055" onchange="syncPreview()">
+                                            <option value="">Ninguna (-)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.75rem;">Clase Secundaria 2</label>
+                                        <select id="inMc2" name="entry.1199504410" onchange="syncPreview()">
+                                            <option value="">Ninguna (-)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.75rem;">Clase Secundaria 3</label>
+                                        <select id="inMc3" name="entry.726811705" onchange="syncPreview()">
+                                            <option value="">Ninguna (-)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+                                <div>
+                                    <label title="SETUP">Configuración Auto <span class="dice-btn" title="Aleatorio (SETUP abierto ó cerrado)" onclick="randomizeField('inSetup')">🎲</span></label>
+                                    <select id="inSetup" name="entry.1776763336" onchange="syncPreview()">
+                                        <option value="Cerrada">Cerrada</option>
+                                        <option value="Abierta">Abierta</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview-box form-card" style="margin-bottom:0;">
+                    <div class="section-header">VISTA PREVIA DISCORD</div>
+                    <div class="discord-preview">
+                        <div class="card-header" id="pvHeader">
+                            <div style="position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:8px;">
+                                <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/uneslog.png" style="height:25px; filter: drop-shadow(0 0 5px rgba(0,0,0,0.5));">
+                                <span id="pvAuthor" class="author-tag"></span>
+                            </div>
+                            <div id="pvMapContainer" class="card-map-container">
+                                <img id="pvMap" class="card-map" src="" alt="Map">
+                            </div>
+                            <div id="pvCarImg" class="card-car-img"></div>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-lights" id="pvLights"></div>
+                            <div id="pvLightsWarning" class="lights-text-warning">HORARIO NO PERMITIDO</div>
+                            <div id="pvTrackWarning" class="track-text-warning">CIRCUITO PEQUEÑO</div>
+                            <div class="card-track" id="pvTrackName">SELECCIONA CIRCUITO</div>
+                            <div id="pvTrackVariants" class="track-variants-container" style="display:none;"></div>
+                            <div class="card-car" id="pvCarName">SELECCIONA AUTO</div>
+                            <div class="card-rival">
+                                <span id="pvRival">MISMA CLASE</span>
+                                <span style="margin: 0 5px; opacity: 0.5;">|</span>
+                                <span id="pvSetup">CERRADA</span>
+                            </div>
+                            <div id="pvClassCars" class="class-cars-container" style="display:none;"></div>
+
+                            <div class="card-meta">
+                                <span id="pvDate">15/06/2024</span>
+                                <span style="margin: 0 5px; opacity: 0.3;">|</span>
+                                <img src="https://raw.githubusercontent.com/unesvoltetes/imagenes-ams2/main/optimizadas/vueltas.png" style="width:12px; height:12px; opacity:0.7;">
+                                <span style="font-size:0.65rem; opacity:0.6; margin-left:3px;">Pr.Ti.</span>
+                                <span id="pvTimeX" style="color:#00ccff;">(Apagado)</span>
+                                <span style="margin: 0 5px; opacity: 0.3;">|</span>
+                                <span style="font-size:0.65rem; opacity:0.6;">Pr.Cl.</span>
+                                <span id="pvWeatherX" style="color:#00ccff;">TIEMPO REAL</span>
+                                <div id="pvWeatherSlots" class="card-weather"></div>
+                            </div>
+
+                            <div id="pvSchedule" style="font-size: 0.75rem; color: #fff; margin: 10px 0; font-weight: 600; background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 8px; display: block; border: 1px solid rgba(255,255,255,0.05); box-sizing: border-box;">
+                                <div style="color:var(--primary); font-size: 0.55rem; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.8; margin-bottom: 6px; font-weight: 900;">🕒 Horarios virtuales</div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Inicio: <span id="pvTimeStart" style="color:var(--primary)">14:00</span></span>
+                                    <span style="opacity:0.4">|</span>
+                                    <span>Duración: <span id="pvVirtualDur" style="color:var(--primary)">10m</span></span>
+                                    <span style="opacity:0.4">|</span>
+                                    <span>Fin aprox: <span id="pvTimeEnd" style="color:var(--primary)">14:10</span></span>
+                                </div>
+                            </div>
+
+                            <div class="card-badges">
+                                <div class="badge-item">
+                                    <div class="badge-circle" id="bgTires">REAL</div>
+                                    <div class="badge-label">Gomas</div>
+                                </div>
+                                <div class="badge-item">
+                                    <div class="badge-circle" id="bgFuel">REAL</div>
+                                    <div class="badge-label">Fuel</div>
+                                </div>
+                                <div class="badge-item">
+                                    <div class="badge-circle" id="bgGrip">REAL</div>
+                                    <div class="badge-label">Grip</div>
+                                </div>
+                                <div class="badge-item">
+                                    <div class="badge-circle" id="bgDamage">REAL</div>
+                                    <div class="badge-label">Daños</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sesión -->
+            <div class="form-card">
+                <div class="section-header">🗓️ CONFIGURACIÓN DE SESIÓN</div>
+                <div class="form-grid grid-4">
+                    <div>
+                        <label>Fecha Histórica <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inDate')">🎲</span></label>
+                        <input type="text" id="inDate" name="entry.506982970" placeholder="DD/MM/AAAA"
+                            oninput="syncPreview()">
+                    </div>
+                    <div>
+                        <label>Hora de Inicio <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inHour')">🎲</span></label>
+                        <select id="inHour" name="entry.1812840569" onchange="syncPreview()">
+                            <option value="9">09:00</option>
+                            <option value="10">10:00</option>
+                            <option value="11">11:00</option>
+                            <option value="12">12:00</option>
+                            <option value="13">13:00</option>
+                            <option value="14" selected>14:00</option>
+                            <option value="15">15:00</option>
+                            <option value="16">16:00</option>
+                            <option value="17">17:00</option>
+                            <option value="18">18:00</option>
+                            <option value="19">19:00</option>
+                            <option value="20">20:00</option>
+                            <option value="21">21:00</option>
+                            <option value="22">22:00</option>
+                            <option value="23">23:00</option>
+                            <option value="3">03:00</option>
+                            <option value="4">04:00</option>
+                            <option value="5">05:00</option>
+                            <option value="6">06:00</option>
+                            <option value="7">07:00</option>
+                            <option value="8">08:00</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Progreso Tiempo <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inTimeX')">🎲</span></label>
+                        <select id="inTimeX" name="entry.1342832211" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Apagado">Apagado</option>
+                            <option value="Tiempo Real">Tiempo Real</option>
+                            <option value="2x">2x</option>
+                            <option value="5x">5x</option>
+                            <option value="10x">10x</option>
+                            <option value="15x">15x</option>
+                            <!--  <option value="20x">20x</option>
+                            <option value="25x">25x</option>
+                            <option value="30x">30x</option>
+                            <option value="40x">40x</option>
+                            <option value="50x">50x</option>
+                            <option value="60x">60x</option> -->
+                        </select>
+                    </div>
+                    <div>
+                        <label>Progreso Clima <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inWeatherX')">🎲</span></label>
+                        <select id="inWeatherX" name="entry.1830495907" onchange="syncPreview()">
+                            <option value="Sincronizar">Sincronizar</option>
+                            <option value="Tiempo Real">Tiempo Real</option>
+                            <option value="2x">2x</option>
+                            <option value="5x">5x</option>
+                            <option value="10x">10x</option>
+                            <option value="15x">15x</option>
+                           <!--   <option value="20x">20x</option>
+                            <option value="25x">25x</option>
+                            <option value="30x">30x</option>
+                            <option value="40x">40x</option>
+                            <option value="50x">50x</option>
+                            <option value="60x">60x</option> -->
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top:15px;">
+                    <label>Climas (4 slots) <span class="dice-btn" title="Aleatorio todo el clima" onclick="['w1','w2','w3','w4'].forEach(id=>randomizeField(id))">🎲</span> (para mas climas elige aleatorio)</label>
+                    <div class="form-grid grid-4" id="weatherControls">
+                        <select id="w1" name="entry.786862149" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Despejado">Despejado</option>
+                            <option value="Nube ligera">Nube ligera</option>
+                            <option value="Nube media">Nube media</option>
+                            <option value="Nube pesada">Nube pesada</option>
+                            <option value="Nublado">Nublado</option>
+                            <option value="Aleatorio">Aleatorio</option>
+                            <option value="Lluvia ligera">Lluvia ligera</option>
+                       <!-- <option value="Brumoso">Brumoso</option>
+                            <option value="Niebla">Niebla</option>
+                            <option value="Niebla densa">Niebla densa</option>
+                            <option value="Niebla con lluvia">Niebla con lluvia</option>
+                            <option value="Niebla pesada con lluvia">Niebla pesada con lluvia</option>
+                            <option value="Lluvia">Lluvia</option>
+                            <option value="Tormenta">Tormenta</option>
+                            <option value="Tormenta eléctrica">Tormenta eléctrica</option> -->
+                            <option value="Clima real">Clima real</option>
+                        </select>
+                        <select id="w2" name="entry.1287748076" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Despejado">Despejado</option>
+                            <option value="Nube ligera">Nube ligera</option>
+                            <option value="Nube media">Nube media</option>
+                            <option value="Nube pesada">Nube pesada</option>
+                            <option value="Nublado">Nublado</option>
+                            <option value="Lluvia ligera">Lluvia ligera</option>
+                            <option value="Aleatorio">Aleatorio</option>
+                         <!--  
+                            <option value="Brumoso">Brumoso</option>
+                            <option value="Niebla">Niebla</option>
+                            <option value="Niebla densa">Niebla densa</option>
+                            <option value="Niebla con lluvia">Niebla con lluvia</option>
+                            <option value="Niebla pesada con lluvia">Niebla pesada con lluvia</option>
+                            <option value="Lluvia">Lluvia</option>
+                            <option value="Tormenta">Tormenta</option>
+                            <option value="Tormenta eléctrica">Tormenta eléctrica</option> -->
+                            <option value="Clima real">Clima real</option>
+                        </select>
+                        <select id="w3" name="entry.1267476878" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Despejado">Despejado</option>
+                            <option value="Nube ligera">Nube ligera</option>
+                            <option value="Nube media">Nube media</option>
+                            <option value="Nube pesada">Nube pesada</option>
+                            <option value="Nublado">Nublado</option>
+                            <option value="Lluvia ligera">Lluvia ligera</option>                          
+                            <option value="Aleatorio">Aleatorio</option>
+                          <!-- 
+                            <option value="Brumoso">Brumoso</option>
+                            <option value="Niebla">Niebla</option>
+                            <option value="Niebla densa">Niebla densa</option>
+                            <option value="Niebla con lluvia">Niebla con lluvia</option>
+                            <option value="Niebla pesada con lluvia">Niebla pesada con lluvia</option>
+                            <option value="Lluvia">Lluvia</option>
+                            <option value="Tormenta">Tormenta</option>
+                            <option value="Tormenta eléctrica">Tormenta eléctrica</option> -->
+                            <option value="Clima real">Clima real</option>
+                        </select>
+                        <select id="w4" name="entry.479476913" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Despejado">Despejado</option>
+                            <option value="Nube ligera">Nube ligera</option>
+                            <option value="Nube media">Nube media</option>
+                            <option value="Nube pesada">Nube pesada</option>
+                            <option value="Nublado">Nublado</option>
+                            <option value="Lluvia ligera">Lluvia ligera</option>                          
+                            <option value="Aleatorio">Aleatorio</option>
+                          <!-- 
+                            <option value="Brumoso">Brumoso</option>
+                            <option value="Niebla">Niebla</option>
+                            <option value="Niebla densa">Niebla densa</option>
+                            <option value="Niebla con lluvia">Niebla con lluvia</option>
+                            <option value="Niebla pesada con lluvia">Niebla pesada con lluvia</option>
+
+                            <option value="Lluvia">Lluvia</option>
+                            <option value="Tormenta">Tormenta</option>
+                            <option value="Tormenta eléctrica">Tormenta eléctrica</option> -->
+                            <option value="Clima real">Clima real</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reglas -->
+            <div class="form-card">
+                <div class="section-header">⚖️ REGLAS Y DAÑOS</div>
+                <div class="form-grid grid-2">
+                    <div>
+                        <label>Parada obligatoria en box <span class="dice-btn" title="Aleatorio" onclick="randomizeField('entry.1406522962')">🎲</span></label>
+                        <select name="entry.1406522962" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="NO">NO</option>
+                            <option value="SI">SI</option>
+                            <option value="Si, neumaticos minimo (2-4 aleatorio)">Si, neumaticos minimo (2-4 aleatorio)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Carrera lanzada (modo manual) <span class="dice-btn" title="Aleatorio" onclick="randomizeField('entry.2142131096')">🎲</span></label>
+                        <select name="entry.2142131096" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="NO">NO</option>
+                            <option value="SI">SI</option>
+                            <option value="Si con vuelta en formacion">Si con vuelta en formacion</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid grid-4" style="margin-top:15px;">
+                    <div>
+                        <label>Desgaste Neumáticos <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inTires')">🎲</span></label>
+                        <select id="inTires" name="entry.860837850" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Real">Real</option>
+                            <option value="X2">X2</option>
+                            <option value="X3">X3</option>
+                            <option value="X4">X4</option>
+                            <option value="X5">X5</option>
+                            <option value="Sin Consumo">Sin Consumo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Consumo Fuel <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inFuel')">🎲</span></label>
+                        <select id="inFuel" name="entry.1619029577" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Real">Real</option>
+                            <option value="Sin Consumo">Sin Consumo</option>
+                            <option value="X2">X2</option>
+                            <!--  <option value="X3">X3</option>
+                            <option value="X4">X4</option>
+                            <option value="X5">X5</option> -->
+                        </select>
+                    </div>
+                    <div>
+                        <label>Tipo Daños <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inDamageType')">🎲</span></label>
+                        <select id="inDamageType" name="entry.645880899" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Apagado">Apagado</option>
+                            <option value="Visual">Visual</option>
+                            <option value="Rendimiento">Rendimiento</option>
+                            <option value="Todos">Todos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Escala Daños <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inDamageScale')">🎲</span></label>
+                        <select id="inDamageScale" name="entry.1474839694" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Bajo">Bajo</option>
+                            <option value="Medio">Medio</option>
+                            <option value="Alto">Alto</option>
+                            <option value="Máximo">Máximo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid grid-2" style="margin-top:15px;">
+                    <div>
+                        <label>Preajuste de LiveTrack (Grip) <span class="dice-btn" title="Aleatorio" onclick="randomizeField('inGrip')">🎲</span></label>
+                        <select id="inGrip" name="entry.1830981214" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="Progresivo">Progresivo</option>
+                            <option value="Mojado">Mojado</option>
+                            <option value="Humedo">Humedo</option>
+                            <option value="Limpio">Limpio</option>
+                            <option value="Ligero">Ligero</option>
+                            <option value="Promediado">Promediado</option>
+                            <option value="Saturado">Saturado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Reagrupar carrera (% safetyCar) <span class="dice-btn" title="Aleatorio" onclick="randomizeField('entry.1679901716')">🎲</span></label>
+                        <select name="entry.1679901716" onchange="syncPreview()">
+                            <option value=""></option>
+                            <option value="NO">NO</option>
+                            <option value="25%">25%</option>
+                            <!--  <option value="50%">50%</option>
+                            <option value="75%">75%</option> -->
+                            <option value="ALEATORIO">ALEATORIO</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+
+            <button type="submit" class="submit-btn" id="btnSubmit">📩 ENVIAR COMBO AL SERVIDOR</button>
+        </form>
+        
+        <!-- Iframe oculto para envío sin recarga -->
+        <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" 
+            onload="handleIframeLoad()"></iframe>
+
+        <div id="successView" class="form-card success-panel" style="display:none; text-align: center; padding: 50px 20px;">
+            <h1 style="color:var(--primary); font-size: 2.5rem; margin-bottom: 10px;">¡COMBO ENVIADO! 🚀</h1>
+            <p style="color: #8c8c9b; margin-bottom: 30px;">Tu configuración ha sido registrada en el servidor.</p>
+            
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="resetComboForm()" class="submit-btn"
+                    style="width:auto; margin: 0; padding: 12px 30px;">
+                    ➕ CONFIGURAR OTRO
+                </button>
+                
+                <button onclick="toggleRecent()" class="submit-btn"
+                    style="width:auto; margin: 0; padding: 12px 30px; background: #2a2a35; border: 1px solid #444;">
+                    🔍 VERIFICAR EN LA LISTA
+                </button>
+            </div>
+
+            <p style="font-size: 0.8rem; color: #555; margin-top: 20px;">
+                * Los cambios pueden tardar hasta 1 minuto en aparecer en el historial público.
+            </p>
+        </div>
+    </div>
+            <div class="form-legend">
+                <div><span>•</span> Los campos con un <span  style="color: #ff7e00;">⦿</span> son obligados rellenarlos.</div>
+                <div><span>•</span> Todos los campos vacíos se rellenaran aleatoriamente.</div>
+            </div>
+</div>

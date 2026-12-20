@@ -1,0 +1,77 @@
+<!-- SECCIÓN: RANKING -->
+<div class="filter-bar">
+  <div class="filter-input-wrap">
+    <i data-lucide="search" style="width:16px;height:16px;color:#94a3b8;"></i>
+    <input type="text" id="ranking-search" placeholder="Buscar por nombre, alias o SteamID...">
+  </div>
+  <select id="ranking-role" class="filter-select">
+    <option value="all">Todos los pilotos</option>
+    <option value="con_carreras">Con carreras disputadas</option>
+    <option value="admin">👑 Admins</option>
+    <option value="socio">⭐ Socios</option>
+    <option value="confianza">🤝 Confianza</option>
+    <option value="sancionado">🚩 Sancionados</option>
+    <option value="baneado">⛔ Lista Negra</option>
+  </select>
+  <select id="ranking-sort" class="filter-select">
+    <option value="puntos">Ordenar: Puntos (/top)</option>
+    <option value="sr">Ordenar: Mejor SR (%)</option>
+    <option value="vl">Ordenar: Más Vueltas Limpias</option>
+    <option value="vt">Ordenar: Más Vueltas Totales</option>
+    <option value="carreras">Ordenar: Más Carreras</option>
+    <option value="victorias">Ordenar: Más Victorias</option>
+  </select>
+  <button type="button" class="btn-refresh-data" id="btn-toggle-ladder" title="Ver los 15 rangos por vueltas totales">
+    🏅 Ver Rangos (15)
+  </button>
+</div>
+<div id="rank-ladder-bar" class="rank-ladder-bar"></div>
+<div class="combos-pager-bar" id="ranking-pager-top">
+  <div class="pager-group">
+    <span>MOSTRAR:</span>
+    <button type="button" class="pager-btn" data-rsize="25">25</button>
+    <button type="button" class="pager-btn active" data-rsize="50">50</button>
+    <button type="button" class="pager-btn" data-rsize="100">100</button>
+    <button type="button" class="pager-btn" data-rsize="99999">Todos</button>
+  </div>
+  <div class="pager-group">
+    <button type="button" class="pager-btn" id="ranking-prev-top">◀ Anterior</button>
+    <span id="ranking-page-info-top" style="color:#e2e8f0;">Página 1</span>
+    <button type="button" class="pager-btn" id="ranking-next-top">Siguiente ▶</button>
+  </div>
+</div>
+<div class="glass-card">
+  <div class="table-wrap">
+    <table class="unes-table">
+      <thead>
+        <tr>
+          <th style="width:52px;">#</th>
+          <th>Piloto</th>
+          <th>Rango</th>
+          <th>Puntos</th>
+          <th>SR (%)</th>
+          <th>VL / VT</th>
+          <th>Carreras</th>
+          <th>Victorias</th>
+          <th>Podios</th>
+          <th>Última Conexión</th>
+        </tr>
+      </thead>
+      <tbody id="ranking-tbody"></tbody>
+    </table>
+  </div>
+</div>
+<div class="combos-pager-bar" id="ranking-pager-bot" style="margin-top:12px;">
+  <div class="pager-group">
+    <span>MOSTRAR:</span>
+    <button type="button" class="pager-btn" data-rsize="25">25</button>
+    <button type="button" class="pager-btn active" data-rsize="50">50</button>
+    <button type="button" class="pager-btn" data-rsize="100">100</button>
+    <button type="button" class="pager-btn" data-rsize="99999">Todos</button>
+  </div>
+  <div class="pager-group">
+    <button type="button" class="pager-btn" id="ranking-prev-bot">◀ Anterior</button>
+    <span id="ranking-page-info-bot" style="color:#e2e8f0;">Página 1</span>
+    <button type="button" class="pager-btn" id="ranking-next-bot">Siguiente ▶</button>
+  </div>
+</div>
