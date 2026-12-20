@@ -7,12 +7,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/editor-combos.css">
+  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/editor-combos.css?v=2">
 </head>
 <body>
   <div id="unes-dynamic-bg" aria-hidden="true"></div>
-  <div class="v2-nav-backdrop" id="v2-nav-backdrop"></div>
 
   <div class="unes-shell">
     <!-- Banner Superior -->
@@ -52,9 +51,14 @@
 
     <!-- Layout Principal: Menú Vertical Izquierdo + Sección Central + Barra Derecha -->
     <div class="v2-main-layout" id="unes-main-layout">
+      <div class="v2-nav-backdrop" id="v2-nav-backdrop"></div>
 
       <!-- Menú Lateral Izquierdo (Enlaces <a> reales para clic derecho -> Copiar enlace) -->
       <aside class="v2-left-nav" id="v2-left-nav" aria-label="Navegación principal">
+        <div class="v2-mobile-nav-head">
+          <span>Menú UNES</span>
+          <button type="button" class="v2-mobile-nav-close" onclick="closeMobileNav()" title="Cerrar menú">✕</button>
+        </div>
         <div class="v2-nav-group">
           <div class="v2-nav-label">Principal</div>
           <a href="?p=inicio" data-nav="inicio" class="v2-nav-link active">
