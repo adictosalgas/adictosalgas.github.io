@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMS2 SM-UNES — Contribución</title>
+  <link rel="icon" type="image/png" href="adictosalgas.png">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #0284c7;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(2, 132, 199, 0.06), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(124, 58, 237, 0.06), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px 16px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.94rem;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      object-fit: contain;
+      background: #0f172a;
+      padding: 3px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      gap: 3px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+    .hero h1 {
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      font-weight: 900;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .hero p {
+      color: #475569;
+      font-size: 0.92rem;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 580px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .donate-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .donate-card.basic { border-top: 3px solid var(--blue); }
+    .donate-card.discord { border-top: 3px solid var(--purple); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .card-min {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .basic .card-min { color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; }
+    .discord .card-min { color: #6d28d9; background: #f3e8ff; border: 1px solid #ddd6fe; }
+    .card-desc { font-size: 0.85rem; color: #475569; flex: 1; }
+
+    .paypal-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 11px 14px;
+      border-radius: 10px;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .paypal-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .basic-btn { background: #0284c7; color: #ffffff; }
+    .discord-btn { background: #7c3aed; color: #ffffff; }
+
+    .notes-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 13px;
+      padding: 13px 16px;
+      font-size: 0.83rem;
+      color: #451a03;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .notes-box strong { color: #78350f; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .footer a { color: var(--blue); text-decoration: none; font-weight: 700; }
+    .footer a:hover { text-decoration: underline; }
+    .legal-note {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.45;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="index.html?p=app">
+        <img src="adictosalgas.png" alt="AMS2 SM-UNES" onerror="this.style.display='none'">
+        <span>AMS2 SM-UNES</span>
+      </a>
+      <div class="lang-switch" role="group" aria-label="Idioma">
+        <button type="button" class="lang-btn active" data-lang="es">ES</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="fr">FR</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>AMS2 SM-UNES</h1>
+      <p data-i18n="hero_sub">
+        Herramienta creada por afición con ayuda de IA para gestionar servidores de <strong>AMS2</strong>. Al desarrollarla con IA conlleva costes reales, de ahí esta pequeña contribución voluntaria.
+      </p>
+    </section>
+
+    <section class="options-grid">
+      <article class="donate-card basic">
+        <div class="card-top">
+          <h2 class="card-title" data-i18n="basic_title">⚡ Básica</h2>
+          <span class="card-min" data-i18n="basic_min">Mín. 7 €</span>
+        </div>
+        <p class="card-desc" data-i18n="basic_desc">
+          Gestor visual completo en local para configurar y lanzar tu servidor de AMS2.
+        </p>
+        <a class="paypal-btn basic-btn" href="https://paypal.me/drak64/7EUR" target="_blank" rel="noopener noreferrer" data-i18n="btn_basic">
+          💙 PayPal
+        </a>
+      </article>
+
+      <article class="donate-card discord">
+        <div class="card-top">
+          <h2 class="card-title" data-i18n="discord_title">💬 Discord</h2>
+          <span class="card-min" data-i18n="discord_min">Mín. 15 €</span>
+        </div>
+        <p class="card-desc" data-i18n="discord_desc">
+          Todo lo anterior + mando móvil (QR), SR, sanciones, traductor y avisos en Discord.
+        </p>
+        <a class="paypal-btn discord-btn" href="https://paypal.me/drak64/15EUR" target="_blank" rel="noopener noreferrer" data-i18n="btn_discord">
+          💜 PayPal
+        </a>
+      </article>
+    </section>
+
+    <section class="notes-box">
+      <div data-i18n="note_paypal">
+        ⚠️ <strong>PayPal:</strong> elige <strong>"Amigos y familiares"</strong> e indica tu <strong>correo electrónico</strong> y versión en la nota.
+      </div>
+      <div data-i18n="note_support">
+        ℹ️ <strong>Sin soporte informático:</strong> no soy programador; enseño cómo usar cada botón o función, pero no puedo resolver problemas técnicos de tu PC.
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>© 2026 @serrano64 · UNES</span>
+      <a href="https://youtu.be/sAvs88ySEJg?list=PLFLnXi-uYBC0" target="_blank" rel="noopener noreferrer" data-i18n="link_yt">📺 Vídeo en YouTube</a>
+    </footer>
+    <p class="legal-note" data-i18n="legal_note">
+      © 2026 AMS2 SM-UNES (@serrano64). Proyecto independiente no afiliado a Reiza Studios ni a Automobilista 2.
+    </p>
+  </div>
+
+  <script>
+    const I18N = {
+      es: {
+        hero_sub: 'Herramienta creada por afición con ayuda de IA para gestionar servidores de <strong>AMS2</strong>. Al desarrollarla con IA conlleva costes reales, de ahí esta pequeña contribución voluntaria.',
+        basic_title: '⚡ Básica',
+        basic_min: 'Mín. 7 €',
+        basic_desc: 'Gestor visual completo en local para configurar y lanzar tu servidor de AMS2.',
+        btn_basic: '💙 PayPal',
+        discord_title: '💬 Discord',
+        discord_min: 'Mín. 15 €',
+        discord_desc: 'Todo lo anterior + mando móvil (QR), SR, sanciones, traductor y avisos en Discord.',
+        btn_discord: '💜 PayPal',
+        note_paypal: '⚠️ <strong>PayPal:</strong> elige <strong>"Amigos y familiares"</strong> e indica tu <strong>correo electrónico</strong> y versión en la nota.',
+        note_support: 'ℹ️ <strong>Sin soporte informático:</strong> no soy programador; enseño cómo usar cada botón o función, pero no puedo resolver problemas técnicos de tu PC.',
+        link_yt: '📺 Vídeo en YouTube',
+        legal_note: '© 2026 AMS2 SM-UNES (@serrano64). Proyecto independiente no afiliado a Reiza Studios ni a Automobilista 2.'
+      },
+      en: {
+        hero_sub: 'Hobby tool built with AI for managing <strong>AMS2</strong> dedicated servers. Developing it with AI involves real costs, which is why I ask for a small voluntary contribution.',
+        basic_title: '⚡ Basic',
+        basic_min: 'Min. 7 €',
+        basic_desc: 'Full local visual manager to configure and launch your AMS2 server.',
+        btn_basic: '💙 PayPal',
+        discord_title: '💬 Discord',
+        discord_min: 'Min. 15 €',
+        discord_desc: 'Everything above + mobile remote (QR), SR, penalties, translator and Discord alerts.',
+        btn_discord: '💜 PayPal',
+        note_paypal: '⚠️ <strong>PayPal:</strong> select <strong>"Friends and Family"</strong> and write your <strong>email address</strong> and version in the note.',
+        note_support: 'ℹ️ <strong>No IT support:</strong> I am not a programmer; I gladly explain how each button works, but I cannot troubleshoot PC/network issues.',
+        link_yt: '📺 YouTube Video',
+        legal_note: '© 2026 AMS2 SM-UNES (@serrano64). Independent project not affiliated with Reiza Studios or Automobilista 2.'
+      },
+      fr: {
+        hero_sub: 'Outil créé par passion avec l’aide de l’IA pour gérer des serveurs <strong>AMS2</strong>. Le développement avec l’IA engendre des coûts réels, d’où cette petite contribution volontaire.',
+        basic_title: '⚡ Basique',
+        basic_min: 'Min. 7 €',
+        basic_desc: 'Gestionnaire visuel complet en local pour configurer et lancer votre serveur AMS2.',
+        btn_basic: '💙 PayPal',
+        discord_title: '💬 Discord',
+        discord_min: 'Min. 15 €',
+        discord_desc: 'Tout ce qui précède + contrôle mobile (QR), SR, sanctions, traducteur et Discord.',
+        btn_discord: '💜 PayPal',
+        note_paypal: '⚠️ <strong>PayPal :</strong> choisissez <strong>« Entre proches »</strong> et indiquez votre <strong>adresse e-mail</strong> et version dans la note.',
+        note_support: 'ℹ️ <strong>Sans support informatique :</strong> je ne suis pas programmeur ; j’explique comment utiliser chaque bouton, mais je ne peux pas dépanner votre PC.',
+        link_yt: '📺 Vidéo YouTube',
+        legal_note: '© 2026 AMS2 SM-UNES (@serrano64). Projet indépendant non affilié à Reiza Studios ni à Automobilista 2.'
+      }
+    };
+
+    function applyLang(lang) {
+      const dict = I18N[lang] || I18N.es;
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-lang') === lang);
+      });
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyLang(btn.getAttribute('data-lang')));
+    });
+
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    const navLang = (navigator.language || 'es').slice(0, 2).toLowerCase();
+    applyLang(I18N[urlLang] ? urlLang : (I18N[navLang] ? navLang : 'es'));
+  </script>
+</body>
+</html>
